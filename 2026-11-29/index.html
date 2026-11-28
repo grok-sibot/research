@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>When can an AI answer go out without a human check? Confidence scores that gate automation — Research Explorer, 29 Nov 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#hist,canvas#curve,canvas#rel{height:300px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+label span{flex:1} label output{white-space:nowrap}
+.legend .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#mainstats{grid-template-columns:repeat(3,1fr)} @media(max-width:600px){#mainstats{grid-template-columns:repeat(2,1fr)}}
+#calstats{grid-template-columns:repeat(2,1fr)}
+.stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)}
+details.adv{margin:4px 0 12px} details.adv summary{cursor:pointer;color:var(--accent);font-weight:500;font-size:15px;padding:4px 0}
+#verdict{margin:14px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line)} th{text-align:left;font-weight:600} td.n,th.n{text-align:right}
+tr.cur td{font-weight:600;color:var(--accent)}
+.tablewrap{overflow-x:auto}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">29 Nov 2026 · AI</div>
+<h1>When can an AI's answer go out without a human check?</h1>
+<p class="lede">An AI agent that fills in records or answers customers needs to know which of its answers it can act on and which a person should check. A score is placed on every answer, and only answers above a threshold are automated. Luiz Alves and Aaron Vermeersch at Egen AI show that the usual ways of getting this score, such as asking the model how sure it is or asking another model to grade it, can look well calibrated yet hardly separate right answers from wrong ones. A tiny linear "confidence head" trained on the model's own hidden state does much better. The demo below rebuilds the paper's gate and its calibration maths on 10,705 simulated answers.</p>
+<p class="authors">Luiz G. A. Alves, Aaron Vermeersch</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Businesses want AI agents to act on their own, but a model can be wrong while sounding sure, so today they either accept its mistakes or pay people to check everything. This paper shows that a 2,305-parameter probe on the model's hidden state can let 62% of answers through unchecked at 95% accuracy, where the model's own stated confidence lets through none. It also shows why a score that merely looks calibrated is not safe to set a threshold on.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Confidence scores for gated automation of large language models</strong></p>
+<p class="cite" style="margin:0">Luiz G. A. Alves and Aaron Vermeersch (Egen AI, Chicago, IL, USA). arXiv:2611.33394 [cs.AI], submitted 24 November 2026. <a href="https://arxiv.org/abs/2611.33394">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2611.33394">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> the authors had a small open model (gemma-2-2b-it, run at 4-bit precision) answer about 10,700 SQuAD reading-comprehension questions plus some TruthfulQA questions. Each answer was graded automatically, and 81% were correct. They then compared eight ways of scoring how likely each answer is to be right. These were the average token log-probability, the model rating itself, a second call acting as judge, an off-the-shelf "typed-decision" model, three text-only metamodels, and their own head. The head standardises the final-layer hidden state <i>h</i> (2,304 numbers) at the last token and applies one linear layer and a sigmoid:</p>
+<div class="eq">p̂ = σ(w<sup>⊤</sup>z + b), &nbsp;&nbsp; z<sub>j</sub> = (h<sub>j</sub> − μ<sub>j</sub>) / s<sub>j</sub></div>
+<p>The gate accepts every answer with p̂ ≥ t. The threshold t is the <em>lowest</em> one whose accepted answers reach the accuracy target. <strong>Coverage</strong> is the share of answers accepted. To judge the scores themselves, the paper uses the expected calibration error over ten equal-width bins B<sub>m</sub>, and Murphy's split of the Brier score:</p>
+<div class="eq">ECE = Σ<sub>m</sub> (|B<sub>m</sub>|/n) · |acc(B<sub>m</sub>) − conf(B<sub>m</sub>)|</div>
+<div class="eq">Brier = REL − RES + UNC, &nbsp; REL = Σ (|B<sub>m</sub>|/n)(conf − acc)², &nbsp; RES = Σ (|B<sub>m</sub>|/n)(acc − ȳ)², &nbsp; UNC = ȳ(1 − ȳ)</div>
+<p><strong>Reliability</strong> (REL) asks whether the scores mean what they say. <strong>Resolution</strong> (RES) asks whether they actually sort right answers from wrong ones. A score that always says "81%" has perfect calibration and zero resolution. Miscalibration can be fixed afterwards with Platt scaling, p̂<sub>cal</sub> = σ(a·logit p̂ + b). No reshaping that keeps the order can add resolution, because it never changes which answers are ranked above which.</p>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: build a scorer and gate 10,705 answers</h2>
+<p class="note" style="margin-top:0">Each simulated answer is right with probability ȳ. A hidden "evidence" value is drawn from a bell curve that sits higher for right answers by the <strong>separation</strong>. A share of wrong answers is <strong>confidently wrong</strong>, meaning their evidence looks like a right answer's. The evidence is turned into a probability. <strong>Spread</strong> and <strong>shift</strong> then distort it. Spread 1 and shift 0 give a score that is calibrated apart from the confidently wrong answers. Spread near 0 squashes every score onto the base rate. Shift below 0 makes the scorer under-confident. <strong>Score levels</strong> rounds scores to a few values, as when a model writes "0.8" or "0.9". The presets are rough stand-ins tuned to the paper's ROC-AUC and calibration numbers. They are not the paper's data.</p>
+<div class="btnrow" role="group" aria-label="Scorer preset"><span class="lbl">Scorer:</span>
+ <button type="button" data-preset="head">confidence head</button><button type="button" data-preset="lp">token log-prob</button><button type="button" data-preset="judge">LLM-as-Judge</button><button type="button" data-preset="self">self-score</button></div>
+<div class="controls">
+ <div><label for="tgt"><span>Accuracy target for automated answers</span> <output id="tgto"></output></label><input type="range" id="tgt" min="82" max="99" step="0.5"></div>
+ <div><label for="d"><span>Separation of right vs wrong</span> <output id="do"></output></label><input type="range" id="d" min="0" max="3" step="0.05"></div>
+ <div><label for="f"><span>Wrong answers that look right</span> <output id="fo"></output></label><input type="range" id="f" min="0" max="50" step="1"></div>
+ <div><label for="K"><span>Score levels</span> <output id="Ko"></output></label><input type="range" id="K" min="2" max="22" step="1"></div>
+</div>
+<details class="adv"><summary>Calibration and data settings</summary>
+<div class="controls">
+ <div><label for="a"><span>Spread (1 = honest, 0 = always the base rate)</span> <output id="ao"></output></label><input type="range" id="a" min="0" max="2" step="0.05"></div>
+ <div><label for="b"><span>Shift in log-odds (&lt; 0 under-confident)</span> <output id="bo"></output></label><input type="range" id="b" min="-3" max="3" step="0.1"></div>
+ <div><label for="pi"><span>Share of answers that are right ȳ</span> <output id="pio"></output></label><input type="range" id="pi" min="50" max="95" step="1"></div>
+</div>
+<label class="toggle" style="justify-content:flex-start"><input type="checkbox" id="platt"> Apply Platt scaling σ(a·logit p̂ + b), fitted by maximum likelihood</label>
+</details>
+
+<div class="stats" id="mainstats" aria-live="polite">
+ <div class="stat"><div class="v" id="sAuc">–</div><div class="l">ROC-AUC (ranking quality)</div></div>
+ <div class="stat"><div class="v" id="sT">–</div><div class="l">threshold t picked for the target</div></div>
+ <div class="stat"><div class="v" id="sCov">–</div><div class="l">answers automated (coverage)</div></div>
+ <div class="stat"><div class="v" id="sAcc">–</div><div class="l">accuracy of automated answers</div></div>
+ <div class="stat"><div class="v" id="sLeak">–</div><div class="l">of all answers: wrong and acted on</div></div>
+ <div class="stat"><div class="v" id="sQ">–</div><div class="l">wrong share in the human review queue</div></div>
+</div>
+<p id="verdict" class="note"></p>
+
+<div class="grid" style="margin-top:18px">
+<div><div class="plot-title">Scores of right and wrong answers</div><canvas id="hist" aria-label="Histogram of confidence scores for right and wrong answers with threshold line"></canvas>
+<div class="legend"><span><i class="sw" style="background:var(--c1)"></i>right answers</span> <span><i class="sw" style="background:var(--c2)"></i>wrong answers</span> <span><i class="sw" style="background:var(--cx);width:3px"></i>threshold t</span></div></div>
+<div><div class="plot-title">Moving the threshold: accuracy vs coverage (paper Fig. 4)</div><canvas id="curve" aria-label="Accuracy of automated answers and coverage versus threshold"></canvas>
+<div class="legend"><span><i class="sw" style="background:var(--c1)"></i>accuracy of accepted answers</span> <span><i class="sw" style="background:var(--c3)"></i>coverage</span> <span><i class="sw" style="background:var(--c2)"></i>target</span></div></div>
+</div>
+<div class="grid" style="margin-top:18px">
+<div><div class="plot-title">Reliability diagram (10 bins)</div><canvas id="rel" aria-label="Reliability diagram: accuracy in each score bin against the diagonal"></canvas>
+<div class="legend"><span><i class="sw" style="background:var(--c4)"></i>accuracy in bin (width ∝ answers)</span> <span><i class="sw" style="background:var(--muted)"></i>perfect calibration</span></div></div>
+<div><div class="plot-title">Calibration is not resolution</div>
+<div class="stats" id="calstats" style="margin-top:0">
+ <div class="stat"><div class="v" id="sEce">–</div><div class="l">ECE (lower better)</div></div>
+ <div class="stat"><div class="v" id="sRel">–</div><div class="l">REL, calibration error</div></div>
+ <div class="stat"><div class="v" id="sRes">–</div><div class="l">RES, resolution (higher better)</div></div>
+ <div class="stat"><div class="v" id="sBr">–</div><div class="l">Brier (base-rate guess: <span id="sUnc"></span>)</div></div>
+ <div class="stat"><div class="v" id="sU">–</div><div class="l">distinct score values</div></div>
+</div></div>
+</div>
+
+<h3 style="margin:22px 0 6px;font-size:17px">Coverage at each accuracy target (paper Table 2, simulated)</h3>
+<div class="tablewrap"><table aria-label="Coverage at accuracy targets for each scorer">
+<thead><tr><th>Scorer</th><th class="n">ROC-AUC</th><th class="n">≥ 90%</th><th class="n">≥ 95%</th><th class="n">≥ 97%</th><th class="n">paper at 95%</th></tr></thead>
+<tbody id="tbody"></tbody></table></div>
+<p class="note">The paper's real coverages at 90/95/97% were 85.5/62.1/38.2% for the confidence head, 71.8/15.4/8.4% for token log-probability, 0.5/0.5/0.5% for LLM-as-Judge and 0/0/0% for the self-score.</p>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>The hidden state knows more than the model says.</strong> The confidence head reaches ROC-AUC 0.88, against 0.80 for token log-probability and the metamodels, 0.74 for the typed-decision model, 0.72 for LLM-as-Judge and 0.57 for the self-score. Its result was steady across 100 random restarts (0.87–0.88).</li>
+ <li><strong>The gap is far bigger at strict targets.</strong> At 90% accuracy most methods automate more than half the work. At 95% the head keeps 62.1%, the best other method 22.7%, and the self-score none. ROC-AUC averages over every threshold, but a strict target only looks at the very top scores, and the weaker scorers mix confidently wrong answers in there.</li>
+ <li><strong>Looking calibrated is not enough.</strong> LLM-as-Judge and the self-score have the lowest ECE (0.07) only because their scores cluster near the base rate, taking just 13 and 8 distinct values across 10,705 answers. Their resolution is 0.029 and 0.012, against 0.064 for the head. The head is under-confident (ECE 0.22), but Platt scaling cuts that to 0.006 without changing its ranking.</li>
+ <li><strong>The review queue gets smarter.</strong> At the 95% target, wrong answers make up 43% of what the head sends to people, against 19% in the whole workload. Wrong answers that slip through are about 3% of all answers.</li>
+ <li><strong>Limits.</strong> Everything comes from one 2B model, and the data is about 98% SQuAD. On six new QA datasets the head's AUC fell to 0.83 and its 95%-target coverage fell to 20.7%, though every other method automated 0.4% or less there.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with <strong>confidence head</strong> at a 95% target. The black line on the left chart is the threshold. Answers to its right go out automatically, and those to its left go to a person. About 60% of answers are automated, and the review queue is full of wrong (red) answers.</li>
+ <li>Switch to <strong>token log-prob</strong>. Its AUC is only a little lower, but some confidently wrong answers sit among its top scores, so reaching 95% pushes the threshold far right and coverage collapses. Drag <strong>Wrong answers that look right</strong> up and down to see this one setting do most of the damage.</li>
+ <li>Try <strong>LLM-as-Judge</strong> and <strong>self-score</strong>. The reliability bars hug the diagonal and the ECE is low, yet the scores fall on only a handful of values near 81%. The accuracy curve moves in steps, and no threshold reaches the target. That is the paper's point that calibrated is not the same as useful.</li>
+ <li>Open <strong>Calibration and data settings</strong>, pick the confidence head, and tick <strong>Platt scaling</strong>. ECE and REL fall almost to zero, but AUC, RES and coverage barely move, because the rescaling keeps the order of the answers. Then lower <strong>Spread</strong> to 0 to see a perfectly calibrated score that can automate nothing.</li>
+ <li>Lower <strong>Share of answers that are right</strong> to about 65%, as on the paper's out-of-domain datasets. The same scorer now has to use a much stricter threshold to hit 95%, so coverage drops, as the paper found when it tested on new datasets.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const N=10705;
+const PRE={head:{d:1.7,f:2,a:1,b:-1.6,K:22},lp:{d:1.5,f:18,a:1,b:-0.7,K:22},judge:{d:1.05,f:15,a:0.5,b:0,K:13},self:{d:0.45,f:12,a:0.5,b:0,K:8}};
+const NAMES={head:"Confidence head",lp:"Token log-prob",judge:"LLM-as-Judge",self:"Self-score"};
+const PAPER95={head:"62.1%",lp:"15.4%",judge:"0.5%",self:"0.0%"};
+const P=Object.assign({preset:"head",tgt:95,pi:81,platt:false},PRE.head);
+// ---------- fixed random draws (same answers for every setting) ----------
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+const r=mulberry(20261129),U1=new Float64Array(N),U2=new Float64Array(N),Z=new Float64Array(N);
+for(let i=0;i<N;i++){U1[i]=r();U2[i]=r();let u=0;while(!u)u=r();Z[i]=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+const sig=x=>1/(1+Math.exp(-x)),logit=p=>Math.log(p/(1-p));
+// ---------- scorer: evidence -> probability -> distortion -> rounding ----------
+function scores(q){
+ const pi=q.pi/100,lp=logit(pi),y=new Uint8Array(N),p=new Float64Array(N);
+ for(let i=0;i<N;i++){y[i]=U1[i]<pi?1:0;const look=y[i]||U2[i]<q.f/100;const s=Z[i]+q.d*(look?1:0);
+  const l=lp+q.d*s-q.d*q.d/2;                       // log-odds if no answer were confidently wrong
+  let v=sig(lp+q.a*(l-lp)+q.b);                     // spread a, shift b
+  if(q.K<22)v=Math.round(v*(q.K-1))/(q.K-1);        // collapse onto K levels
+  p[i]=Math.min(1-1e-6,Math.max(1e-6,v))}
+ if(q.platt)platt(p,y);
+ return {y,p}}
+// Platt scaling: maximise likelihood of y under sigma(A*logit(p)+B) by Newton's method
+function platt(p,y){const x=Float64Array.from(p,logit);let A=1,B=0;
+ for(let it=0;it<50;it++){let g1=0,g2=0,h11=0,h12=0,h22=0;
+  for(let i=0;i<N;i++){const m=sig(A*x[i]+B),e=y[i]-m,w=m*(1-m)+1e-9;g1+=e*x[i];g2+=e;h11+=w*x[i]*x[i];h12+=w*x[i];h22+=w}
+  h11+=1e-6;h22+=1e-6;const det=h11*h22-h12*h12;if(!(det>0))break;const dA=(h22*g1-h12*g2)/det,dB=(h11*g2-h12*g1)/det;A+=dA;B+=dB;if(Math.abs(dA)+Math.abs(dB)<1e-8)break}
+ for(let i=0;i<N;i++)p[i]=Math.min(1-1e-6,Math.max(1e-6,sig(A*x[i]+B)))}
+// ---------- metrics ----------
+function analyse(S,tgt){const {y,p}=S,idx=Array.from({length:N},(_,i)=>i).sort((i,j)=>p[j]-p[i]);
+ const npos=y.reduce((s,v)=>s+v,0),nneg=N-npos;
+ // groups of tied scores, highest first
+ const G=[];let k=0;while(k<N){const v=p[idx[k]];let c=0,n=0;while(k<N&&p[idx[k]]===v){c+=y[idx[k]];n++;k++}G.push({v,c,n})}
+ // ROC-AUC (ties count half)
+ let auc=0,negAbove=0;for(const g of G){const neg=g.n-g.c;auc+=g.c*(negAbove+neg/2);negAbove+=neg}auc=1-auc/(npos*nneg);
+ // cumulative accuracy/coverage at each distinct threshold
+ const cut=[];let cc=0,cn=0;for(const g of G){cc+=g.c;cn+=g.n;cut.push({t:g.v,acc:cc/cn,cov:cn/N,c:cc,n:cn})}
+ const pick=T=>{let best=null;for(const u of cut)if(u.acc>=T-1e-12)best=u;return best}; // lowest threshold meeting T
+ const sel=pick(tgt);
+ // calibration over 10 equal-width bins
+ const bn=new Float64Array(10),bc=new Float64Array(10),bs=new Float64Array(10);let br=0;
+ for(let i=0;i<N;i++){const m=Math.min(9,Math.floor(p[i]*10));bn[m]++;bc[m]+=y[i];bs[m]+=p[i];br+=(p[i]-y[i])**2}
+ const yb=npos/N;let ece=0,rel=0,res=0;for(let m=0;m<10;m++)if(bn[m]){const a=bc[m]/bn[m],c=bs[m]/bn[m];ece+=bn[m]/N*Math.abs(a-c);rel+=bn[m]/N*(c-a)**2;res+=bn[m]/N*(a-yb)**2}
+ return {auc,cut,sel,pick,bn,bc,bs,ece,rel,res,brier:br/N,unc:yb*(1-yb),yb,npos,distinct:G.length,y,p}}
+// ---------- drawing ----------
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setup(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return {g,w,h}}
+function axes(g,w,h,L,R,T,B,xt,yt,xl,yl,fx,fy){g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.font="12px "+css("--font");
+ g.textAlign="center";g.textBaseline="top";for(const v of xt){const x=fx(v);g.beginPath();g.moveTo(x,T);g.lineTo(x,h-B);g.stroke();g.fillText(v.label??v,x,h-B+5)}
+ g.textAlign="right";g.textBaseline="middle";for(const v of yt){const yy=fy(v.v??v);g.beginPath();g.moveTo(L,yy);g.lineTo(w-R,yy);g.stroke();g.fillText(v.label??v,L-6,yy)}
+ g.textAlign="center";g.textBaseline="alphabetic";g.fillText(xl,(L+w-R)/2,h-4);g.save();g.translate(13,(T+h-B)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}
+function drawHist(A){const {g,w,h}=setup($("hist")),L=50,R=12,T=12,B=40,NB=50;const hc=new Float64Array(NB),hw=new Float64Array(NB);
+ for(let i=0;i<N;i++){const m=Math.min(NB-1,Math.floor(A.p[i]*NB));if(A.y[i])hc[m]++;else hw[m]++}
+ let mx=1;for(let m=0;m<NB;m++)mx=Math.max(mx,hc[m]+hw[m]);mx*=1.08;
+ const fx=v=>L+v*(w-L-R),fy=v=>h-B-v/mx*(h-T-B);const step=mx>4000?1000:mx>1500?500:mx>600?200:100;const yt=[];for(let v=0;v<=mx;v+=step)yt.push(v);
+ axes(g,w,h,L,R,T,B,[0,.2,.4,.6,.8,1],yt,"confidence score p̂","answers",fx,fy);
+ const bw=(w-L-R)/NB;for(let m=0;m<NB;m++){const x=L+m*bw;g.fillStyle=css("--c1");g.fillRect(x+.5,fy(hc[m]),bw-1,fy(0)-fy(hc[m]));g.fillStyle=css("--c2");g.fillRect(x+.5,fy(hc[m]+hw[m]),bw-1,fy(hc[m])-fy(hc[m]+hw[m]))}
+ if(A.sel){const x=fx(A.sel.t);g.fillStyle=css("--accent-soft");g.fillRect(x,T,w-R-x,h-T-B);g.strokeStyle=css("--cx");g.lineWidth=2.5;g.beginPath();g.moveTo(x,T);g.lineTo(x,h-B);g.stroke();
+  g.fillStyle=css("--cx");g.font="600 12px "+css("--font");g.textAlign=x>w-120?"right":"left";g.fillText(x>w-120?"automate →  ":"  automate →",x,T+14)}}
+function drawCurve(A){const {g,w,h}=setup($("curve")),L=50,R=12,T=12,B=40;const lo=Math.min(.5,Math.floor(A.yb*10)/10);
+ const fx=v=>L+v*(w-L-R),fy=v=>h-B-(v-lo)/(1-lo)*(h-T-B),fyc=v=>h-B-v*(h-T-B);
+ const yt=[];for(let v=lo;v<=1.0001;v+=.1)yt.push({v,label:Math.round(v*100)+"%"});
+ axes(g,w,h,L,R,T,B,[0,.2,.4,.6,.8,1],yt,"threshold t","accuracy (left scale)",fx,fy);
+ g.fillStyle=css("--c3");g.textAlign="left";g.textBaseline="middle";g.font="12px "+css("--font");
+ for(const v of [0,.5,1])g.fillText("cov "+Math.round(v*100)+"%",w-R-62,fyc(v)+(v===1?8:v===0?-8:0));
+ const tg=fy(P.tgt/100);g.strokeStyle=css("--c2");g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(L,tg);g.lineTo(w-R,tg);g.stroke();g.setLineDash([]);
+ const pts=A.cut.slice().reverse(); // ascending threshold
+ g.lineWidth=2.5;g.strokeStyle=css("--c1");g.beginPath();pts.forEach((u,i)=>{const x=fx(u.t),yy=fy(Math.max(lo,u.acc));if(i===0)g.moveTo(fx(0),yy);g.lineTo(x,yy)});g.stroke();
+ g.strokeStyle=css("--c3");g.beginPath();pts.forEach((u,i)=>{const x=fx(u.t),yy=fyc(u.cov);if(i===0)g.moveTo(fx(0),yy);g.lineTo(x,yy)});g.stroke();
+ if(A.sel){g.fillStyle=css("--cx");for(const yy of [fy(A.sel.acc),fyc(A.sel.cov)]){g.beginPath();g.arc(fx(A.sel.t),yy,5,0,7);g.fill()}}}
+function drawRel(A){const {g,w,h}=setup($("rel")),L=50,R=12,T=12,B=40;const fx=v=>L+v*(w-L-R),fy=v=>h-B-v*(h-T-B);
+ const yt=[0,.2,.4,.6,.8,1].map(v=>({v,label:Math.round(v*100)+"%"}));axes(g,w,h,L,R,T,B,[0,.2,.4,.6,.8,1],yt,"mean score in bin","share right",fx,fy);
+ const mxn=Math.max(...A.bn);for(let m=0;m<10;m++)if(A.bn[m]){const acc=A.bc[m]/A.bn[m],cw=(w-L-R)/10,wd=Math.max(3,cw*Math.sqrt(A.bn[m]/mxn)*.9),cx=fx((m+.5)/10);
+  g.fillStyle=css("--c4");g.globalAlpha=.85;g.fillRect(cx-wd/2,fy(acc),wd,fy(0)-fy(acc));g.globalAlpha=1;
+  const c=A.bs[m]/A.bn[m];g.fillStyle=css("--cx");g.beginPath();g.arc(fx(c),fy(acc),3.5,0,7);g.fill()}
+ g.strokeStyle=css("--muted");g.setLineDash([5,4]);g.lineWidth=1.5;g.beginPath();g.moveTo(fx(0),fy(0));g.lineTo(fx(1),fy(1));g.stroke();g.setLineDash([])}
+// ---------- UI ----------
+const ids=["tgt","d","f","K","a","b","pi"];
+const fmt={tgt:v=>v+"%",d:v=>(+v).toFixed(2),f:v=>v+"%",K:v=>v>=22?"continuous":v,a:v=>(+v).toFixed(2),b:v=>(v>0?"+":"")+(+v).toFixed(1),pi:v=>v+"%"};
+function syncInputs(){ids.forEach(k=>{$(k).value=P[k];$(k+"o").textContent=fmt[k](P[k])});$("platt").checked=P.platt}
+function setPressed(){document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.preset===P.preset))}
+const pct=(v,d=1)=>(v*100).toFixed(d)+"%";
+function table(cur){const rows=[];for(const k of Object.keys(PRE)){const q=Object.assign({},P,PRE[k],{platt:P.platt});const A=analyse(scores(q),.95);rows.push([NAMES[k],A,PAPER95[k],k===P.preset&&isPreset()])}
+ if(!isPreset())rows.push(["Your settings",cur,"–",true]);
+ $("tbody").innerHTML=rows.map(([n,A,pp,c])=>{const cv=T=>{const s=A.pick(T);return s?pct(s.cov):"0.0%"};return `<tr class="${c?"cur":""}"><td>${n}</td><td class="n">${A.auc.toFixed(2)}</td><td class="n">${cv(.90)}</td><td class="n">${cv(.95)}</td><td class="n">${cv(.97)}</td><td class="n">${pp}</td></tr>`}).join("")}
+function isPreset(){const q=PRE[P.preset];return q&&["d","f","a","b","K"].every(k=>Math.abs(P[k]-q[k])<1e-9)}
+function update(){const A=analyse(scores(P),P.tgt/100);const s=A.sel;
+ $("sAuc").textContent=A.auc.toFixed(3);
+ $("sT").textContent=s?s.t.toFixed(3):"none";
+ const cv=$("sCov");cv.textContent=s?pct(s.cov):"0%";cv.className="v "+(s&&s.cov>.4?"good":s&&s.cov>.05?"":"bad");
+ $("sAcc").textContent=s?pct(s.acc):"–";
+ $("sLeak").textContent=s?pct((s.n-s.c)/N):"0%";
+ const qn=N-(s?s.n:0),qw=(N-A.npos)-(s?s.n-s.c:0);$("sQ").textContent=qn?pct(qw/qn,0):"–";
+ $("sEce").textContent=A.ece.toFixed(3);$("sRel").textContent=A.rel.toFixed(3);$("sRes").textContent=A.res.toFixed(3);$("sBr").textContent=A.brier.toFixed(3);$("sUnc").textContent=A.unc.toFixed(3);$("sU").textContent=A.distinct>999?A.distinct.toLocaleString("en-AU"):A.distinct;
+ let v;
+ if(!s)v=`No threshold reaches ${P.tgt}% accuracy: even the highest-scored answers include too many wrong ones, so every answer must go to a person. Overall ${pct(A.yb,0)} of answers are right.`;
+ else v=`At t = ${s.t.toFixed(3)} the gate acts on ${pct(s.cov)} of answers, and ${pct(s.acc)} of those are right. ${(N-s.n).toLocaleString("en-AU")} answers go to review, and ${qn?pct(qw/qn,0):"0%"} of them are wrong, compared with ${pct(1-A.yb,0)} of all answers.`;
+ if(A.ece<0.05&&A.res<0.02)v+=` The scores look well calibrated (ECE ${A.ece.toFixed(3)}) but have almost no resolution (${A.res.toFixed(3)}), so they cannot tell right from wrong.`;
+ else if(A.ece>0.15&&A.res>0.04)v+=` The scores are poorly calibrated (ECE ${A.ece.toFixed(3)}) but rank answers well. Platt scaling would fix the calibration without changing who gets automated.`;
+ $("verdict").textContent=v;
+ drawHist(A);drawCurve(A);drawRel(A);table(A)}
+let pend=false;const sched=()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;update()})}};
+ids.forEach(k=>$(k).addEventListener("input",e=>{P[k]=+e.target.value;$(k+"o").textContent=fmt[k](P[k]);setPressed();sched()}));
+$("platt").addEventListener("change",e=>{P.platt=e.target.checked;sched()});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{P.preset=b.dataset.preset;Object.assign(P,PRE[P.preset]);syncInputs();setPressed();update()}));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(update,100)});
+syncInputs();setPressed();update();
+</script>
+</body></html>
