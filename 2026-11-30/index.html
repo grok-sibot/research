@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Don't fill the pores to the brim: a pore-filling check for carbon-capture sorbents — Research Explorer, 30 Nov 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#phi,canvas#prob,canvas#energy{height:300px}
+label span{flex:1} label output{white-space:nowrap}
+.legend .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.stats{grid-template-columns:repeat(3,1fr)} @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)} .stat .v.mid{color:var(--c4)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+#verdict{margin:14px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line)} th{text-align:left;font-weight:600} td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">30 Nov 2026 · Materials</div>
+<h1>Don't fill the pores to the brim: a pore-filling check for carbon-capture sorbents</h1>
+<p class="lede">Many sorbents that pull CO<sub>2</sub> out of the air are made by soaking a porous powder, usually silica, in an amine liquid that grabs CO<sub>2</sub>. More amine gives more capacity, but only until it fills the pores. After that the amine blocks the pore mouths and uptake slows down. Yujie Liu, Xuehua Shen and Zuotai Zhang at the Southern University of Science and Technology in Shenzhen show that computer searches for the best recipe ignore this limit and keep proposing over-filled powders. Their fix is a closed-form pore-filling check, which the demo below implements directly.</p>
+<p class="authors">Yujie Liu, Xuehua Shen, Zuotai Zhang</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Computer searches for better CO<sub>2</sub>-from-air sorbents keep recommending recipes with more amine than the support's pores can physically hold, so their headline capacities cannot be built as designed. Adding one pore-volume check cut the share of such over-filled picks on the optimizer's best list from 63.2% to 39.3% and points to a practical target of filling the pores only about 40–50% (about 45–55 wt% amine on typical silicas).</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>When High Capacity Becomes Undeployable: Pore-Filling Constraints for Multi-Objective Optimization of Direct Air Capture Sorbents</strong></p>
+<p class="cite" style="margin:0">Yujie Liu, Xuehua Shen and Zuotai Zhang (Southern University of Science and Technology, Shenzhen, Guangdong, China). arXiv:2611.34154 [cs.LG], submitted 25 November 2026. <a href="https://arxiv.org/abs/2611.34154">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2611.34154">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> the authors gathered 618 amine-impregnated sorbent recipes from 43 papers, each traced to its DOI, and trained models that predict CO<sub>2</sub> capacity and uptake speed. They then let a multi-objective Bayesian optimizer search for new recipes, with and without a pore-filling check. The check compares the volume of amine with the empty pore volume of the support. For amine mass fraction <i>w</i> = L/100, amine density ρ (0.90–1.10 g cm<sup>−3</sup>) and pore volume PV (cm<sup>3</sup> g<sup>−1</sup>):</p>
+<div class="eq">φ̂ = (w / ρ) / (PV · (1 − w)) &nbsp;&nbsp;&nbsp; c(x) = tanh(1 − φ̂) − τ</div>
+<p>φ̂ ≥ 1 means the amine no longer fits inside the pores. A recipe counts as feasible when c(x) ≥ 0. The physical threshold is τ = 0, and the engineering margin τ = 0.153 stops at φ̂ ≲ 0.85. Because each support's pore volume is only known roughly, the paper also carries its uncertainty σ<sub>PV</sub> (at least a 10% floor) into the score and keeps candidates with P(c ≥ 0) ≥ 0.90:</p>
+<div class="eq">σ<sub>c</sub> = (1 − tanh²(1 − φ̂)) · φ̂ · σ<sub>PV</sub> / PV</div>
+<p>For a third objective they use a sensible-heat proxy for regeneration energy, with support c<sub>p</sub> = 0.8 and amine c<sub>p</sub> = 2.0 J g<sup>−1</sup> K<sup>−1</sup> and ΔT = 65 K. The authors call it an illustrative stress test, not a process model:</p>
+<div class="eq">E = c<sub>p,mix</sub> ΔT / q &nbsp; (kJ per mol CO<sub>2</sub>, q in mmol g<sup>−1</sup>)</div>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: design an amine-on-silica sorbent</h2>
+<p class="note" style="margin-top:0">All curves come straight from the equations above. Capacity <i>q</i> is something you type in. The paper's capacity model is a Gaussian process trained on its benchmark, and it is not reproduced here. At PV = 2 cm³/g and ρ = 1.0 the φ̂ 0.4–0.5 window works out to 44–50 wt%. The paper quotes about 45–55 wt% because it uses tabulated amine densities and support pore volumes.</p>
+<div class="btnrow" role="group" aria-label="Presets"><span class="lbl">Jump to:</span>
+ <button type="button" data-l="47" data-tau="0">paper's compromise (47 wt%)</button>
+ <button type="button" data-l="65.2" data-tau="0">unconstrained front mean (65.2 wt%)</button>
+ <button type="button" data-l="55.8" data-tau="0">constrained front mean (55.8 wt%)</button>
+ <button type="button" data-l="52.4" data-tau="0.153">engineering margin τ = 0.153</button></div>
+<div class="controls">
+ <div><label for="L"><span>Amine loading L</span> <output id="Lo"></output></label><input type="range" id="L" min="1" max="85" step="0.1" value="47"></div>
+ <div><label for="pv"><span>Support pore volume PV</span> <output id="pvo"></output></label><input type="range" id="pv" min="0.3" max="3" step="0.05" value="2"></div>
+ <div><label for="rho"><span>Amine density ρ</span> <output id="rhoo"></output></label><input type="range" id="rho" min="0.9" max="1.1" step="0.01" value="1"></div>
+ <div><label for="tau"><span>Feasibility threshold τ</span> <output id="tauo"></output></label><input type="range" id="tau" min="0" max="0.4" step="0.001" value="0"></div>
+ <div><label for="spv"><span>Pore-volume uncertainty σ<sub>PV</sub>/PV</span> <output id="spvo"></output></label><input type="range" id="spv" min="10" max="40" step="1" value="10"></div>
+ <div><label for="q"><span>CO<sub>2</sub> capacity q you expect</span> <output id="qo"></output></label><input type="range" id="q" min="0.5" max="4" step="0.01" value="2.39"></div>
+</div>
+
+<div class="stats" aria-live="polite">
+ <div class="stat"><div class="v" id="sPhi">–</div><div class="l">pore filling φ̂</div></div>
+ <div class="stat"><div class="v" id="sC">–</div><div class="l">feasibility score c(x)</div></div>
+ <div class="stat"><div class="v" id="sP">–</div><div class="l">P(c ≥ 0) with σ<sub>PV</sub></div></div>
+ <div class="stat"><div class="v" id="sMax">–</div><div class="l">loading that fills pores (φ̂ = 1)</div></div>
+ <div class="stat"><div class="v" id="sWin">–</div><div class="l">loading for φ̂ 0.4–0.5</div></div>
+ <div class="stat"><div class="v" id="sE">–</div><div class="l">sensible-heat energy E</div></div>
+</div>
+<p id="verdict" class="note"></p>
+
+<div class="grid" style="margin-top:18px">
+<div><div class="plot-title">Pore filling φ̂ as loading rises</div><canvas id="phi" aria-label="Pore filling ratio versus amine loading, with deployable window, transition zone and over-filled region shaded"></canvas>
+<div class="legend"><span><i class="sw" style="background:var(--c1)"></i>your support</span> <span><i class="sw" style="background:var(--muted)"></i>PV 1 and 3 cm³/g</span> <span><i class="sw" style="background:var(--c3)"></i>deployable window</span> <span><i class="sw" style="background:var(--c2)"></i>over-filled</span> <span><i class="sw" style="background:var(--c4);width:3px"></i>τ cutoff</span></div></div>
+<div><div class="plot-title">Feasibility score and chance of fitting in the pores</div><canvas id="prob" aria-label="Feasibility score c(x) with uncertainty band and probability that c is at least zero, versus loading"></canvas>
+<div class="legend"><span><i class="sw" style="background:var(--c1)"></i>c(x) ± σ<sub>c</sub></span> <span><i class="sw" style="background:var(--c3)"></i>P(c ≥ 0)</span> <span><i class="sw" style="background:var(--c2);width:3px"></i>0.90 filter</span></div></div>
+</div>
+<div class="grid" style="margin-top:18px">
+<div><div class="plot-title">Regeneration-energy proxy E vs loading at your capacity q</div><canvas id="energy" aria-label="Sensible heat regeneration energy proxy versus loading for the chosen capacity"></canvas>
+<div class="legend"><span><i class="sw" style="background:var(--c4)"></i>E at fixed q</span> <span><i class="sw" style="background:var(--cx);width:3px"></i>your loading</span></div></div>
+<div><div class="plot-title">What the paper found (100 seeds unless noted)</div>
+<div class="tablewrap"><table aria-label="Paper results by method">
+<thead><tr><th>Method</th><th class="n">final capacity (mmol/g)</th><th class="n">front over-filled</th></tr></thead>
+<tbody>
+<tr><td>Constrained MOBO</td><td class="n">2.964 ± 0.728</td><td class="n">39.3%</td></tr>
+<tr><td>Unconstrained MOBO</td><td class="n">3.639 ± 0.815</td><td class="n">63.2%</td></tr>
+<tr><td>Single-objective EI</td><td class="n">3.826 ± 0.823</td><td class="n">59.6%</td></tr>
+<tr><td>Random search</td><td class="n">2.944 ± 0.533</td><td class="n">57.4%</td></tr>
+<tr><td>NSGA-II (10 seeds)</td><td class="n">2.477 ± 0.406</td><td class="n">65.3%</td></tr>
+</tbody></table></div>
+<p class="note">"Front over-filled" is the share of Pareto-front candidates with predicted c(x) &lt; 0.</p></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>Extra capacity sits outside the pores.</strong> Without the check, the optimizer reaches higher nominal capacity (3.639 vs 2.964 mmol g<sup>−1</sup>, p = 1.0 × 10<sup>−11</sup>), but 63.2% of its best-front candidates break the pore-filling boundary, against 39.3% with it. The constraint moves the front to lower loadings (55.8 vs 65.2 wt%) and larger pores (36.8 vs 27.7 nm).</li>
+ <li><strong>Usual scores flatter the wrong methods.</strong> Standard hypervolume over-credits the methods that ignore feasibility by 13.9–16.1%, against 11.1% for the constrained one. Counting only feasible candidates narrows the gap from 19% to 14%.</li>
+ <li><strong>The boundary shows up in real data.</strong> 84.5% of the 618 recipes have φ̂ ≤ 1 (median 0.632). Once lab-to-lab differences are modelled (77.8% of kinetic variance is between laboratories), higher pore filling significantly slows uptake (β = −0.184, p = 0.002). Amine efficiency dips in the 0.9 &lt; φ̂ ≤ 1.1 zone, and the benchmark's median DAC capacity rises up to the 0.9–1.0 bin (1.54 mmol g<sup>−1</sup>) and falls beyond it (1.23 mmol g<sup>−1</sup>).</li>
+ <li><strong>A practical window.</strong> Three separate analyses point to φ̂ ≈ 0.4–0.5, which is about 45–55 wt% oligoamine on silicas with PV ≈ 2 cm<sup>3</sup> g<sup>−1</sup>. The capacity–energy compromise sits near 47 wt%, φ̂ ≈ 0.45, 2.39 mmol g<sup>−1</sup> and E ≈ 39 kJ mol<sup>−1</sup>. The paper notes these are medians over 68 grid points, so plugging them into E here gives a slightly different number.</li>
+ <li><strong>Pore-volume uncertainty matters more than stricter odds.</strong> Requiring P(c ≥ 0) ≥ 0.95 from the feasibility model did not help. Carrying σ<sub>PV</sub> into the score and keeping P(c ≥ 0) ≥ 0.90 held capacity (2.931) and cut over-filled evaluations to 26.4%.</li>
+ <li><strong>Limits.</strong> This is surrogate-based simulation, not a wet-lab loop. Most of the data come from flue-gas-scale measurements and SBA-15-type silicas. Above φ̂ ≈ 1.1 the geometric picture breaks down because of swelling, amine films outside the pores or under-measured pore volumes.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start at the <strong>paper's compromise</strong> (47 wt%, PV 2, ρ 1.0). φ̂ is about 0.45, inside the green window, and the chance of fitting in the pores is near 100%.</li>
+ <li>Tap <strong>unconstrained front mean</strong> or drag <strong>Amine loading</strong> up. The dot climbs the curve towards the red over-filled region, and P(c ≥ 0) falls off a cliff near φ̂ = 1.</li>
+ <li>Lower <strong>Support pore volume</strong> to about 1 cm³/g. The same φ̂ window now maps to much lower loadings. That is why the paper says φ̂, not wt%, is the coordinate to carry from one support to another.</li>
+ <li>Raise <strong>τ</strong> to 0.153 to see the engineering margin pull the purple cutoff back to φ̂ ≈ 0.85. Raise <strong>σ<sub>PV</sub>/PV</strong> to see the uncertainty band widen and the 0.90-probability filter start rejecting loadings well below the physical limit.</li>
+ <li>Set the <strong>capacity q</strong> you expect. The energy proxy shows that more amine also means more heat to warm the sorbent per mole of CO<sub>2</sub>, unless capacity rises to match.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const S={L:47,pv:2,rho:1,tau:0,spv:10,q:2.39};
+const CP_S=0.8,CP_A=2.0,DT=65;
+const phiOf=(L,pv,rho)=>{const w=L/100;return (w/rho)/(pv*(1-w))};
+const LofPhi=(phi,pv,rho)=>{const k=phi*pv*rho;return 100*k/(1+k)};      // invert eq. (1)
+const cOf=(phi,tau)=>Math.tanh(1-phi)-tau;
+const sigC=(phi,rel)=>(1-Math.tanh(1-phi)**2)*phi*rel;                   // σc with σPV/PV = rel
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const pFeas=(phi,tau,rel)=>{const c=cOf(phi,tau),s=sigC(phi,rel);return s>0?Phi(c/s):(c>=0?1:0)};
+const energy=(L,q)=>{const w=L/100;return ((1-w)*CP_S+w*CP_A)*DT/q};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);return {g,W:r.width,H:r.height}}
+function axes(g,W,H,x0,x1,y0,y1,xt,yt,xl,yl){
+ const m={l:46,r:12,t:12,b:38},pw=W-m.l-m.r,ph=H-m.t-m.b;
+ const X=x=>m.l+(x-x0)/(x1-x0)*pw,Y=y=>m.t+(1-(y-y0)/(y1-y0))*ph;
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";g.textBaseline="top";
+ for(const x of xt){g.beginPath();g.moveTo(X(x),m.t);g.lineTo(X(x),m.t+ph);g.stroke();g.fillText(x,X(x),m.t+ph+5)}
+ g.textAlign="right";g.textBaseline="middle";
+ for(const y of yt){g.beginPath();g.moveTo(m.l,Y(y));g.lineTo(m.l+pw,Y(y));g.stroke();g.fillText(y,m.l-6,Y(y))}
+ g.textAlign="center";g.textBaseline="bottom";g.fillText(xl,m.l+pw/2,H-1);
+ g.save();g.translate(11,m.t+ph/2);g.rotate(-Math.PI/2);g.textBaseline="middle";g.fillText(yl,0,0);g.restore();
+ return {X,Y,m,pw,ph}}
+function line(g,X,Y,f,x0,x1,col,w,dash){g.beginPath();g.strokeStyle=col;g.lineWidth=w||2;g.setLineDash(dash||[]);let first=true;
+ for(let i=0;i<=300;i++){const x=x0+(x1-x0)*i/300,y=f(x);if(!isFinite(y))continue;first?g.moveTo(X(x),Y(y)):g.lineTo(X(x),Y(y));first=false}g.stroke();g.setLineDash([])}
+function band(g,X,Y,ya,yb,col,a,x0,x1){g.globalAlpha=a;g.fillStyle=col;g.fillRect(X(x0),Y(yb),X(x1)-X(x0),Y(ya)-Y(yb));g.globalAlpha=1}
+function dot(g,x,y,col){g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle=css("--card-solid");g.stroke()}
+const tauPhi=tau=>1-Math.atanh(Math.min(tau,0.999));                       // φ̂ where c = 0
+function drawPhi(){const {g,W,H}=setup($("phi")),yMax=2;
+ const A=axes(g,W,H,0,85,0,yMax,[0,20,40,60,80],[0,0.5,1,1.5,2],"amine loading L (wt%)","pore filling φ̂"),{X,Y}=A;
+ g.save();g.beginPath();g.rect(A.m.l,A.m.t,A.pw,A.ph);g.clip();
+ band(g,X,Y,0.4,0.5,css("--c3"),0.22,0,85);band(g,X,Y,0.9,1.1,css("--c2"),0.12,0,85);band(g,X,Y,1.1,yMax,css("--c2"),0.2,0,85);
+ const tp=tauPhi(S.tau);g.strokeStyle=css("--c4");g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(X(0),Y(tp));g.lineTo(X(85),Y(tp));g.stroke();g.setLineDash([]);
+ for(const pv of [1,3])line(g,X,Y,L=>phiOf(L,pv,S.rho),0,85,css("--muted"),1.3,[4,4]);
+ line(g,X,Y,L=>phiOf(L,S.pv,S.rho),0,85,css("--c1"),2.5);
+ const p=phiOf(S.L,S.pv,S.rho);dot(g,X(S.L),Y(Math.min(p,yMax)),css("--c1"));
+ g.fillStyle=css("--muted");g.font="11px "+css("--font");g.textAlign="left";g.textBaseline="bottom";
+ g.fillText("deployable 0.4–0.5",X(1.5),Y(0.5)-2);g.fillText("transition 0.9–1.1",X(1.5),Y(1.1)-2);g.fillText("over-filled",X(1.5),Y(yMax)+14);
+ g.restore()}
+function drawProb(){const {g,W,H}=setup($("prob"));
+ const A=axes(g,W,H,0,85,-1,1,[0,20,40,60,80],[-1,-0.5,0,0.5,1],"amine loading L (wt%)","c(x)  ·  P(c ≥ 0)"),{X,Y}=A,rel=S.spv/100;
+ g.save();g.beginPath();g.rect(A.m.l,A.m.t,A.pw,A.ph);g.clip();
+ g.strokeStyle=css("--line");g.lineWidth=1.5;g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(85),Y(0));g.stroke();
+ // ±σc band
+ g.beginPath();for(let i=0;i<=300;i++){const L=85*i/300,ph=phiOf(L,S.pv,S.rho);const y=cOf(ph,S.tau)+sigC(ph,rel);i?g.lineTo(X(L),Y(y)):g.moveTo(X(L),Y(y))}
+ for(let i=300;i>=0;i--){const L=85*i/300,ph=phiOf(L,S.pv,S.rho);g.lineTo(X(L),Y(cOf(ph,S.tau)-sigC(ph,rel)))}
+ g.closePath();g.globalAlpha=0.2;g.fillStyle=css("--c1");g.fill();g.globalAlpha=1;
+ line(g,X,Y,L=>cOf(phiOf(L,S.pv,S.rho),S.tau),0,85,css("--c1"),2.5);
+ line(g,X,Y,L=>pFeas(phiOf(L,S.pv,S.rho),S.tau,rel),0,85,css("--c3"),2.5);
+ g.strokeStyle=css("--c2");g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(X(0),Y(0.9));g.lineTo(X(85),Y(0.9));g.stroke();g.setLineDash([]);
+ const ph=phiOf(S.L,S.pv,S.rho);dot(g,X(S.L),Y(Math.max(-1,cOf(ph,S.tau))),css("--c1"));dot(g,X(S.L),Y(pFeas(ph,S.tau,rel)),css("--c3"));
+ g.restore()}
+function drawEnergy(){const {g,W,H}=setup($("energy"));
+ const yMax=Math.max(60,Math.ceil(energy(85,S.q)/20)*20);const yt=[];for(let y=0;y<=yMax;y+=yMax/4)yt.push(Math.round(y));
+ const A=axes(g,W,H,0,85,0,yMax,[0,20,40,60,80],yt,"amine loading L (wt%)","E (kJ/mol CO₂)"),{X,Y}=A;
+ g.save();g.beginPath();g.rect(A.m.l,A.m.t,A.pw,A.ph);g.clip();
+ line(g,X,Y,L=>energy(L,S.q),0,85,css("--c4"),2.5);
+ g.strokeStyle=css("--cx");g.lineWidth=1.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(X(S.L),Y(0));g.lineTo(X(S.L),Y(yMax));g.stroke();g.setLineDash([]);
+ dot(g,X(S.L),Y(energy(S.L,S.q)),css("--c4"));g.restore()}
+function update(){
+ $("Lo").textContent=S.L.toFixed(1)+" wt%";$("pvo").textContent=S.pv.toFixed(2)+" cm³/g";$("rhoo").textContent=S.rho.toFixed(2)+" g/cm³";
+ $("tauo").textContent=S.tau.toFixed(3)+" (φ̂ ≤ "+tauPhi(S.tau).toFixed(2)+")";$("spvo").textContent=S.spv+"%";$("qo").textContent=S.q.toFixed(2)+" mmol/g";
+ const ph=phiOf(S.L,S.pv,S.rho),c=cOf(ph,S.tau),p=pFeas(ph,S.tau,S.spv/100),E=energy(S.L,S.q);
+ const sp=$("sPhi");sp.textContent=ph.toFixed(2);sp.className="v "+(ph>=1?"bad":ph>=0.4&&ph<=0.5?"good":"");
+ const sc=$("sC");sc.textContent=(c>=0?"+":"")+c.toFixed(3);sc.className="v "+(c>=0?"good":"bad");
+ const sP=$("sP");sP.textContent=(100*p).toFixed(p>0.999||p<0.001?1:0)+"%";sP.className="v "+(p>=0.9?"good":"bad");
+ $("sMax").textContent=LofPhi(1,S.pv,S.rho).toFixed(1)+" wt%";
+ $("sWin").textContent=LofPhi(0.4,S.pv,S.rho).toFixed(0)+"–"+LofPhi(0.5,S.pv,S.rho).toFixed(0)+" wt%";
+ $("sE").textContent=E.toFixed(0)+" kJ/mol";
+ let v;
+ if(ph>1.1)v="Over-filled: the amine volume is "+ph.toFixed(2)+"× the pore volume. The pore-confined picture no longer applies (swelling, external amine films), and the paper's constraint rejects this recipe.";
+ else if(ph>=0.9)v="Transition zone (0.9 < φ̂ ≤ 1.1): this is where the paper finds amine efficiency dips and where the feasibility model is least certain.";
+ else if(c<0)v="Inside the pores, but beyond your safety margin τ = "+S.tau.toFixed(3)+", so this recipe would be filtered out.";
+ else if(ph>=0.4&&ph<=0.5)v="Inside the paper's conservative deployable window (φ̂ ≈ 0.4–0.5).";
+ else if(ph<0.4)v="Lightly loaded: it fits easily, but there may be less amine to grab CO₂. The paper's energy-optimal corner (≈ 3 wt%) is flagged as a surrogate extrapolation.";
+ else v="Fits in the pores (c ≥ 0) and sits between the deployable window and the transition zone.";
+ if(p<0.9&&c>=0)v+=" Pore-volume uncertainty drops P(c ≥ 0) below the paper's 0.90 filter, though.";
+ $("verdict").textContent=v;
+ drawPhi();drawProb();drawEnergy()}
+for(const k of Object.keys(S)){const el=$(k);el.value=S[k];el.addEventListener("input",()=>{S[k]=+el.value;update()})}
+document.querySelectorAll("[data-l]").forEach(b=>b.addEventListener("click",()=>{S.L=+b.dataset.l;S.tau=+b.dataset.tau;S.pv=2;S.rho=1;for(const k of Object.keys(S))$(k).value=S[k];update()}));
+window.addEventListener("resize",update);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+update();
+</script>
+</body></html>
