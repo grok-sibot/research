@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Fewer radiotherapy visits, same effect: planning directly in equieffective dose — Research Explorer, 1 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#eqd,canvas#sens{height:300px} canvas#prof,canvas#delta{height:280px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(3,1fr)} @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed=true]{background:var(--accent);color:var(--card-solid)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+.tablewrap{overflow-x:auto} tr.cur td{font-weight:600;color:var(--accent)}
+.plotgap{margin-top:24px}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">1 Dec 2026 · Medicine</div>
+<h1>Fewer radiotherapy visits, same effect: planning directly in equieffective dose</h1>
+<p class="lede">Head-and-neck cancer is often treated with 70 Gy of radiation split into 35 daily visits. Fewer visits means a bigger dose each day, and bigger daily doses affect tumours and healthy organs differently, so you can't just scale the plan. Suryakant Kaushik, Jakob Ödén, Albin Fredriksson and Iuliana Toma-Dasu (RaySearch Laboratories, Stockholm University and Karolinska Institutet) built the linear-quadratic conversion into the planning software itself. The planner changes the number of visits, and the optimizer keeps every tissue's biological dose the same. The demo below implements their equation.</p>
+<p class="authors">Suryakant Kaushik, Jakob Ödén, Albin Fredriksson, Iuliana Toma-Dasu</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Cutting a 35-visit course of head-and-neck radiotherapy to 30 or even 25 visits saves patients weeks of daily travel and frees scarce proton-therapy machines, but the dose cannot simply be scaled because bigger daily doses hit tumours and healthy organs differently. Building equieffective dose straight into the planning software let the authors make 34-, 32-, 30- and 25-visit plans for three patients that kept tumour dose within 0.2 Gy of the standard plan on average and met every mandatory organ limit, with no hand recalculation of prescriptions.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Fewer Fractions, Equieffective Plans: An optimization framework based on equieffective dose</strong></p>
+<p class="cite" style="margin:0">Suryakant Kaushik, Jakob Ödén, Albin Fredriksson and Iuliana Toma-Dasu (RaySearch Laboratories AB, Stockholm; Medical Radiation Physics, Stockholm University and Karolinska Institutet). arXiv:2611.34605 [physics.med-ph], submitted 25 November 2026. <a href="https://arxiv.org/abs/2611.34605">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2611.34605">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> radiation kills cells in two ways. Some damage grows in step with the dose. Other damage needs two hits close together in time, so it grows with the square of each day's dose. The ratio α/β says how much a tissue cares about the size of each daily dose. Fast-growing tumours have α/β ≈ 10 Gy. Slow-responding organs such as the spinal cord have α/β ≈ 3 Gy and are hurt more by big daily doses. The paper sets the cell-kill of a plan with total dose <i>D</i> in <i>n</i> visits equal to that of a reference course of <i>n</i><sub>ref</sub> = 35 visits:</p>
+<div class="eq">αD + β D²/n = α·EQD<sub>n<sub>ref</sub></sub> + β·EQD<sub>n<sub>ref</sub></sub>²/n<sub>ref</sub></div>
+<p>Solving for the equieffective dose gives the paper's Equation 3:</p>
+<div class="eq">EQD<sub>n<sub>ref</sub></sub>(D, n, α/β) = n<sub>ref</sub> [ −½(α/β) + √( ¼(α/β)² + (α/β)D/n<sub>ref</sub> + D²/(n·n<sub>ref</sub>) ) ]</div>
+<p>When <i>n</i> = <i>n</i><sub>ref</sub>, EQD is just the physical dose. So the clinic's existing 35-visit goals (70 Gy and 54 Gy to the targets, organ limits) can be kept word for word. The optimizer scores every region in EQD with its own α/β, and only <i>n</i> changes. The demo inverts the same equation to find the physical dose a perfect optimizer would aim for in each tissue:</p>
+<div class="eq">D = (n/2) [ −(α/β) + √( (α/β)² + (4/n)((α/β)·EQD + EQD²/n<sub>ref</sub>) ) ]</div>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: shorten a 35-visit head-and-neck course</h2>
+<p class="note" style="margin-top:0">The patient here is a simplified 1-D cut through the neck: a primary target (70 Gy), a nodal target (54 Gy), the spinal cord and other normal tissue, all planned in 35 visits. The "equieffective" plan is what EQD-based optimization aims for in each tissue. The "scaled" plan is the shortcut of scaling the whole plan until the primary target's EQD matches. Everything is calculated live from the equations above. The real study used full 3-D proton plans from RayStation.</p>
+<div class="btnrow" role="group" aria-label="Number of visits presets"><span class="lbl">Paper's schedules:</span>
+ <button type="button" data-n="35">35 (standard)</button><button type="button" data-n="34">34</button><button type="button" data-n="32">32</button><button type="button" data-n="30">30</button><button type="button" data-n="25">25</button></div>
+<div class="controls">
+ <div><label for="n"><span>Number of visits n</span> <output id="no"></output></label><input type="range" id="n" min="5" max="35" step="1" value="30"></div>
+ <div><label for="abt"><span>Tumour α/β</span> <output id="abto"></output></label><input type="range" id="abt" min="3" max="20" step="0.5" value="10"></div>
+ <div><label for="abo"><span>Organ α/β</span> <output id="aboo"></output></label><input type="range" id="abo" min="1" max="8" step="0.5" value="3"></div>
+ <div><label for="unc"><span>α/β uncertainty ±</span> <output id="unco"></output></label><input type="range" id="unc" min="0" max="50" step="1" value="25"></div>
+ <div><label for="cord"><span>Cord dose in the 35-visit plan</span> <output id="cordo"></output></label><input type="range" id="cord" min="10" max="50" step="0.5" value="40"></div>
+</div>
+
+<div class="stats" aria-live="polite">
+ <div class="stat"><div class="v good" id="sVis">–</div><div class="l">visits saved</div></div>
+ <div class="stat"><div class="v" id="sP">–</div><div class="l">primary target: physical dose (Gy per visit)</div></div>
+ <div class="stat"><div class="v" id="sN">–</div><div class="l">nodal target: physical dose for 54 Gy EQD</div></div>
+ <div class="stat"><div class="v" id="sC">–</div><div class="l">cord: physical dose for the same EQD</div></div>
+ <div class="stat"><div class="v" id="sNaive">–</div><div class="l">scaled shortcut: cord / nodal EQD error</div></div>
+ <div class="stat"><div class="v" id="sU">–</div><div class="l">primary EQD shift if α/β is off by ±</div></div>
+</div>
+
+<div class="grid plotgap">
+ <div class="plot"><div class="plot-title">Extra biological dose from bigger daily doses</div><canvas id="eqd" role="img" aria-label="EQD minus physical dose versus physical dose for tumour and organ"></canvas>
+ <div class="legend"><span style="--k:var(--c1)">tumour α/β, n visits</span><span style="--k:var(--c2)">organ α/β, n visits</span><span style="--k:var(--muted)">35 visits (EQD = D, no extra)</span></div></div>
+ <div class="plot"><div class="plot-title">α/β uncertainty: primary-target EQD error vs visits</div><canvas id="sens" role="img" aria-label="EQD error from alpha/beta uncertainty versus number of visits"></canvas>
+ <div class="legend"><span style="--k:var(--c4)">α/β too low / too high (this demo)</span><span style="--k:var(--c2)">paper's Table 1, CTVp mean dose (dots)</span></div></div>
+</div>
+<div class="plotgap">
+ <div class="plot-title">Physical dose across the neck</div><canvas id="prof" role="img" aria-label="Dose profile across the neck"></canvas>
+ <div class="legend"><span style="--k:var(--muted)">35-visit reference plan</span><span style="--k:var(--c1)">equieffective n-visit plan</span><span style="--k:var(--c2)">scaled shortcut</span></div>
+</div>
+<div class="plotgap">
+ <div class="plot-title">Biological dose error vs the 35-visit plan (EQD<sub>35</sub>, Gy)</div><canvas id="delta" role="img" aria-label="Equieffective dose error across the neck"></canvas>
+ <div class="legend"><span style="--k:var(--c2)">scaled shortcut</span><span style="--k:var(--c4)">equieffective plan if true α/β is lower / higher</span><span style="--k:var(--c1)">equieffective plan (zero by design)</span></div>
+</div>
+
+<h3 style="margin:28px 0 6px;font-size:17px">The paper's schedules, using your α/β values</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Visits</th><th>Primary (Gy)</th><th>Gy / visit</th><th>Nodal (Gy)</th><th>Cord (Gy)</th><th>Primary ΔEQD, α/β −/+</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>Coverage held.</strong> Three head-and-neck proton patients were re-planned in 34, 32, 30 and 25 visits by copying the 35-visit plan and changing only <i>n</i>. In EQD<sub>35</sub>, the mean primary-target dose stayed at 70.5 Gy (SD 0.08 Gy) in every schedule, and the cropped nodal target at 55.0 Gy. Every plan met the mandatory organ goals.</li>
+ <li><strong>Robust to setup and density errors.</strong> Over 27 scenarios per plan (±3 mm shifts, ±3.5% density), the primary target's DVH parameters moved by 0.1 Gy on average (34 and 32 visits) and 0.2 Gy (30 and 25 visits), with zero average change for the nodal target. All scenarios kept D95 ≥ 95% of the prescription.</li>
+ <li><strong>Organs barely change.</strong> Down to 30 visits, the median change in mean dose to the parotids, oral cavity, constrictor muscles and cricopharyngeus was mostly under 1% of the prescription. Cord and brainstem maximum doses stayed well below their limits.</li>
+ <li><strong>α/β uncertainty grows with fewer visits.</strong> A ±25% error in tumour α/β moves the target EQD by about 0.05 Gy at 34 visits and up to 0.88 Gy at 25 visits. Organ α/β of 2–5 Gy instead of 3 Gy moves cord and brainstem doses by up to 0.63 Gy, at most 1.25% (targets) and 0.90% (organs) of the prescription. The sensitivity plot above recomputes this from Equation 3 and lands on the paper's Table 1 values.</li>
+ <li><strong>Limits.</strong> Only three patients. The study uses a constant proton RBE of 1.1 and the plain LQ model with no time or repopulation term, and it plans rather than measures outcomes, so clinical trials are still needed, especially for the bigger 25-visit jump. The framework is not tied to protons or head and neck. The authors point to low-α/β tumours such as prostate and breast as natural next targets.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Tap <strong>35 (standard)</strong>. Every curve collapses onto the reference: in 35 visits EQD is the physical dose.</li>
+ <li>Tap <strong>30</strong> or <strong>25</strong>. The primary target needs <em>less</em> total dose (about 68.2 or 66.4 Gy) at more Gy per visit, because each bigger dose kills more cells. The cord needs a bigger cut than the tumour because its low α/β makes it more sensitive to big daily doses.</li>
+ <li>Look at the <strong>scaled shortcut</strong> (orange). Scaling the whole plan to fix the primary target over-doses the cord and under-doses the 54 Gy nodal target. The bottom plot also shows a jump just outside the primary target, where healthy tissue at almost 70 Gy has the organ α/β. That is the hand-calculation problem the paper's per-region EQD optimization removes.</li>
+ <li>Drag <strong>α/β uncertainty</strong> to see the purple band widen as visits drop, and compare it with the paper's measured dots at 34, 32, 30 and 25 visits.</li>
+ <li>Lower <strong>Tumour α/β</strong> to about 3–4 Gy, typical of prostate or breast cancer. The same EQD now needs far less physical dose at short schedules, which is why the authors flag those sites as the next step.</li>
+</ul>
+<p class="note">This is an educational demo, not clinical software. The α/β values, the neck geometry and the cord dose are illustrative.</p>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const NREF=35,PP=70,PN=54;
+const S={n:30,abt:10,abo:3,unc:25,cord:40};
+// Paper eq. (3): EQD_nref(D,n,ab)
+const eqd=(D,n,ab)=>NREF*(-ab/2+Math.sqrt(ab*ab/4+ab*D/NREF+D*D/(n*NREF)));
+// Inverse: physical dose in n visits giving EQD E
+const dinv=(E,n,ab)=>n/2*(-ab+Math.sqrt(ab*ab+(4/n)*(ab*E+E*E/NREF)));
+// Paper Table 1, CTVp mean dose, ±25% alpha/beta
+const T1=[[34,0.06,-0.05],[32,0.20,-0.14],[30,0.35,-0.25],[25,0.79,-0.56]];
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+function setup(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);return {g,W:r.width,H:r.height}}
+function frame(cv,x0,x1,y0,y1,xl,yl,xt,yt,fx,fy){
+ const {g,W,H}=setup(cv),m={l:52,r:14,t:14,b:42},pw=W-m.l-m.r,ph=H-m.t-m.b;
+ const X=x=>m.l+(x-x0)/(x1-x0)*pw,Y=y=>m.t+(1-(y-y0)/(y1-y0))*ph;
+ g.font="12px "+css("--font");g.lineWidth=1;
+ for(let v=Math.ceil(x0/xt)*xt;v<=x1+1e-9;v+=xt){g.strokeStyle=css("--grid");g.beginPath();g.moveTo(X(v),m.t);g.lineTo(X(v),m.t+ph);g.stroke();g.fillStyle=css("--muted");g.textAlign="center";g.fillText(fx?fx(v):+v.toFixed(2),X(v),m.t+ph+16)}
+ for(let v=Math.ceil(y0/yt-1e-9)*yt;v<=y1+1e-9;v+=yt){g.strokeStyle=css("--grid");g.beginPath();g.moveTo(m.l,Y(v));g.lineTo(m.l+pw,Y(v));g.stroke();g.fillStyle=css("--muted");g.textAlign="right";g.fillText(fy?fy(v):+v.toFixed(2),m.l-6,Y(v)+4)}
+ g.fillStyle=css("--muted");g.textAlign="center";g.fillText(xl,m.l+pw/2,H-6);
+ g.save();g.translate(13,m.t+ph/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore();
+ return {g,X,Y,m,pw,ph,W,H};
+}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();let s=false;for(const [x,y] of pts){if(!isFinite(y)){s=false;continue}s?g.lineTo(x,y):g.moveTo(x,y);s=true}g.stroke();g.setLineDash([])}
+function dot(g,x,y,col,r=5){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+
+// --- simplified 1-D neck cut: x in cm ---
+const XS=[];for(let x=-6;x<=7.0001;x+=0.02)XS.push(+x.toFixed(2));
+const tissue=x=>(x>=-1.5&&x<=1.5)?"p":(x>=-4&&x<-1.5)?"nd":(x>=3.5&&x<=4.5)?"cord":"oar";
+function rawDose(x,cord){
+ // piecewise: nodal 54 Gy shelf, primary 70 Gy, exponential fall-off reaching the cord dose at x = 4 cm
+ if(x<-4)return PN*Math.exp(-0.9*(-4-x));
+ if(x<-1.5)return PN;
+ if(x<=1.5)return PP;
+ return PP*Math.exp(-Math.log(PP/cord)/2.5*(x-1.5));
+}
+function refProfile(cord){ // light Gaussian smoothing (sigma 0.1 cm) for a realistic penumbra
+ const raw=XS.map(x=>rawDose(x,cord)),K=[];for(let j=-15;j<=15;j++)K.push(Math.exp(-0.5*(j*0.02/0.1)**2));
+ const ks=K.reduce((a,b)=>a+b,0);
+ return XS.map((x,i)=>{let s=0;for(let j=-15;j<=15;j++){const t=Math.min(XS.length-1,Math.max(0,i+j));s+=raw[t]*K[j+15]}return s/ks});
+}
+const abOf=(t,s)=>(t==="p"||t==="nd")?s.abt:s.abo;
+
+function update(){
+ S.n=+$("n").value;S.abt=+$("abt").value;S.abo=+$("abo").value;S.unc=+$("unc").value;S.cord=+$("cord").value;
+ $("no").textContent=S.n+" visits";$("abto").textContent=S.abt.toFixed(1)+" Gy";$("aboo").textContent=S.abo.toFixed(1)+" Gy";$("unco").textContent=S.unc+"%";$("cordo").textContent=S.cord.toFixed(1)+" Gy";
+ document.querySelectorAll("[data-n]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.n===S.n));
+ const n=S.n,u=S.unc/100;
+ const Dp=dinv(PP,n,S.abt),Dn=dinv(PN,n,S.abt),Dc=dinv(S.cord,n,S.abo),k=Dp/PP;
+ const cordNaive=eqd(S.cord*k,n,S.abo)-S.cord,nodNaive=eqd(PN*k,n,S.abt)-PN;
+ const uLo=eqd(Dp,n,S.abt*(1-u))-PP,uHi=eqd(Dp,n,S.abt*(1+u))-PP;
+ $("sVis").textContent=(NREF-n)+" ("+Math.round((NREF-n)/NREF*100)+"%)";
+ $("sP").textContent=Dp.toFixed(1)+" ("+(Dp/n).toFixed(2)+")";
+ $("sN").textContent=Dn.toFixed(1)+" Gy";
+ $("sC").textContent=Dc.toFixed(1)+" Gy";
+ const sn=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(2);
+ $("sNaive").textContent=sn(cordNaive)+" / "+sn(nodNaive);
+ $("sNaive").className="v"+(n<NREF?" bad":"");
+ $("sU").textContent=sn(uLo)+" / "+sn(uHi);
+
+ // Plot 1: extra biological dose EQD - D vs D
+ {const f1=D=>eqd(D,n,S.abt)-D,f2=D=>eqd(D,n,S.abo)-D;
+  let ym=Math.max(1,f1(80),f2(80),-f1(80),-f2(80));ym=Math.ceil(ym*1.1);
+  const step=ym<=3?0.5:ym<=8?1:ym<=20?2:5;
+  const c=frame($("eqd"),0,80,n<=NREF?0:-ym,ym,"physical dose D in n visits (Gy)","EQD₃₅ − D (Gy)",10,step);const {g,X,Y}=c;
+  const P=f=>{const a=[];for(let D=0;D<=80;D+=0.5)a.push([X(D),Y(f(D))]);return a};
+  line(g,P(D=>0),css("--muted"),1.6,[5,4]);
+  line(g,P(f2),css("--c2"));line(g,P(f1),css("--c1"));
+  g.strokeStyle=css("--muted");g.lineWidth=1;g.setLineDash([2,3]);
+  for(const D of [Dp,Dn,Dc]){g.beginPath();g.moveTo(X(D),Y(0));g.lineTo(X(D),Y(eqd(D,n,D===Dc?S.abo:S.abt)-D));g.stroke()}
+  g.setLineDash([]);
+  g.font="12px "+css("--font");g.textAlign="left";
+  for(const [D,E,col,t,dy] of [[Dp,PP,css("--c1"),"primary 70",-8],[Dn,PN,css("--c1"),"nodal 54",-8],[Dc,S.cord,css("--c2"),"cord",14]]){dot(g,X(D),Y(E-D),col);g.fillStyle=css("--text");g.fillText(t,X(D)+6,Y(E-D)+dy)}}
+
+ // Plot 2: alpha/beta sensitivity vs n
+ {const ys=[];for(let m=5;m<=35;m++){const D=dinv(PP,m,S.abt);ys.push([m,eqd(D,m,S.abt*(1-u))-PP,eqd(D,m,S.abt*(1+u))-PP])}
+  let ymax=Math.max(1,...ys.map(r=>Math.abs(r[1])),...ys.map(r=>Math.abs(r[2])));ymax=Math.ceil(ymax*1.1*2)/2;
+  const step=ymax<=1.5?0.25:ymax<=4?0.5:ymax<=8?1:2;
+  const c=frame($("sens"),5,35,-ymax,ymax,"number of visits n","ΔEQD₃₅ primary (Gy)",5,step);const {g,X,Y}=c;
+  g.fillStyle=css("--accent-soft");g.beginPath();ys.forEach((r,i)=>i?g.lineTo(X(r[0]),Y(r[1])):g.moveTo(X(r[0]),Y(r[1])));for(let i=ys.length-1;i>=0;i--)g.lineTo(X(ys[i][0]),Y(ys[i][2]));g.closePath();g.fill();
+  line(g,ys.map(r=>[X(r[0]),Y(r[1])]),css("--c4"));line(g,ys.map(r=>[X(r[0]),Y(r[2])]),css("--c4"),2.2,[6,4]);
+  line(g,[[X(5),Y(0)],[X(35),Y(0)]],css("--muted"),1);
+  if(S.unc===25&&S.abt===10)for(const [m,a,b] of T1){dot(g,X(m),Y(a),css("--c2"),4.5);dot(g,X(m),Y(b),css("--c2"),4.5)}
+  else{g.fillStyle=css("--muted");g.textAlign="right";g.font="12px "+css("--font");g.fillText("paper's dots shown at α/β 10 Gy, ±25%",c.m.l+c.pw-4,c.m.t+14)}
+  g.strokeStyle=css("--c1");g.lineWidth=1.5;g.setLineDash([3,3]);g.beginPath();g.moveTo(X(n),Y(-ymax));g.lineTo(X(n),Y(ymax));g.stroke();g.setLineDash([]);}
+
+ // Profile data
+ const R=refProfile(S.cord);
+ const EQ=XS.map((x,i)=>dinv(R[i],n,abOf(tissue(x),S)));
+ const NV=R.map(d=>d*k);
+
+ // Plot 3: physical dose profile
+ {const c=frame($("prof"),-6,7,0,80,"position across the neck (cm)","physical dose (Gy)",1,10);const {g,X,Y,m,ph}=c;
+  const bands=[[-4,-1.5,"nodal target","--c3"],[-1.5,1.5,"primary target","--c1"],[3.5,4.5,"spinal cord","--c2"]];
+  for(const [a,b,t,v] of bands){g.globalAlpha=.10;g.fillStyle=css(v);g.fillRect(X(a),m.t,X(b)-X(a),ph);g.globalAlpha=1;g.fillStyle=css("--muted");g.textAlign="center";g.font="12px "+css("--font");g.fillText(t,(X(a)+X(b))/2,m.t+14)}
+  line(g,XS.map((x,i)=>[X(x),Y(R[i])]),css("--muted"),1.8,[5,4]);
+  line(g,XS.map((x,i)=>[X(x),Y(NV[i])]),css("--c2"),2);
+  line(g,XS.map((x,i)=>[X(x),Y(EQ[i])]),css("--c1"),2.4);}
+
+ // Plot 4: EQD error profile
+ {const dN=XS.map((x,i)=>eqd(NV[i],n,abOf(tissue(x),S))-R[i]);
+  const ab=(x,f)=>{const t=tissue(x);return (t==="p"||t==="nd")?S.abt*f:S.abo*f};
+  const dL=XS.map((x,i)=>eqd(EQ[i],n,ab(x,1-u))-R[i]),dH=XS.map((x,i)=>eqd(EQ[i],n,ab(x,1+u))-R[i]);
+  let ym=Math.max(0.5,...dN.map(Math.abs),...dL.map(Math.abs),...dH.map(Math.abs));ym=Math.ceil(ym*1.15*2)/2;
+  const step=ym<=1.5?0.25:ym<=4?0.5:ym<=8?1:2;
+  const c=frame($("delta"),-6,7,-ym,ym,"position across the neck (cm)","ΔEQD₃₅ (Gy)",1,step);const {g,X,Y,m,ph}=c;
+  for(const [a,b,v] of [[-4,-1.5,"--c3"],[-1.5,1.5,"--c1"],[3.5,4.5,"--c2"]]){g.globalAlpha=.10;g.fillStyle=css(v);g.fillRect(X(a),m.t,X(b)-X(a),ph);g.globalAlpha=1}
+  g.fillStyle=css("--accent-soft");g.beginPath();XS.forEach((x,i)=>i?g.lineTo(X(x),Y(dL[i])):g.moveTo(X(x),Y(dL[i])));for(let i=XS.length-1;i>=0;i--)g.lineTo(X(XS[i]),Y(dH[i]));g.closePath();g.fill();
+  line(g,XS.map((x,i)=>[X(x),Y(0)]),css("--c1"),2.4);
+  line(g,XS.map((x,i)=>[X(x),Y(dL[i])]),css("--c4"),1.6);
+  line(g,XS.map((x,i)=>[X(x),Y(dH[i])]),css("--c4"),1.6,[6,4]);
+  line(g,XS.map((x,i)=>[X(x),Y(dN[i])]),css("--c2"),2.2);}
+
+ // Table
+ const rows=[35,34,32,30,25];if(!rows.includes(n))rows.push(n);rows.sort((a,b)=>b-a);
+ $("tb").innerHTML=rows.map(m=>{const D=dinv(PP,m,S.abt);return `<tr${m===n?' class="cur"':''}><td>${m}${m===n?' (yours)':''}</td><td>${D.toFixed(2)}</td><td>${(D/m).toFixed(2)}</td><td>${dinv(PN,m,S.abt).toFixed(2)}</td><td>${dinv(S.cord,m,S.abo).toFixed(2)}</td><td>${sn(eqd(D,m,S.abt*(1-u))-PP)} / ${sn(eqd(D,m,S.abt*(1+u))-PP)}</td></tr>`}).join("");
+}
+["n","abt","abo","unc","cord"].forEach(id=>$(id).addEventListener("input",update));
+document.querySelectorAll("[data-n]").forEach(b=>b.addEventListener("click",()=>{$("n").value=b.dataset.n;update()}));
+window.addEventListener("resize",update);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+update();
+</script>
+</body></html>
