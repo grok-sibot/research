@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Better forecasts, too many records: post-processing heat-record probabilities — Research Explorer, 2 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#dens{height:300px} canvas#qplot{height:300px} canvas#bsplot{height:250px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(3,1fr)} @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed=true]{background:var(--accent);color:var(--card-solid)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+.tablewrap{overflow-x:auto} td:first-child,th:first-child{text-align:left}
+.plotgap{margin-top:24px} #busy{font-size:13px;color:var(--muted);min-height:18px}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">2 Dec 2026 · Climate &amp; Weather</div>
+<h1>Better forecasts, too many records: post-processing heat-record probabilities</h1>
+<p class="lede">Weather centres routinely "post-process" ensemble forecasts. A statistical correction learned from recent errors shifts and widens the forecast spread, and it reliably improves everyday temperature skill. Yucan Wang, Li Zhang and Yang Hou (Henan Province Meteorological Data Center, Zhengzhou) asked a narrower question: does that correction also get the <em>chance of breaking a local heat record</em> right? With the standard Gaussian correction, the answer was usually no. The demo below rebuilds their verification maths on a simulated world so you can watch a better overall score sit alongside a record probability that is too high.</p>
+<p class="authors">Yucan Wang, Li Zhang, Yang Hou</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Heat-record warnings increasingly come from statistically corrected AI weather forecasts, and this study found that the standard Gaussian correction made WeatherNext 2's overall temperature forecasts better (CRPS 0.964 → 0.687 K) while making it forecast record-breaking heat about twice as often as it actually happened (ratio 0.37 → 1.97). A tail-aware correction of Pangu-Weather brought that ratio to 1.07 and gave a lower record Brier score, so anyone issuing "chance of a new record" messages should check record probabilities, how the score splits between hits and misses, and ranking skill separately, not just overall accuracy.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Post-processing probabilities of exceeding historical heat records</strong></p>
+<p class="cite" style="margin:0">Yucan Wang, Li Zhang and Yang Hou (Henan Province Meteorological Data Center, Zhengzhou, China). arXiv:2611.40734 [physics.ao-ph], submitted 30 November 2026. <a href="https://arxiv.org/abs/2611.40734">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2611.40734">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> for each land grid cell and calendar month, the "record" <i>R</i><sub>17</sub> is the hottest daily maximum in ERA5 from 1979 to 2017. A forecast says how likely tomorrow (or next week) is to beat it. The authors checked 2022 forecasts from Pangu-Weather, the ECMWF ensemble (IFS-ENS) and Google's WeatherNext 2, before and after correction. The standard fix, Gaussian ensemble model output statistics (EMOS), replaces the ensemble with a bell curve:</p>
+<div class="eq">T<sub>x</sub> ~ 𝒩( a + b·x̄ , c² + e²·s² ) &nbsp;&nbsp; with a, b, c, e chosen to minimise the CRPS</div>
+<p>Here x̄ is the ensemble mean and s² the ensemble variance. The chance of a record is then the bell curve's tail above <i>R</i><sub>17</sub>:</p>
+<div class="eq">p = 1 − Φ( (R<sub>17</sub> − μ) / σ )</div>
+<p>The parameters are tuned on <em>all</em> temperatures, mostly ordinary days. But real hot extremes have a short, bounded upper tail. Air near a record cannot get much hotter, so a Gaussian tail can put too much probability past the record. The paper scores this with three separate tools:</p>
+<div class="eq">Q = Σ w<sub>i</sub> p<sub>i</sub> / Σ w<sub>i</sub> o<sub>i</sub> &nbsp;&nbsp;(forecast vs observed record count; 1 is perfect)</div>
+<div class="eq">BS = Σ<sub>o=1</sub> w<sub>i</sub>(1 − p<sub>i</sub>)² / Σ w<sub>i</sub> &nbsp;+&nbsp; Σ<sub>o=0</sub> w<sub>i</sub> p<sub>i</sub>² / Σ w<sub>i</sub> &nbsp;&nbsp;(loss on records + loss on non-records)</div>
+<p>plus the ROC area (AUC), which asks only whether record days get higher probabilities than other days. Their tail-aware alternative, STAC, is a neural network trained with an extra tail-weighted CRPS term. It is not public, so the demo uses a simple, clearly labelled stand-in, described below.</p>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: correct a forecast and count the records</h2>
+<p class="note" style="margin-top:0">Simulated world: 240 grid cells, each with a record set from 39 × 31 baseline days. Then 30,000 training days and 40,000 test days in a slightly warmer year. The truth has a <strong>GEV-shaped</strong> error with shape ξ (ξ &lt; 0 gives a hard upper limit, a short hot tail). The raw 12-member ensemble is Gaussian, too cold and too narrow. Four forecasts are compared: <strong>raw</strong> ensemble, <strong>Gaussian EMOS</strong> fitted by minimising the closed-form CRPS (Nelder–Mead), a <strong>tail-aware stand-in</strong> (EMOS centre and width, but the shape is taken from the training errors rather than assumed Gaussian; not the paper's neural STAC), and a <strong>single-threshold isotonic</strong> map of EMOS probabilities onto training outcomes, as in the paper's §2.5. Scores use each test day's exact chance of a record, so they don't jitter.</p>
+<div class="btnrow" role="group" aria-label="Tail presets"><span class="lbl">Truth's hot tail:</span>
+ <button type="button" data-xi="-0.55">Short (realistic)</button><button type="button" data-xi="-0.28">Bell-like (ξ ≈ −0.28)</button><button type="button" data-xi="-0.1">Longer (ξ = −0.1)</button></div>
+<div class="controls">
+ <div><label for="xi"><span>Tail shape ξ (more negative = shorter hot tail)</span> <output id="xio"></output></label><input type="range" id="xi" min="-0.7" max="-0.05" step="0.01" value="-0.55"></div>
+ <div><label for="warm"><span>Warming since the record period</span> <output id="warmo"></output></label><input type="range" id="warm" min="0" max="2" step="0.1" value="0.5"></div>
+ <div><label for="bias"><span>Raw ensemble bias</span> <output id="biaso"></output></label><input type="range" id="bias" min="-1.5" max="1" step="0.1" value="-0.6"></div>
+ <div><label for="spread"><span>Raw ensemble spread (× true error)</span> <output id="spreado"></output></label><input type="range" id="spread" min="0.3" max="1.3" step="0.05" value="0.6"></div>
+ <div><label for="gap"><span>Example day: forecast centre below record</span> <output id="gapo"></output></label><input type="range" id="gap" min="0" max="5" step="0.1" value="2.5"></div>
+</div>
+<div class="btnrow" role="group" aria-label="Threshold"><span class="lbl">Threshold:</span>
+ <button type="button" data-t="0">99th percentile</button><button type="button" data-t="1">Record R₁₇</button><button type="button" data-t="2">R₁₇ + 0.5σ</button><button type="button" data-t="3">R₁₇ + 1σ</button>
+ <span class="lbl" style="margin-left:8px">Sample:</span><button type="button" id="reseed">New random world</button></div>
+<div id="busy" aria-live="polite"></div>
+
+<div class="stats" aria-live="polite">
+ <div class="stat"><div class="v" id="sQraw">–</div><div class="l">raw ensemble: forecast ÷ observed records (Q)</div></div>
+ <div class="stat"><div class="v" id="sQem">–</div><div class="l">Gaussian EMOS: Q</div></div>
+ <div class="stat"><div class="v" id="sQta">–</div><div class="l">tail-aware stand-in: Q</div></div>
+ <div class="stat"><div class="v" id="sCR">–</div><div class="l">overall CRPS (K): raw → EMOS</div></div>
+ <div class="stat"><div class="v" id="sBS">–</div><div class="l">Brier score, tail-aware − EMOS (×10⁻⁴)</div></div>
+ <div class="stat"><div class="v" id="sEv">–</div><div class="l">observed exceedances per 10,000 days</div></div>
+</div>
+
+<div class="plotgap">
+ <div class="plot-title">One hot day: where each forecast puts its chance of beating the record</div><canvas id="dens" role="img" aria-label="Probability densities of true and forecast temperatures around the record"></canvas>
+ <div class="legend"><span style="--k:var(--c3)">truth (short-tailed)</span><span style="--k:var(--c2)">Gaussian EMOS</span><span style="--k:var(--c1)">tail-aware stand-in</span><span style="--k:var(--muted)">raw ensemble (smoothed)</span></div>
+</div>
+<div class="grid plotgap">
+ <div class="plot"><div class="plot-title">Forecast ÷ observed exceedances vs threshold depth (log scale)</div><canvas id="qplot" role="img" aria-label="Occurrence ratio Q by threshold for each method"></canvas>
+ <div class="legend"><span style="--k:var(--muted)">raw</span><span style="--k:var(--c2)">EMOS</span><span style="--k:var(--c1)">tail-aware</span><span style="--k:var(--c4)">isotonic (one threshold)</span><span style="--k:var(--text)">paper, Table 2 (◇ WN2 + EMOS, ○ STAC)</span></div></div>
+ <div class="plot"><div class="plot-title">Brier score split at the chosen threshold (×10⁻⁴)</div><canvas id="bsplot" role="img" aria-label="Brier score split into loss on exceedances and non-exceedances"></canvas>
+ <div class="legend"><span style="--k:var(--c1)">loss on days that beat it</span><span style="--k:var(--c2)">loss on days that didn't</span></div></div>
+</div>
+
+<h3 style="margin:28px 0 6px;font-size:17px">Scores at the chosen threshold (simulated test year)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Forecast</th><th>CRPS (K)</th><th>BS (10⁻⁴)</th><th>on exceed. / non-exceed.</th><th>AUC</th><th>Q</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<p class="note">For comparison, the paper's days 1–7 values at <i>R</i><sub>17</sub> (Table 1): WeatherNext 2 raw CRPS 0.964 K, Q 0.370 → with rolling EMOS CRPS 0.687 K, BS 23.76, AUC 0.992, Q 1.967. STAC on Pangu: CRPS 0.746 K, BS 21.21, AUC 0.983, Q 1.074.</p>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>Better overall, worse at records.</strong> All three Gaussian rolling EMOS corrections lowered the days 1–7 CRPS and all raised the probability placed above the record. WeatherNext 2 went from under- to over-prediction (Q 0.370 → 1.967). IFS-ENS went from Q 1.091 to 2.809, and its record Brier score got <em>worse</em> even as CRPS improved.</li>
+ <li><strong>Worse the deeper you go.</strong> For WeatherNext 2 + EMOS, Q rose from 1.325 at the 99th percentile to 6.714 at <i>R</i><sub>17</sub> + 1σ. For IFS-ENS + EMOS it reached 12.48. STAC stayed between 0.91 and 1.07 at all four thresholds.</li>
+ <li><strong>Where the gain comes from.</strong> At the record, STAC's Brier score (21.22 × 10⁻⁴) beat WeatherNext 2 + EMOS (23.75 × 10⁻⁴) because it lost much less on days that <em>did not</em> break records (5.09 vs 11.51). It lost more on days that did (16.14 vs 12.24). The net difference was −2.52 × 10⁻⁴, 95% interval [−3.14, −1.91].</li>
+ <li><strong>Cheap fixes and ranking skill.</strong> A rolling isotonic map fitted only for the record threshold matched STAC's record Brier score within uncertainty. At days 8–10, WeatherNext 2 + EMOS still ranked record days better (AUC 0.965 vs 0.889).</li>
+ <li><strong>Limits.</strong> One year (2022), a 1.5° grid, ERA5 as truth and a four-sample daily maximum. STAC's code and weights are not public. The authors note that a real warning service would also need an issuing rule and a cost–loss analysis.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with the default <strong>short</strong> hot tail. In the top plot, the orange bell curve (EMOS) has a fatter tail past the dashed record line than the green truth, so it says "record likely" too often. The stats show Q above 1 for EMOS, even though EMOS beats the raw ensemble on overall CRPS.</li>
+ <li>Tap through the <strong>threshold</strong> buttons. EMOS's Q climbs with depth, as in the paper's Table 2 (◇ markers). The tail-aware stand-in stays near 1, and the isotonic map becomes erratic at the deepest thresholds, where training has very few examples.</li>
+ <li>Tap <strong>Bell-like (ξ ≈ −0.28)</strong>. When the truth really is symmetric, Gaussian EMOS is about right and its advantage over the stand-in vanishes. Tap <strong>Longer</strong> and EMOS <em>under</em>-forecasts records instead. The Gaussian shape, not EMOS itself, causes the problem.</li>
+ <li>Make the raw ensemble narrower or colder and watch raw Q drop well below 1, as with raw WeatherNext 2 (0.37). Raise <strong>warming</strong> to make records more common.</li>
+ <li>Watch the Brier split. Most of the gap between methods comes from false alarms on days that did not break the record, the same pattern the paper reports.</li>
+</ul>
+<p class="note">This is an educational simulation, not the paper's data or code. The GEV error model, the ensemble and the tail-aware stand-in are illustrative. Only the EMOS form, the CRPS fit, the isotonic map and the Q, Brier-split and AUC definitions follow the paper.</p>
+</section>
+</main>
+<script>
+"use strict";
+// ---- model (shared by page and node test) ----
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function lgamma(x){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(x<0.5)return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x)))-lgamma(1-x);x-=1;let a=c[0];const t=x+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2)),phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+function gevStd(xi){const g1=Math.exp(lgamma(1-xi)),g2=Math.exp(lgamma(1-2*xi));const m=(g1-1)/xi,sd=Math.sqrt(g2-g1*g1)/Math.abs(xi);
+ return {xi,m,sd,
+  sample:u=>((Math.pow(-Math.log(u),-xi)-1)/xi-m)/sd,
+  cdf:t=>{const z=m+sd*t,b=1+xi*z;if(b<=0)return xi<0?1:0;return Math.exp(-Math.pow(b,-1/xi))},
+  pdf:t=>{const z=m+sd*t,b=1+xi*z;if(b<=0)return 0;const tt=Math.pow(b,-1/xi);return sd*Math.pow(tt,xi+1)*Math.exp(-tt)},
+  upper:xi<0?(-1/xi-m)/sd:Infinity}}
+function crpsN(mu,sig,y){const z=(y-mu)/sig;return sig*(z*(2*Phi(z)-1)+2*phi(z)-1/Math.sqrt(Math.PI))}
+function nelder(f,x0,iters){const n=x0.length;let P=[x0.slice()];for(let i=0;i<n;i++){const p=x0.slice();p[i]+=0.5;P.push(p)}let F=P.map(f);
+ for(let k=0;k<iters;k++){const idx=[...P.keys()].sort((a,b)=>F[a]-F[b]);P=idx.map(i=>P[i]);F=idx.map(i=>F[i]);
+  const c=new Array(n).fill(0);for(let i=0;i<n;i++)for(let j=0;j<n;j++)c[j]+=P[i][j]/n;
+  const w=P[n],xr=c.map((v,j)=>v+(v-w[j])),fr=f(xr);
+  if(fr<F[0]){const xe=c.map((v,j)=>v+2*(v-w[j])),fe=f(xe);if(fe<fr){P[n]=xe;F[n]=fe}else{P[n]=xr;F[n]=fr}}
+  else if(fr<F[n-1]){P[n]=xr;F[n]=fr}
+  else{const xc=c.map((v,j)=>v+0.5*(w[j]-v)),fc=f(xc);if(fc<F[n]){P[n]=xc;F[n]=fc}else{for(let i=1;i<=n;i++){P[i]=P[i].map((v,j)=>P[0][j]+0.5*(v-P[0][j]));F[i]=f(P[i])}}}}
+ let b=0;for(let i=1;i<=n;i++)if(F[i]<F[b])b=i;return P[b]}
+function pav(p,o){ // isotonic regression of o on p (equal weights); returns {x:upper p of block, v:value}
+ const idx=[...p.keys()].sort((a,b)=>p[a]-p[b]);const V=[],W=[],X=[];
+ for(const i of idx){V.push(o[i]);W.push(1);X.push(p[i]);while(V.length>1&&V[V.length-2]>V[V.length-1]){const w=W[W.length-1]+W[W.length-2];const v=(V[V.length-1]*W[W.length-1]+V[V.length-2]*W[W.length-2])/w;V.pop();W.pop();const x=X.pop();V[V.length-1]=v;W[W.length-1]=w;X[X.length-1]=x}}
+ return {X,V,lo:p[idx[0]]}}
+function pavApply(m,p){let lo=0,hi=m.X.length-1;if(p>=m.X[hi])return m.V[hi];while(lo<hi){const mid=(lo+hi)>>1;if(m.X[mid]>=p)hi=mid;else lo=mid+1}return m.V[lo]}
+function auc(score,wp,wn){const n=score.length,idx=[...Array(n).keys()].sort((a,b)=>score[a]-score[b]);let cn=0,s=0,tp=0,tn=0;
+ // P(score_pos > score_neg) with fractional weights; ties ignored (scores tie-broken)
+ for(const i of idx){s+=wp[i]*cn;cn+=wn[i];tp+=wp[i];tn+=wn[i]}return s/(tp*tn)}
+
+function simulate(P){
+ const R=mulberry32(P.seed),N=()=>{let u=R()||1e-12;return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())};
+ const G=gevStd(P.xi),NC=240,NB=39*31,M=12,SS=3.0,SDE=1.8,V=0.25;
+ const sdi=()=>SDE*Math.exp(V*N()-V*V/2);
+ const TH=[];const tmp=new Float64Array(NB);
+ for(let c=0;c<NC;c++){let s1=0,s2=0;for(let k=0;k<NB;k++){const a=SS*N()+sdi()*G.sample(R()||1e-12);tmp[k]=a;s1+=a;s2+=a*a}
+  tmp.sort();const r=tmp[NB-1],q=tmp[Math.floor(0.99*NB)],sm=Math.sqrt(s2/NB-(s1/NB)**2);TH.push([q,r,r+0.5*sm,r+sm])}
+ function gen(n,withY){const D={c:new Int32Array(n),xm:new Float64Array(n),s2:new Float64Array(n),mu0:new Float64Array(n),sd:new Float64Array(n),y:new Float64Array(n),raw:[0,1,2,3].map(()=>new Float64Array(n)),crps:new Float64Array(n)};
+  const x=new Float64Array(M);
+  for(let i=0;i<n;i++){const c=i%NC,s=SS*N()+P.warm,sd=sdi();D.c[i]=c;D.mu0[i]=s;D.sd[i]=sd;const y=s+sd*G.sample(R()||1e-12);D.y[i]=y;
+   let m1=0;for(let k=0;k<M;k++){x[k]=s+P.bias+P.spread*sd*N();m1+=x[k]}m1/=M;let v=0;for(let k=0;k<M;k++)v+=(x[k]-m1)**2;D.xm[i]=m1;D.s2[i]=v/(M-1);
+   const T=TH[c];for(let t=0;t<4;t++){let k=0;for(let j=0;j<M;j++)if(x[j]>T[t])k++;D.raw[t][i]=k/M}
+   if(!withY){x.sort();let a=0,b=0;for(let k=0;k<M;k++){a+=Math.abs(x[k]-y);b+=(2*(k+1)-M-1)*x[k]}D.crps[i]=a/M-b/(M*(M-1))}}
+  return D}
+ const TR=gen(30000,true),TE=gen(40000,false);
+ // EMOS: mean a+b*xbar, var c^2+e^2 s^2, min CRPS on a training subsample
+ const NF=6000,f=q=>{let s=0;for(let i=0;i<NF;i++){const sg=Math.sqrt(q[2]*q[2]+q[3]*q[3]*TR.s2[i]);s+=crpsN(q[0]+q[1]*TR.xm[i],sg,TR.y[i])}return s/NF};
+ const E=nelder(f,[0,1,1,1],260);
+ const emu=(D,i)=>E[0]+E[1]*D.xm[i],esg=(D,i)=>Math.sqrt(E[2]*E[2]+E[3]*E[3]*D.s2[i]);
+ // standardised training residuals for the tail-aware stand-in
+ const res=new Float64Array(TR.y.length);for(let i=0;i<res.length;i++)res[i]=(TR.y[i]-emu(TR,i))/esg(TR,i);res.sort();
+ const nR=res.length,K=100,Q=new Float64Array(K);for(let k=0;k<K;k++)Q[k]=res[Math.floor((k+0.5)/K*nR)];
+ let qb=0;for(let k=0;k<K;k++)qb+=(2*(k+1)-K-1)*Q[k];qb/=K*(K-1);
+ const exceedFrac=z=>{let lo=0,hi=nR;while(lo<hi){const m=(lo+hi)>>1;if(res[m]>z)hi=m;else lo=m+1}return (nR-lo)/nR};
+ // isotonic single-threshold maps fitted on training EMOS probabilities
+ const iso=[0,1,2,3].map(t=>{const p=new Float64Array(TR.y.length),o=new Float64Array(TR.y.length);for(let i=0;i<p.length;i++){const T=TH[TR.c[i]][t];p[i]=1-Phi((T-emu(TR,i))/esg(TR,i));o[i]=TR.y[i]>T?1:0}return pav(p,o)});
+ const n=TE.y.length,out={E,TH,G,n,methods:["raw","emos","tail","iso"]};
+ const pr={raw:TE.raw,emos:[0,1,2,3].map(()=>new Float64Array(n)),tail:[0,1,2,3].map(()=>new Float64Array(n)),iso:[0,1,2,3].map(()=>new Float64Array(n))};
+ const pi=[0,1,2,3].map(()=>new Float64Array(n));const cr={raw:0,emos:0,tail:0};const tb=new Float64Array(n),tbr=new Float64Array(n);
+ for(let i=0;i<n;i++){const mu=emu(TE,i),sg=esg(TE,i),y=TE.y[i],T=TH[TE.c[i]];tb[i]=mu;tbr[i]=TE.xm[i];
+  for(let t=0;t<4;t++){const p=1-Phi((T[t]-mu)/sg);pr.emos[t][i]=p;pr.tail[t][i]=exceedFrac((T[t]-mu)/sg);pr.iso[t][i]=pavApply(iso[t],p);pi[t][i]=1-G.cdf((T[t]-TE.mu0[i])/TE.sd[i])}
+  cr.raw+=TE.crps[i];cr.emos+=crpsN(mu,sg,y);let a=0;for(let k=0;k<K;k++)a+=Math.abs(mu+sg*Q[k]-y);cr.tail+=a/K-sg*qb}
+ for(const k in cr)cr[k]/=n;out.crps=cr;out.pi=pi;out.p=pr;
+ out.metrics=(m,t)=>{const p=pr[m][t],q=pi[t];let sp=0,so=0,be=0,bn=0;const sc=new Float64Array(n),wn=new Float64Array(n);const base=m==="raw"?tbr:tb;
+  for(let i=0;i<n;i++){sp+=p[i];so+=q[i];be+=q[i]*(1-p[i])**2;bn+=(1-q[i])*p[i]*p[i];sc[i]=p[i]+1e-6*Math.tanh(base[i]-TH[TE.c[i]][t]);wn[i]=1-q[i]}
+  return {Q:sp/so,be:be/n,bn:bn/n,bs:(be+bn)/n,auc:auc(sc,q,wn),rate:so/n,events:so}};
+ out.example={xbar0:null};out.res=res;
+ return out}
+
+// ---- page ----
+const $=id=>document.getElementById(id);
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+function setup(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const g=cv.getContext("2d");g.setTransform(d,0,0,d,0,0);return {g,W:r.width,H:r.height}}
+function frame(cv,x0,x1,y0,y1,xl,yl,xt,yt,fx,fy,logy){
+ const {g,W,H}=setup(cv),m={l:52,r:14,t:14,b:42},pw=W-m.l-m.r,ph=H-m.t-m.b;
+ const ty=v=>logy?Math.log10(v):v,X=x=>m.l+(x-x0)/(x1-x0)*pw,Y=y=>m.t+(1-(ty(y)-ty(y0))/(ty(y1)-ty(y0)))*ph;
+ g.font="12px "+css("--font");g.lineWidth=1;
+ if(xt)for(let v=Math.ceil(x0/xt-1e-9)*xt;v<=x1+1e-9;v+=xt){g.strokeStyle=css("--grid");g.beginPath();g.moveTo(X(v),m.t);g.lineTo(X(v),m.t+ph);g.stroke();g.fillStyle=css("--muted");g.textAlign="center";g.fillText(fx?fx(v):+v.toFixed(2),X(v),m.t+ph+16)}
+ const yv=Array.isArray(yt)?yt:[];if(!Array.isArray(yt))for(let v=Math.ceil(y0/yt-1e-9)*yt;v<=y1+1e-9;v+=yt)yv.push(v);
+ for(const v of yv){g.strokeStyle=css("--grid");g.beginPath();g.moveTo(m.l,Y(v));g.lineTo(m.l+pw,Y(v));g.stroke();g.fillStyle=css("--muted");g.textAlign="right";g.fillText(fy?fy(v):+v.toFixed(2),m.l-6,Y(v)+4)}
+ g.fillStyle=css("--muted");g.textAlign="center";g.fillText(xl,m.l+pw/2,H-6);
+ g.save();g.translate(13,m.t+ph/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore();
+ return {g,X,Y,m,pw,ph,W,H};
+}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();let s=false;for(const [x,y] of pts){if(!isFinite(y)){s=false;continue}s?g.lineTo(x,y):g.moveTo(x,y);s=true}g.stroke();g.setLineDash([])}
+function fillTail(g,pts,y0,col,alpha){if(pts.length<2)return;g.globalAlpha=alpha;g.fillStyle=col;g.beginPath();g.moveTo(pts[0][0],y0);for(const [x,y] of pts)g.lineTo(x,y);g.lineTo(pts[pts.length-1][0],y0);g.closePath();g.fill();g.globalAlpha=1}
+
+const S={xi:-0.55,warm:0.5,bias:-0.6,spread:0.6,gap:2.5,t:1,seed:20261202};
+let SIM=null,simKey="",timer=0;
+const COL={raw:"--muted",emos:"--c2",tail:"--c1",iso:"--c4"},NAME={raw:"Raw ensemble",emos:"Gaussian EMOS",tail:"Tail-aware stand-in",iso:"Isotonic (single threshold)"};
+// Paper Table 2 (days 1-7 pooled): FGN + EMOS and STAC occurrence ratios at q99, R17, R17+0.5σ, R17+1σ
+const PAPER={fgn:[1.325,1.967,3.239,6.714],stac:[0.979,1.074,1.020,0.914]};
+const TLAB=["q99","R₁₇","R₁₇+0.5σ","R₁₇+1σ"];
+const fmtQ=v=>isFinite(v)?v.toFixed(2):"–";
+
+function readUI(){S.xi=+$("xi").value;S.warm=+$("warm").value;S.bias=+$("bias").value;S.spread=+$("spread").value;S.gap=+$("gap").value;
+ $("xio").textContent=S.xi.toFixed(2);$("warmo").textContent="+"+S.warm.toFixed(1)+" K";$("biaso").textContent=(S.bias>=0?"+":"−")+Math.abs(S.bias).toFixed(1)+" K";$("spreado").textContent="× "+S.spread.toFixed(2);$("gapo").textContent=S.gap.toFixed(1)+" K";
+ document.querySelectorAll("[data-xi]").forEach(b=>b.setAttribute("aria-pressed",Math.abs(+b.dataset.xi-S.xi)<0.005));
+ document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.t===S.t));}
+
+function schedule(){readUI();const key=[S.xi,S.warm,S.bias,S.spread,S.seed].join();
+ if(key===simKey&&SIM){draw();return}
+ $("busy").textContent="Simulating 70,000 forecast days…";clearTimeout(timer);
+ timer=setTimeout(()=>{SIM=simulate({seed:S.seed,xi:S.xi,warm:S.warm,bias:S.bias,spread:S.spread});simKey=key;SIM.cache={};$("busy").textContent="";draw()},60);
+ if(SIM)draw();}
+
+function met(m,t){const k=m+t;if(!SIM.cache[k])SIM.cache[k]=SIM.metrics(m,t);return SIM.cache[k]}
+
+function draw(){if(!SIM)return;const t=S.t,ms=SIM.methods,M={};for(const m of ms)M[m]=met(m,t);
+ const sq=(id,v)=>{$(id).textContent=fmtQ(v);$(id).className="v"+(Math.abs(Math.log(v))<0.15?" good":Math.abs(Math.log(v))>0.4?" bad":"")};
+ sq("sQraw",M.raw.Q);sq("sQem",M.emos.Q);sq("sQta",M.tail.Q);
+ $("sCR").textContent=SIM.crps.raw.toFixed(3)+" → "+SIM.crps.emos.toFixed(3);
+ const d=(M.tail.bs-M.emos.bs)*1e4;$("sBS").textContent=(d>=0?"+":"−")+Math.abs(d).toFixed(2);$("sBS").className="v"+(d<0?" good":"");
+ $("sEv").textContent=(M.emos.rate*1e4).toFixed(M.emos.rate*1e4<1?2:1);
+
+ // Plot 1: example day densities (x relative to record, K)
+ {const G=SIM.G,E=SIM.E,sd=1.8,mu0=-S.gap; // true centre (K, relative to record)
+  const xb=mu0+S.bias,s2=(S.spread*sd)**2,mu=E[0]+E[1]*xb,sg=Math.sqrt(E[2]*E[2]+E[3]*E[3]*s2),rs=S.spread*sd;
+  const x0=-S.gap-7,x1=Math.max(3,-S.gap+6),N=360,xs=[];for(let i=0;i<=N;i++)xs.push(x0+(x1-x0)*i/N);
+  const ft=x=>G.pdf((x-mu0)/sd)/sd,fe=x=>phi((x-mu)/sg)/sg,fr=x=>phi((x-xb)/rs)/rs;
+  // tail-aware: kernel density of training residuals, scaled by EMOS centre and width
+  const res=SIM.res,step=Math.max(1,Math.floor(res.length/3000)),sub=[];for(let i=0;i<res.length;i+=step)sub.push(res[i]);const h=0.12;
+  const fa=x=>{const z=(x-mu)/sg;let s=0;for(const r of sub){const u=(z-r)/h;if(u>-5&&u<5)s+=Math.exp(-u*u/2)}return s/(sub.length*h*Math.sqrt(2*Math.PI))/sg};
+  const yt=xs.map(ft),ye=xs.map(fe),yr=xs.map(fr),ya=xs.map(fa);
+  const ymax=Math.max(...yt,...ye,...ya,...yr)*1.12;
+  const c=frame($("dens"),x0,x1,0,ymax,"daily maximum temperature relative to the local record (K)","density",1,ymax>0.4?0.1:0.05);const {g,X,Y,m,ph}=c;
+  const tailPts=ys=>xs.map((x,i)=>[x,ys[i]]).filter(p=>p[0]>=0).map(p=>[X(p[0]),Y(p[1])]);
+  fillTail(g,tailPts(ye),Y(0),css("--c2"),0.22);fillTail(g,tailPts(yt),Y(0),css("--c3"),0.30);
+  line(g,xs.map((x,i)=>[X(x),Y(yr[i])]),css("--muted"),1.6,[5,4]);
+  line(g,xs.map((x,i)=>[X(x),Y(ye[i])]),css("--c2"),2.2);
+  line(g,xs.map((x,i)=>[X(x),Y(ya[i])]),css("--c1"),2.0);
+  line(g,xs.map((x,i)=>[X(x),Y(yt[i])]),css("--c3"),2.4);
+  g.strokeStyle=css("--text");g.lineWidth=1.4;g.setLineDash([4,3]);g.beginPath();g.moveTo(X(0),m.t);g.lineTo(X(0),m.t+ph);g.stroke();g.setLineDash([]);
+  const pT=1-G.cdf((0-mu0)/sd),pE=1-Phi((0-mu)/sg),pR=1-Phi((0-xb)/rs);let lo=0,hi=res.length;const z=(0-mu)/sg;while(lo<hi){const q=(lo+hi)>>1;if(res[q]>z)hi=q;else lo=q+1}const pA=(res.length-lo)/res.length;
+  const pc=v=>v<0.001?"<0.1%":(v*100).toFixed(v<0.1?1:0)+"%";
+  g.font="600 12px "+css("--font");g.textAlign="left";const tx=X(0)+8;let ty=m.t+16;
+  g.fillStyle=css("--text");g.fillText("record",tx,ty);ty+=18;g.font="12px "+css("--font");
+  for(const [lab,v,col] of [["truth",pT,"--c3"],["EMOS",pE,"--c2"],["tail-aware",pA,"--c1"],["raw",pR,"--muted"]]){g.fillStyle=css(col);g.fillText(lab+": "+pc(v),tx,ty);ty+=16}}
+
+ // Plot 2: Q vs threshold depth
+ {const c=frame($("qplot"),-0.3,3.3,0.1,10,"threshold","forecast ÷ observed (Q)",1,[0.1,0.2,0.5,1,2,5,10],v=>TLAB[Math.round(v)]||"",v=>String(v),true);const {g,X,Y,m,pw}=c;
+  g.fillStyle=css("--accent-soft");g.globalAlpha=0.5;g.fillRect(X(t-0.3),m.t,X(t+0.3)-X(t-0.3),c.ph);g.globalAlpha=1;
+  g.strokeStyle=css("--text");g.lineWidth=1.2;g.setLineDash([3,3]);g.beginPath();g.moveTo(m.l,Y(1));g.lineTo(m.l+pw,Y(1));g.stroke();g.setLineDash([]);
+  const cl=v=>Math.min(10,Math.max(0.1,v));
+  for(const mm of ms){const pts=[0,1,2,3].map(k=>[X(k),Y(cl(met(mm,k).Q))]);line(g,pts,css(COL[mm]),mm==="raw"?1.8:2.2,mm==="iso"?[6,4]:[]);
+   for(const [x,y] of pts){g.fillStyle=css(COL[mm]);g.beginPath();g.arc(x,y,3.2,0,7);g.fill()}}
+  g.lineWidth=1.6;
+  for(let k=0;k<4;k++){const x=X(k),y=Y(PAPER.fgn[k]);g.strokeStyle=css("--c2");g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.closePath();g.stroke();
+   g.strokeStyle=css("--c1");g.beginPath();g.arc(X(k),Y(PAPER.stac[k]),5.5,0,7);g.stroke()}
+}
+
+ // Plot 3: Brier split, horizontal stacked bars
+ {const vals=ms.map(mm=>[M[mm].be*1e4,M[mm].bn*1e4]);let xm=Math.max(...vals.map(v=>v[0]+v[1]))*1.2;
+  const nice=[0.05,0.1,0.2,0.5,1,2,5,10,20,50];const xt=nice.find(s=>xm/s<=6)||100;
+  const {g,W,H}=setup($("bsplot")),m={l:150,r:16,t:8,b:34},pw=W-m.l-m.r,ph=H-m.t-m.b,X=v=>m.l+v/xm*pw;
+  g.font="12px "+css("--font");
+  for(let v=0;v<=xm+1e-9;v+=xt){g.strokeStyle=css("--grid");g.lineWidth=1;g.beginPath();g.moveTo(X(v),m.t);g.lineTo(X(v),m.t+ph);g.stroke();g.fillStyle=css("--muted");g.textAlign="center";g.fillText(+v.toFixed(2),X(v),m.t+ph+16)}
+  g.fillText("Brier score ×10⁻⁴ at "+TLAB[t],m.l+pw/2,H-4);
+  const bh=ph/ms.length;
+  ms.forEach((mm,i)=>{const y=m.t+i*bh+bh*0.2,h=bh*0.6,[a,b]=vals[i];
+   g.fillStyle=css("--c1");g.fillRect(X(0),y,X(a)-X(0),h);g.fillStyle=css("--c2");g.fillRect(X(a),y,X(a+b)-X(a),h);
+   g.fillStyle=css("--text");g.textAlign="right";g.fillText(NAME[mm].replace(" (single threshold)",""),m.l-8,y+h/2+4);
+   g.textAlign="left";g.fillStyle=css("--muted");const lx=X(a+b)+5;if(lx<W-40)g.fillText((a+b).toFixed(2),lx,y+h/2+4)});}
+
+ // Table
+ $("tb").innerHTML=ms.map(mm=>{const r=M[mm];const cr=SIM.crps[mm];return `<tr><td>${NAME[mm]}</td><td>${cr===undefined?"– (probability only)":cr.toFixed(3)}</td><td>${(r.bs*1e4).toFixed(2)}</td><td>${(r.be*1e4).toFixed(2)} / ${(r.bn*1e4).toFixed(2)}</td><td>${r.auc.toFixed(3)}</td><td>${fmtQ(r.Q)}</td></tr>`}).join("");
+}
+
+["xi","warm","bias","spread","gap"].forEach(id=>$(id).addEventListener("input",schedule));
+document.querySelectorAll("[data-xi]").forEach(b=>b.addEventListener("click",()=>{$("xi").value=b.dataset.xi;schedule()}));
+document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{S.t=+b.dataset.t;schedule()}));
+$("reseed").addEventListener("click",()=>{S.seed=(S.seed*48271+11)%2147483647;schedule()});
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(draw,80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+schedule();
+</script>
+</body></html>
