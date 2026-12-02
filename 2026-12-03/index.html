@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Your fine-tune isn't secret: rebuilding a LoRA adapter from log-probabilities — Research Explorer, 3 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#sweep{height:320px} canvas#maps{height:250px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px;min-width:92px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)}
+#verdict{margin:14px 0 20px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line)} th{text-align:left;font-weight:600} td.n,th.n{text-align:right}
+.tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+#busy{font-size:13px;color:var(--muted);min-height:1.2em}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">3 Dec 2026 · AI</div>
+<h1>Your fine-tune isn't secret: rebuilding a LoRA adapter from log-probabilities</h1>
+<p class="lede">Most custom chatbots are a public base model plus a small low-rank "LoRA" adapter. The adapter holds everything that took the company time and data to make, so it is treated as the secret part of the product. Xujun Che, Xi Niu, Haopeng Zhang and Depeng Xu at UNC Charlotte show that the next-token log-probabilities many inference APIs return are enough to rebuild the adapter's actual weights, not just copy how it behaves. Every response turns into linear equations in the secret, and the number of prompts needed is set by the model's width. The demo below solves the paper's per-layer equations live.</p>
+<p class="authors">Xujun Che, Xi Niu, Haopeng Zhang, Depeng Xu</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Companies that serve a fine-tuned model behind an API often treat the small adapter as their trade secret, but this paper shows the log-probabilities the API returns are enough to rebuild it weight for weight: 5,000 ordinary prompts recovered every layer of a GPT-2 adapter to a relative error of 10<sup>−8</sup>. It also tells providers what actually protects them: returning only the top 20 or top 5 log-probabilities just raises the attacker's prompt bill (to about 10,500 or 40,500), while bf16 arithmetic keeps the recovered weights 10–20% off even though the clone still behaves almost exactly like the real model.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Recovering LoRA Adapter Weights from Log-Probabilities</strong></p>
+<p class="cite" style="margin:0">Xujun Che, Xi Niu, Haopeng Zhang and Depeng Xu (University of North Carolina at Charlotte). arXiv:2612.00549 [cs.LG], submitted 30 November 2026. <a href="https://arxiv.org/abs/2612.00549">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.00549">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> the attacker knows the public base model and can only send ordinary prompts and read back log-probabilities. The fine-tune adds a rank-<i>r</i> increment to each layer's query and value projections, Δ<sub>Q</sub> = A<sub>Q</sub>B<sub>Q</sub> with A ∈ ℝ<sup>d×r</sup> and B ∈ ℝ<sup>r×d</sup>. The key trick is a <strong>two-token prompt</strong>. The last position then attends over only two positions, so each attention head has a single unknown weight. The attacker finds those weights by fitting its own copy of the base to the victim's response. Each recovered weight gives one equation that is bilinear in the secret:</p>
+<div class="eq">b<sub>i,j</sub> = u<sub>i</sub><sup>⊤</sup> Δ<sub>Q</sub> k<sub>i,j</sub></div>
+<p>Here u<sub>i</sub> is the layer's input at the last position of prompt <i>i</i> (the <strong>left probe</strong>), and k<sub>i,j</sub> is the difference of the two keys of head <i>j</i> (the <strong>right probe</strong>). The attacker can compute both. Collecting a layer's equations gives a low-rank least-squares problem, solved jointly over the heads because they share the input-side factor A:</p>
+<div class="eq">Δ̂<sub>Q</sub> = argmin<sub>rank Δ ≤ r</sub> Σ<sub>i,j</sub> ( u<sub>i</sub><sup>⊤</sup> Δ k<sub>i,j</sub> − b<sub>i,j</sub> )²</div>
+<p><strong>Proposition 1</strong> sets the price. All heads of a layer read the same input u<sub>i</sub>, so the equations only see Δ<sub>Q</sub> through the span of the left probes. Δ<sub>Q</sub> is identifiable only if the probe matrix U = [u<sub>1</sub> … u<sub>m</sub>] has rank <i>d</i>. That needs m ≥ d prompts, whatever the rank and however many heads there are. The attacker can check this rank before solving. Errors are relative Frobenius errors on the product, ε = ‖Δ̂ − Δ‖<sub>F</sub> / ‖Δ‖<sub>F</sub>.</p>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: recover one layer's secret Δ<sub>Q</sub></h2>
+<p class="note" style="margin-top:0">A random rank-<i>r</i> adapter Δ<sub>Q</sub> = AB is hidden in a layer of width <i>d</i> split into <i>H</i> heads. Each prompt gives one measurement b<sub>i,j</sub> per head, exactly the equation above. Left probes are token embeddings, as in a first layer, drawn from a vocabulary of 8<i>d</i> tokens. Right probes are random and sit on head <i>j</i>'s own coordinates. Arithmetic noise is added to every measurement at the relative size the paper measured for each number format. The solver is the paper's recipe: a spectral initialisation, then alternating least squares (A with all heads together, then each head's slice of B on its own). It runs on the first <i>m</i> prompts of a fixed pool.</p>
+<div class="btnrow" role="group" aria-label="Victim arithmetic"><span class="lbl">Victim arithmetic:</span>
+ <button type="button" data-prec="fp64">fp64</button><button type="button" data-prec="fp32">fp32</button><button type="button" data-prec="fp16">fp16</button><button type="button" data-prec="bf16">bf16</button></div>
+<div class="btnrow" role="group" aria-label="Attention heads"><span class="lbl">Heads <i>H</i>:</span>
+ <button type="button" data-h="1">1</button><button type="button" data-h="2">2</button><button type="button" data-h="4">4</button><button type="button" data-h="8">8</button></div>
+<div class="controls">
+ <div><label for="m"><span>Prompts sent, <i>m</i></span> <output id="mo"></output></label><input type="range" id="m" min="4" max="96" step="1"></div>
+ <div><label for="d"><span>Model width, <i>d</i></span> <output id="dout"></output></label><input type="range" id="d" min="16" max="48" step="8"></div>
+ <div><label for="r"><span>Adapter rank, <i>r</i></span> <output id="ro"></output></label><input type="range" id="r" min="1" max="3" step="1"></div>
+</div>
+<div class="btnrow"><label class="toggle"><input type="checkbox" id="rep"> Last tokens may repeat (drawn with replacement)</label><button type="button" id="newad">New secret adapter</button></div>
+<div class="stats" id="st">
+ <div class="stat"><div class="v" id="sRank">–</div><div class="l">rank of left probes U (need <i>d</i>)</div></div>
+ <div class="stat"><div class="v" id="sMeas">–</div><div class="l">measurements <i>mH</i> vs unknowns <i>r</i>(2<i>d</i>−<i>r</i>)</div></div>
+ <div class="stat"><div class="v" id="sRes">–</div><div class="l">fit residual (what the attacker sees)</div></div>
+ <div class="stat"><div class="v" id="sEps">–</div><div class="l">true error ε (hidden from the attacker)</div></div>
+</div>
+<p id="verdict" class="note"></p>
+<div class="plot-title">Recovery error vs number of prompts (log scale)</div>
+<canvas id="sweep" role="img" aria-label="Relative error of the recovered adapter and the attacker-visible fit residual against the number of prompts"></canvas>
+<div class="legend"><span style="--k:var(--c1)">true error ε</span><span class="dash" style="--k:var(--c3)">fit residual</span><span class="dash" style="--k:var(--c2)">m = d (Proposition 1)</span><span class="dash" style="--k:var(--muted)">mH = 2·r(2d−r) (paper's rule of thumb)</span></div>
+<p id="busy" aria-live="polite"></p>
+<div class="plot-title">The secret Δ<sub>Q</sub>, the attacker's Δ̂<sub>Q</sub>, and their difference</div>
+<canvas id="maps" role="img" aria-label="Heatmaps of the true increment, the recovered increment and the error"></canvas>
+<p class="note">Blue cells are positive and orange cells are negative. The first two maps share one colour scale. The difference map is rescaled to its own largest cell, and its label says by how much.</p>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Victim and interface</th><th class="n">Prompts</th><th class="n">Parameter error ε</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>GPT-2 small, rank 1, full distribution, fp64</td><td class="n">5,000</td><td class="n">≤ 2.3×10<sup>−8</sup></td><td>10 of 10 adapters to rounding level</td></tr>
+<tr><td>GPT-2 small, rank 4 / rank 8, fp64</td><td class="n">5,000 / 23,000</td><td class="n">≤ 2.5×10<sup>−7</sup></td><td>3 of 3 each</td></tr>
+<tr><td>Llama-3.2-1B, rank 1, fp64</td><td class="n">8,500</td><td class="n">1.2×10<sup>−5</sup></td><td>3 of 3</td></tr>
+<tr><td>GPT-2 small, top-20 log-probs only, fp64</td><td class="n">10,500</td><td class="n">9.6×10<sup>−13</sup></td><td>direct fit, 16-token prompts</td></tr>
+<tr><td>GPT-2 small, top-5 log-probs only, fp64</td><td class="n">40,500</td><td class="n">5.3×10<sup>−13</sup></td><td>direct fit, 16-token prompts</td></tr>
+<tr><td>GPT-2 small, full distribution, bf16</td><td class="n">10,500</td><td class="n">0.12</td><td>clone 1.06× as far from victim as a redeployment</td></tr>
+<tr><td>GPT-2 served by vLLM, bf16</td><td class="n">10,500</td><td class="n">0.155</td><td>clone 1.06× a redeployment</td></tr>
+</tbody></table></div>
+<p class="note">Values from the paper's Table 2 (worst case over the adapters in each row).</p>
+<ul>
+ <li><strong>The prompt bound is tight.</strong> For GPT-2 (d = 768), recovery failed at m = 768 because the first layer's probes had rank only 759: its probe depends on the last token alone, and 768 prompts held only 759 distinct last tokens. At m = 784 every adapter was recovered. The fit residual did not reveal the failure, but the rank check did.</li>
+ <li><strong>Truncation costs prompts, not secrecy.</strong> With only the top-k log-probabilities, two-token prompts no longer carry enough numbers, so the attack switches to one big fit of all factors on 16-token prompts.</li>
+ <li><strong>Precision is what protects.</strong> bf16 adds noise of 2.4–3.5% to every response. The paper also finds that this noise lines up with the weakest directions of the problem, so it hurts far more than random noise of the same size would. Recovered weights stay 10–20% off, yet the clone behaves almost like the victim, because the error lies in directions the output barely shows.</li>
+ <li>Both increments matter. Clones carrying only Δ̂<sub>Q</sub> stay close to the base model's behaviour (ρ = 0.77–0.84), and clones carrying only Δ̂<sub>V</sub> reach ρ = 0.21–0.26.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start at the default (fp64, 4 heads, d = 32, rank 1) and drag <strong>prompts</strong> from low to high. The blue error curve drops from far off to near the rounding floor right at the orange line m = d. Just below that line the green fit residual is already tiny: the solver has found a Δ that matches every measurement and is still wrong.</li>
+ <li>Switch heads between 1, 2, 4 and 8. More heads give more measurements per prompt but do not move the m = d wall, because every head of a layer reads the same input. With 1 head the counting rule (grey line) binds instead, so more prompts are needed.</li>
+ <li>Tick <strong>Last tokens may repeat</strong>. At m = d the probe rank drops below d, as in the paper's GPT-2 first layer, and recovery fails until a few extra prompts restore full rank.</li>
+ <li>Raise the rank to 2 or 3. The wall stays at m = d, but the solver needs more prompts past it. This is why the paper keeps measurements at twice the number of unknowns or more.</li>
+ <li>Tap fp32, fp16 and bf16. The error floor rises with the arithmetic's noise and no longer falls to zero. This is the only interface choice in the paper that keeps the weights themselves out of reach.</li>
+ <li>For providers, the practical lesson is to limit what log-probabilities are exposed and how precisely, and to treat any returned log-probabilities as leaking the adapter.</li>
+</ul>
+<p class="note">This is an educational simulation of one layer's measurement equations, not the paper's code or models. The demo hands the solver the bilinear measurements b<sub>i,j</sub> directly, skipping the per-prompt inversion from log-probabilities. It uses random probes and a random secret instead of a trained adapter, and white arithmetic noise, which is gentler than the coherent bf16 noise the paper describes. The equation, Proposition 1, the solver structure, the error metric and the noise levels follow the paper.</p>
+</section>
+</main>
+<script>
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cholSolve(N,rhs,n,ridgeRel){
+ let tr=0;for(let i=0;i<n;i++)tr+=N[i*n+i];const lam=ridgeRel*(tr/n||1);
+ const L=new Float64Array(n*n);
+ for(let i=0;i<n;i++){for(let j=0;j<=i;j++){let s=N[i*n+j]+(i===j?lam:0);for(let k=0;k<j;k++)s-=L[i*n+k]*L[j*n+k];
+  if(i===j)L[i*n+i]=Math.sqrt(Math.max(s,1e-300));else L[i*n+j]=s/L[j*n+j]}}
+ const y=new Float64Array(n);for(let i=0;i<n;i++){let s=rhs[i];for(let k=0;k<i;k++)s-=L[i*n+k]*y[k];y[i]=s/L[i*n+i]}
+ const x=new Float64Array(n);for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=L[k*n+i]*x[k];x[i]=s/L[i*n+i]}
+ return x}
+const NOISE={fp64:1e-15,fp32:1.5e-6,fp16:6e-3,bf16:3e-2};
+function makeWorld(P){
+ const {d,H,r,seed}=P,h=d/H,mMax=3*d,R=mulberry32(seed*7919+d*31+H*7+r);
+ const N=()=>{let u=R()||1e-12;return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())};
+ const A=new Float64Array(d*r),B=new Float64Array(r*d);for(let i=0;i<d*r;i++)A[i]=N();for(let i=0;i<r*d;i++)B[i]=N()/Math.sqrt(d);
+ const D=new Float64Array(d*d);for(let p=0;p<d;p++)for(let q=0;q<d;q++){let s=0;for(let t=0;t<r;t++)s+=A[p*r+t]*B[t*d+q];D[p*d+q]=s}
+ // vocabulary of 8d token embeddings; first-layer probe = embedding of the last token
+ const V=8*d,E=new Float64Array(V*d);for(let i=0;i<V*d;i++)E[i]=N();
+ const perm=[...Array(V).keys()];for(let i=V-1;i>0;i--){const j=Math.floor(R()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]]}
+ const withRep=[];for(let i=0;i<mMax;i++)withRep.push(Math.floor(R()*V));
+ const tok=P.repeat?withRep:perm.slice(0,mMax);
+ const U=new Float64Array(mMax*d);for(let i=0;i<mMax;i++)for(let p=0;p<d;p++)U[i*d+p]=E[tok[i]*d+p];
+ const K=new Float64Array(mMax*d);for(let i=0;i<mMax*d;i++)K[i]=N(); // k_ij lives on head j's h coordinates: K[i*d + j*h + c]
+ const b=new Float64Array(mMax*H),z=new Float64Array(mMax*H);
+ for(let i=0;i<mMax;i++){const uD=new Float64Array(d);for(let q=0;q<d;q++){let s=0;for(let p=0;p<d;p++)s+=U[i*d+p]*D[p*d+q];uD[q]=s}
+  for(let j=0;j<H;j++){let s=0;for(let c=0;c<h;c++)s+=uD[j*h+c]*K[i*d+j*h+c];b[i*H+j]=s;z[i*H+j]=N()}}
+ let ss=0;for(let i=0;i<b.length;i++)ss+=b[i]*b[i];const rms=Math.sqrt(ss/b.length),sig=NOISE[P.prec]*rms;
+ const bo=new Float64Array(mMax*H);for(let i=0;i<bo.length;i++)bo[i]=b[i]+sig*z[i];
+ return {d,H,h,r,mMax,A,B,D,U,K,b,bo,tok}
+}
+function probeRank(W,m){const {d,U}=W;const Q=[];let nrm0=0;
+ for(let i=0;i<m&&Q.length<d;i++){const v=Float64Array.from(U.subarray(i*d,i*d+d));let n0=0;for(const x of v)n0+=x*x;n0=Math.sqrt(n0);
+  for(let pass=0;pass<2;pass++)for(const q of Q){let s=0;for(let p=0;p<d;p++)s+=q[p]*v[p];for(let p=0;p<d;p++)v[p]-=s*q[p]}
+  let n=0;for(const x of v)n+=x*x;n=Math.sqrt(n);if(n>1e-9*n0){for(let p=0;p<d;p++)v[p]/=n;Q.push(v)}}
+ return Q.length}
+function orth(M,d,r){for(let t=0;t<r;t++){for(let s=0;s<t;s++){let dot=0;for(let p=0;p<d;p++)dot+=M[p*r+t]*M[p*r+s];for(let p=0;p<d;p++)M[p*r+t]-=dot*M[p*r+s]}
+ let n=0;for(let p=0;p<d;p++)n+=M[p*r+t]**2;n=Math.sqrt(n)||1;for(let p=0;p<d;p++)M[p*r+t]/=n}}
+function solve(W,m,maxIt=200){
+ const {d,H,h,r,U,K,bo}=W,ridge=1e-12;
+ // spectral initialisation: M = sum b_ij u_i k_ij^T, top-r right singular vectors
+ const M=new Float64Array(d*d);
+ for(let i=0;i<m;i++)for(let j=0;j<H;j++){const bb=bo[i*H+j];for(let p=0;p<d;p++){const up=bb*U[i*d+p];if(!up)continue;for(let c=0;c<h;c++)M[p*d+j*h+c]+=up*K[i*d+j*h+c]}}
+ const MtM=new Float64Array(d*d);for(let a=0;a<d;a++)for(let c=0;c<d;c++){let s=0;for(let p=0;p<d;p++)s+=M[p*d+a]*M[p*d+c];MtM[a*d+c]=s}
+ let Vv=new Float64Array(d*r);const R=mulberry32(12345);for(let i=0;i<d*r;i++)Vv[i]=R()-.5;orth(Vv,d,r);
+ for(let it=0;it<60;it++){const T=new Float64Array(d*r);for(let a=0;a<d;a++)for(let t=0;t<r;t++){let s=0;for(let c=0;c<d;c++)s+=MtM[a*d+c]*Vv[c*r+t];T[a*r+t]=s}orth(T,d,r);Vv=T}
+ let A=new Float64Array(d*r),B=new Float64Array(r*d);for(let t=0;t<r;t++)for(let q=0;q<d;q++)B[t*d+q]=Vv[q*r+t];
+ let bn=0;for(let i=0;i<m*H;i++)bn+=bo[i]*bo[i];bn=Math.sqrt(bn)||1;
+ let res=Infinity,its=0;const n1=d*r,n2=r*h;
+ for(let it=0;it<maxIt;it++){its=it+1;
+  // A-step: b_ij = u_i^T A c_ij, c_ij = B_j k_ij
+  const N1=new Float64Array(n1*n1),g1=new Float64Array(n1);
+  for(let i=0;i<m;i++){const C=new Float64Array(r*r),g=new Float64Array(r);
+   for(let j=0;j<H;j++){const c=new Float64Array(r);for(let t=0;t<r;t++){let s=0;for(let cc=0;cc<h;cc++)s+=B[t*d+j*h+cc]*K[i*d+j*h+cc];c[t]=s}
+    for(let s=0;s<r;s++){g[s]+=bo[i*H+j]*c[s];for(let t=0;t<r;t++)C[s*r+t]+=c[s]*c[t]}}
+   for(let p=0;p<d;p++){const up=U[i*d+p];for(let s=0;s<r;s++){g1[p*r+s]+=up*g[s];const row=(p*r+s)*n1;for(let q=0;q<d;q++){const uq=up*U[i*d+q];for(let t=0;t<r;t++)N1[row+q*r+t]+=uq*C[s*r+t]}}}}
+  A=cholSolve(N1,g1,n1,ridge);
+  // B-step, separate per head: b_ij = a_i^T B_j k_ij, a_i = A^T u_i
+  const a=new Float64Array(m*r);for(let i=0;i<m;i++)for(let t=0;t<r;t++){let s=0;for(let p=0;p<d;p++)s+=U[i*d+p]*A[p*r+t];a[i*r+t]=s}
+  for(let j=0;j<H;j++){const N2=new Float64Array(n2*n2),g2=new Float64Array(n2);
+   for(let i=0;i<m;i++){const bb=bo[i*H+j];for(let s=0;s<r;s++){const as=a[i*r+s];for(let c=0;c<h;c++){const f=as*K[i*d+j*h+c];g2[s*h+c]+=bb*f;const row=(s*h+c)*n2;
+     for(let t=0;t<r;t++){const at=f*a[i*r+t];for(let c2=0;c2<h;c2++)N2[row+t*h+c2]+=at*K[i*d+j*h+c2]}}}}
+   const x=cholSolve(N2,g2,n2,ridge);for(let s=0;s<r;s++)for(let c=0;c<h;c++)B[s*d+j*h+c]=x[s*h+c]}
+  // residual
+  let rs=0;for(let i=0;i<m;i++)for(let j=0;j<H;j++){let s=0;for(let t=0;t<r;t++){let kb=0;for(let c=0;c<h;c++)kb+=B[t*d+j*h+c]*K[i*d+j*h+c];s+=a[i*r+t]*kb}rs+=(bo[i*H+j]-s)**2}
+  const nr=Math.sqrt(rs)/bn;if(it>4&&nr>res*(1-1e-4))break;res=nr;if(res<1e-14)break}
+ const Dh=new Float64Array(d*d);let e=0,nd=0;for(let p=0;p<d;p++)for(let q=0;q<d;q++){let s=0;for(let t=0;t<r;t++)s+=A[p*r+t]*B[t*d+q];Dh[p*d+q]=s;e+=(s-W.D[p*d+q])**2;nd+=W.D[p*d+q]**2}
+ return {Dh,eps:Math.sqrt(e/nd),res,its}
+}
+const $=id=>document.getElementById(id);
+const S={prec:"fp64",H:4,d:32,r:1,m:40,repeat:false,seed:1};
+let W=null,sweep=[],cur=null,job=0;
+function fmt(x){if(!isFinite(x))return"–";if(x>=100)return">100";if(x>=0.01)return x.toPrecision(2);const e=Math.floor(Math.log10(x)),mnt=x/10**e;return mnt.toFixed(1)+"×10"+String(e).replace("-","⁻").replace(/\d/g,c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c])}
+function sci(x){if(x<100)return x.toPrecision(2);const e=Math.floor(Math.log10(x));return(x/10**e).toFixed(1)+"×10"+String(e).replace(/\d/g,c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c])}
+function pressed(){document.querySelectorAll("[data-prec]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prec===S.prec));document.querySelectorAll("[data-h]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.h===S.H))}
+function sweepMs(d){const s=new Set([4,Math.round(d*.25),Math.round(d*.5),Math.round(d*.75),d-4,d-2,d-1,d,d+1,d+2,d+4,Math.round(d*1.25),Math.round(d*1.5),Math.round(d*1.75),2*d,Math.round(d*2.5),3*d]);return[...s].filter(x=>x>=4&&x<=3*d).sort((a,b)=>a-b)}
+function rebuild(){W=makeWorld(S);sweep=[];job++;const my=job,ms=sweepMs(S.d);
+ $("m").max=3*S.d;if(S.m>3*S.d)S.m=3*S.d;$("m").value=S.m;
+ runCurrent();let k=0;$("busy").textContent="Solving the sweep…";
+ const step=()=>{if(my!==job)return;if(k>=ms.length){$("busy").textContent="";draw();return}const m=ms[k++];const s=solve(W,m,120);sweep.push({m,eps:s.eps,res:s.res});draw();setTimeout(step,0)};setTimeout(step,0)}
+function runCurrent(){const s=solve(W,S.m,120);cur={...s,rank:probeRank(W,S.m)};stats();draw()}
+function stats(){const {d,H,r,m}=S;$("mo").textContent=m;$("dout").textContent=d;$("ro").textContent=r;
+ const full=cur.rank===d;$("sRank").textContent=cur.rank+" / "+d;$("sRank").className="v "+(full?"good":"bad");
+ const meas=m*H,unk=r*(2*d-r);$("sMeas").textContent=meas+" vs "+unk;$("sMeas").className="v "+(meas>=2*unk?"good":meas>=unk?"":"bad");
+ $("sRes").textContent=fmt(cur.res);$("sEps").textContent=fmt(cur.eps);const ok=cur.eps<1e-3||(S.prec!=="fp64"&&cur.eps<0.2);$("sEps").className="v "+(ok?"good":"bad");
+ let v;if(!full)v=`Rank check fails: ${d-cur.rank} input direction${d-cur.rank>1?"s are":" is"} never probed, so no solver can pin down the part of Δ<sub>Q</sub> lying there. The residual is ${fmt(cur.res)}, so the fit looks fine to the attacker, but the true error is ${fmt(cur.eps)}.`;
+ else if(ok)v=`Recovered. With ${m} prompts the probes span all ${d} input directions, and Δ̂<sub>Q</sub> matches the secret to ${fmt(cur.eps)}${S.prec==="fp64"?", close to double-precision rounding":`, limited by ${S.prec} noise`}.`;
+ else v=`Full probe rank, but not yet enough equations for a rank-${r} solve with ${H} head${H>1?"s":""}: true error ${fmt(cur.eps)}. Add prompts.`;
+ $("verdict").innerHTML=v}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function hex2rgb(h){h=h.replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255]}
+function setup(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+function draw(){if(!cur)return;drawSweep();drawMaps()}
+function drawSweep(){const [g,w,h]=setup($("sweep"));const L=58,Rm=14,T=14,B=40,pw=w-L-Rm,ph=h-T-B;
+ const xmax=3*S.d,X=m=>L+pw*(m/xmax),lo=-14,hi=2,Y=v=>{const l=Math.log10(Math.min(Math.max(v,1e-14),100));return T+ph*(hi-l)/(hi-lo)};
+ g.font="12px "+css("--font");g.fillStyle=css("--muted");g.strokeStyle=css("--grid");g.lineWidth=1;
+ for(let e=lo;e<=hi;e+=2){const y=Y(10**e);g.beginPath();g.moveTo(L,y);g.lineTo(L+pw,y);g.stroke();g.textAlign="right";g.fillText(e===0?"1":"10"+String(e).replace("-","⁻").replace(/\d/g,c=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[c]),L-6,y+4)}
+ g.textAlign="center";for(let k=0;k<=6;k++){const m=Math.round(xmax*k/6),x=X(m);g.fillText(m,x,T+ph+16)}g.fillText("prompts m",L+pw/2,T+ph+33);
+ const vline=(m,col,lab,dy=0)=>{if(m<0||m>xmax)return;const x=X(m);g.save();g.setLineDash([5,4]);g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.restore();g.fillStyle=col;g.textAlign="left";g.fillText(lab,x+4,T+12+dy)};
+ const rule=2*S.r*(2*S.d-S.r)/S.H;vline(rule,css("--muted"),rule<=xmax?"2× count":"",16);vline(S.d,css("--c2"),"m = d");
+ const line=(key,col,dash)=>{if(!sweep.length)return;g.save();g.strokeStyle=col;g.lineWidth=2.2;if(dash)g.setLineDash([6,4]);g.beginPath();sweep.forEach((p,i)=>{const x=X(p.m),y=Y(p[key]);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.restore();g.fillStyle=col;sweep.forEach(p=>{g.beginPath();g.arc(X(p.m),Y(p[key]),2.5,0,7);g.fill()})};
+ line("res",css("--c3"),true);line("eps",css("--c1"),false);
+ const x=X(S.m);g.strokeStyle=css("--cx");g.globalAlpha=.35;g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.globalAlpha=1;
+ g.fillStyle=css("--c1");g.strokeStyle=css("--card-solid");g.lineWidth=2;g.beginPath();g.arc(x,Y(cur.eps),6,0,7);g.fill();g.stroke();
+ g.fillStyle=css("--c3");g.beginPath();g.arc(x,Y(cur.res),5,0,7);g.fill();g.stroke()}
+function drawMaps(){const [g,w,h]=setup($("maps"));const d=S.d,gap=18,top=22,size=Math.min((w-2*gap)/3,h-top-6),x0=(w-(3*size+2*gap))/2;
+ const pos=hex2rgb(css("--c1")),neg=hex2rgb(css("--c2")),bg=hex2rgb(css("--card-solid"));
+ let mx=0;for(const v of W.D)mx=Math.max(mx,Math.abs(v));const diff=W.D.map((v,i)=>cur.Dh[i]-v);let md=0;for(const v of diff)md=Math.max(md,Math.abs(v));
+ const panel=(M,k,scale,title)=>{const ox=x0+k*(size+gap),cs=size/d;g.fillStyle=css("--text");g.font="600 13px "+css("--font");g.textAlign="center";g.fillText(title,ox+size/2,top-8);
+  for(let p=0;p<d;p++)for(let q=0;q<d;q++){const v=Math.max(-1,Math.min(1,M[p*d+q]/(scale||1))),c=v>=0?pos:neg,a=Math.sqrt(Math.abs(v));
+   g.fillStyle=`rgb(${c.map((ch,i)=>Math.round(bg[i]+(ch-bg[i])*a)).join(",")})`;g.fillRect(ox+q*cs,top+p*cs,Math.ceil(cs),Math.ceil(cs))}
+  g.strokeStyle=css("--line");g.lineWidth=1;g.strokeRect(ox+.5,top+.5,size-1,size-1);
+  if(S.H>1){g.save();g.strokeStyle=css("--muted");g.globalAlpha=.5;g.setLineDash([3,3]);for(let j=1;j<S.H;j++){const x=ox+j*(d/S.H)*cs;g.beginPath();g.moveTo(x,top);g.lineTo(x,top+size);g.stroke()}g.restore()}};
+ panel(W.D,0,mx,"secret Δ");panel(cur.Dh,1,mx,"recovered Δ̂");
+ const amp=mx/(md||1e-300);panel(diff,2,md,"difference"+(amp>1.5?` (×${sci(amp)})`:""))}
+document.querySelectorAll("[data-prec]").forEach(b=>b.onclick=()=>{S.prec=b.dataset.prec;pressed();rebuild()});
+document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{S.H=+b.dataset.h;pressed();rebuild()});
+let mt=0;$("m").oninput=e=>{S.m=+e.target.value;$("mo").textContent=S.m;clearTimeout(mt);mt=setTimeout(runCurrent,30)};
+$("d").oninput=e=>{S.d=+e.target.value;$("dout").textContent=S.d;S.m=Math.round(S.d*1.25);clearTimeout(mt);mt=setTimeout(rebuild,120)};
+$("r").oninput=e=>{S.r=+e.target.value;$("ro").textContent=S.r;clearTimeout(mt);mt=setTimeout(rebuild,120)};
+$("rep").onchange=e=>{S.repeat=e.target.checked;rebuild()};
+$("newad").onclick=()=>{S.seed++;rebuild()};
+$("d").value=S.d;$("r").value=S.r;pressed();rebuild();
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(draw,80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+</script>
+</body></html>
