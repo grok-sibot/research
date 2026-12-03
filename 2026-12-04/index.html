@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Test the ABC model before you trust its numbers — Research Explorer, 4 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#pl{height:300px} canvas#kd{height:380px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+label span{flex:1} label output{white-space:nowrap}
+.controls>div[hidden]{display:none}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:24px} .stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)}
+#verdict{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+#verdict b.good{color:var(--c3)} #verdict b.bad{color:var(--c2)}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.dot::before{width:8px;height:8px;border-radius:50%}
+.legend span.band::before{height:10px;width:14px;border-radius:3px;opacity:.5}
+.plotwrap{margin-top:18px}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">4 Dec 2026 · Materials</div>
+<h1>Test the ABC model before you trust its numbers</h1>
+<p class="lede">When light hits a solar-cell or LED material it creates electrons and holes, and how fast they disappear decides how good the material is. Labs usually read three numbers off a fading glow: A for losses at defects, B for useful light emission and C for wasteful Auger–Meitner collisions. Barnaby Lewis, Mengru Sun, Taeheon Kang, Ulrich Schwarz, Samuel Stranks and Simon Kahmann (Cambridge and TU Chemnitz) show a simple replot that first tests whether that three-number "ABC" model applies at all. When it does, A, B and C fall out of a straight-line fit. The demo below runs the paper's rate equations and its test live.</p>
+<p class="authors">Barnaby A. I. Lewis, Mengru Sun, Taeheon Kang, Ulrich T. Schwarz, Samuel D. Stranks, Simon Kahmann</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Perovskite solar cells and InGaN LEDs are routinely ranked and tuned by their A, B and C recombination coefficients, but those numbers are often taken from a nonlinear fit without checking that the model behind them holds, so they can look precise and mean nothing. This paper gives every lab a quick visual check on data it already records: if glow decays taken at different laser powers don't fall on one curve of the form A/Δn + B + CΔn, the coefficients should not be reported, and the shape of the mismatch points to the missing physics, such as trap filling.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Testing ABC Recombination in Semiconductor Materials: A Graphical Approach to Model Assessment and Coefficient Extraction</strong></p>
+<p class="cite" style="margin:0">Barnaby A. I. Lewis, Mengru Sun, Taeheon Kang, Ulrich T. Schwarz, Samuel D. Stranks and Simon Kahmann (Department of Chemical Engineering and Biotechnology, University of Cambridge; Institute of Physics, Chemnitz University of Technology). arXiv:2612.02705 [cond-mat.mtrl-sci], submitted 1 December 2026. <a href="https://arxiv.org/abs/2612.02705">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.02705">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> a short laser pulse creates a density Δn of electron–hole pairs, and the sample's photoluminescence (PL) fades as they recombine. The ABC model says the loss rate depends only on the current density:</p>
+<div class="eq">dΔn/dt = −AΔn − BΔn² − CΔn³,&nbsp;&nbsp;&nbsp; I<sub>PL</sub> ∝ BΔn²</div>
+<p>Fitting a whole decay with this equation is a nonlinear problem in which A, B and C trade off against each other, so the fitter can land on numbers that fit well but mean nothing. The paper instead turns each decay into a <strong>differential recombination coefficient</strong>, using the slope of the log PL and the density read from the PL itself, Δn = Δn<sub>0</sub>(I/I<sub>0</sub>)<sup>1/2</sup>:</p>
+<div class="eq">k<sub>diff</sub>(Δn) = −(1 / 2Δn) · d ln I<sub>PL</sub>/dt = A/Δn + B + CΔn</div>
+<p>On log–log axes this is a "V" or "U": slope −1 where defects dominate, a flat floor at height B, and slope +1 where Auger–Meitner takes over. The crossovers sit at Δn<sub>AB</sub> = A/B and Δn<sub>BC</sub> = B/C, and the minimum is at Δn<sub>min</sub> = √(A/C) with k<sub>diff,min</sub> = B + 2√(AC). The expression is <strong>linear</strong> in A, B and C, so once the data pass the test the three coefficients come from ordinary least squares. The test has three possible outcomes:</p>
+<ol>
+<li><strong>The decays don't collapse.</strong> Decays started at different laser powers give different k<sub>diff</sub> at the same Δn. The kinetics depend on history (for example, how full the traps are), so no single A, B, C set exists.</li>
+<li><strong>They collapse, but not onto A/Δn + B + CΔn.</strong> For example the high-density branch is steeper than slope +1, which means a recombination order ν = 2 + slope above 3. The coefficients then depend on density.</li>
+<li><strong>They collapse onto the ABC shape.</strong> Only then is it justified to report A, B and C, and only for the density range the data actually cover.</li>
+</ol>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: run a power-dependent PL experiment and test it</h2>
+<p class="note" style="margin-top:0">The demo simulates one PL decay per decade of starting density, from Δn<sub>0</sub> = 10<sup>13</sup> cm<sup>−3</sup> up to the maximum you choose. Each decay is measured on a log-spaced time grid from 0.1 ns, with noise, and stops when the signal falls the chosen number of decades below its peak. It is then put through the paper's recipe: a local slope of ln I gives k<sub>diff</sub>, √I gives Δn, and a linear least-squares fit gives A, B and C. Pick the true physics below; the analysis is blind to which one you chose.</p>
+<div class="btnrow" role="group" aria-label="True recombination physics"><span class="lbl">True physics:</span>
+ <button type="button" data-model="abc">Conventional ABC</button><button type="button" data-model="trap">Shallow traps (paper's Note 4)</button><button type="button" data-model="gam">Density-dependent C</button></div>
+<div class="controls">
+ <div data-for="abc gam"><label for="lA"><span>Defect rate A (s<sup>−1</sup>)</span> <output id="oA"></output></label><input type="range" id="lA" min="4" max="7" step="0.1"></div>
+ <div><label for="lB"><span>Radiative B (cm³ s<sup>−1</sup>)</span> <output id="oB"></output></label><input type="range" id="lB" min="-11" max="-9" step="0.1"></div>
+ <div><label for="lC"><span>Auger–Meitner C (cm⁶ s<sup>−1</sup>)</span> <output id="oC"></output></label><input type="range" id="lC" min="-30" max="-27" step="0.1"></div>
+ <div data-for="trap"><label for="lNT"><span>Trap density N<sub>T</sub> (cm<sup>−3</sup>)</span> <output id="oNT"></output></label><input type="range" id="lNT" min="14" max="17" step="0.1"></div>
+ <div data-for="trap"><label for="lkd"><span>Detrapping rate k<sub>det</sub> (s<sup>−1</sup>)</span> <output id="okd"></output></label><input type="range" id="lkd" min="3" max="7" step="0.1"></div>
+ <div data-for="gam"><label for="gam"><span>C grows as (Δn/10<sup>17</sup>)<sup>γ</sup>, γ</span> <output id="ogam"></output></label><input type="range" id="gam" min="0" max="1" step="0.05"></div>
+ <div><label for="nmax"><span>Highest start density Δn<sub>0</sub> (cm<sup>−3</sup>)</span> <output id="onmax"></output></label><input type="range" id="nmax" min="14" max="18" step="1"></div>
+ <div><label for="noise"><span>Detector noise</span> <output id="onoise"></output></label><input type="range" id="noise" min="0" max="5" step="0.25"></div>
+ <div><label for="dr"><span>Dynamic range of each decay</span> <output id="odr"></output></label><input type="range" id="dr" min="2" max="5" step="0.5"></div>
+</div>
+<div class="btnrow"><button type="button" id="reseed">New noise</button><button type="button" id="reset">Paper's Figure 2 values</button></div>
+<div id="verdict" aria-live="polite"></div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sSpread">–</div><div class="l">mismatch between decays where they overlap (RMS)</div></div>
+ <div class="stat"><div class="v" id="sShape">–</div><div class="l">misfit of A/Δn + B + CΔn to the collapsed curve (RMS)</div></div>
+ <div class="stat"><div class="v" id="sSlope">–</div><div class="l">steepest slope at high Δn (ABC allows ≤ +1)</div></div>
+ <div class="stat"><div class="v" id="sMin">–</div><div class="l">fitted minimum: Δn<sub>min</sub> = √(A/C)</div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Differential recombination coefficient k<sub>diff</sub> vs carrier density (log–log)</div>
+<canvas id="kd" role="img" aria-label="Differential recombination coefficient of each simulated decay against carrier density, with the linear ABC fit and the regime shading"></canvas>
+<div class="legend" id="legK"></div></div>
+<div class="tablewrap" style="margin-top:18px"><table>
+<thead><tr><th>Coefficient</th><th class="n">True value</th><th class="n">Linear fit</th><th class="n">± 1 s.e.</th><th class="n">Fit / true</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<p class="note">Standard errors come from the linear fit's covariance and only describe the scatter of points around the fitted curve. They say nothing about whether the model is right, which is why the paper asks for the collapse and shape test first.</p>
+<div class="plotwrap"><div class="plot-title">The raw data: normalised PL decays (log–log)</div>
+<canvas id="pl" role="img" aria-label="Normalised photoluminescence decays for each starting carrier density"></canvas>
+<div class="legend" id="legP"></div></div>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>Conventional ABC collapses into one "V".</strong> With A = 10<sup>5</sup> s<sup>−1</sup>, B = 10<sup>−10</sup> cm³ s<sup>−1</sup> and C = 10<sup>−28</sup> cm⁶ s<sup>−1</sup> (typical of halide perovskites), decays from 10<sup>13</sup> to 10<sup>18</sup> cm<sup>−3</sup> merge into one k<sub>diff</sub> curve. B can be read off the flat floor and A from the low-density plateau of k<sub>diff</sub>Δn. C comes from the limit of k<sub>diff</sub>/Δn, provided the absolute density scale is calibrated.</li>
+ <li><strong>A clean B plateau needs B² ≫ AC.</strong> Otherwise the A and C branches overlap, and the minimum k<sub>diff,min</sub> = B + 2√(AC) is only an upper bound on B.</li>
+ <li><strong>Shallow traps break the collapse.</strong> In a simulated trap model (N<sub>T</sub> = 10<sup>15</sup> cm<sup>−3</sup>, capture 10<sup>−9</sup> cm³ s<sup>−1</sup>, detrapping 10<sup>5</sup> s<sup>−1</sup>) the decays look ordinary, but their k<sub>diff</sub> traces stay apart. Low-power pulses lose a large share of carriers to traps, while high-power pulses fill them.</li>
+ <li><strong>A FAPbI<sub>3</sub> perovskite film fails the same way.</strong> Its measured k<sub>diff</sub> traces at different powers stay clearly separated where they overlap. Its kinetics are not set by Δn alone, so the trap occupation has to be added as a variable.</li>
+ <li><strong>An InGaN quantum well fails differently.</strong> Its curve passes through falling, flat and rising regions like a textbook ABC curve, but the high-density branch rises more steeply than +1, so the local order exceeds 3. The likely reason is that screening of the well's internal field changes the electron–hole overlap with density, which no constant A, B, C set can describe.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with <strong>Conventional ABC</strong> at the paper's values. The coloured dots from six separate decays fall onto one "V", the dashed fit lies on top of them, and the table recovers A, B and C. Raise <strong>A</strong> or <strong>C</strong> until the flat floor disappears (B² no longer ≫ AC) and watch B's error bar grow.</li>
+ <li>Drag <strong>Highest start density</strong> down to 10<sup>15</sup>. The data never reach the Auger–Meitner branch, the fitted C becomes meaningless (or negative), and the verdict says so. This is the paper's point that coefficients are only constrained in regimes the data cover.</li>
+ <li>Switch to <strong>Shallow traps</strong>. The PL decays below still look like ordinary decays, but in the k<sub>diff</sub> plot the six traces no longer lie on top of each other, and the fitted A, B and C are artefacts. Lower N<sub>T</sub> to 10<sup>14</sup>: the mismatch shrinks a lot, but the test still catches it.</li>
+ <li>Switch to <strong>Density-dependent C</strong>, which also raises C to 3×10<sup>−28</sup> so the high-density branch is in view. Slide γ between 0 and 1. The traces still collapse, but the right-hand branch climbs more steeply than +1, as in the paper's InGaN well. Small γ slips past the test, since a constant-C fit can absorb a mild bend. Large γ is outcome 2: the data form one curve, but it is not an ABC curve.</li>
+ <li>Turn up the <strong>noise</strong> or cut the <strong>dynamic range</strong>. Taking a derivative amplifies noise, so the dots scatter and the edges of each decay become unreliable, a practical limit the paper discusses.</li>
+</ul>
+<p class="note">This is an educational simulation, not the paper's code or data. The ABC and shallow-trap equations, the k<sub>diff</sub> transformation, the crossover and minimum formulas and the default parameters follow the paper (main text Eqs 1–9 and Supplementary Note 4, with capture 10<sup>−9</sup> cm³ s<sup>−1</sup> and trapped-electron recombination 10<sup>−11</sup> cm³ s<sup>−1</sup> held fixed). The "density-dependent C" option is a simple stand-in of ours for the InGaN behaviour; the paper does not fit such a law. The pass/fail thresholds in the verdict are our own choices. Derivatives use a local straight-line fit to ln I over ±4 time points, and the least-squares fit weights every point by its relative error.</p>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const SUP={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+const sup=s=>String(s).split("").map(c=>SUP[c]||c).join("");
+function sci(x,d=2){if(!isFinite(x))return"–";if(x===0)return"0";const neg=x<0;x=Math.abs(x);let e=Math.floor(Math.log10(x)),m=x/10**e;if(+m.toFixed(d-1)>=10){m/=10;e++}
+ const ms=m.toFixed(d-1);return(neg?"−":"")+(ms==="1"||ms==="1.0"?"":ms+"×")+"10"+sup(e)}
+const S={model:"abc",lA:5,lB:-10,lC:-28,lNT:15,lkd:5,gam:0.8,nmax:18,noise:1,dr:4,seed:1};
+const KCAP=1e-9,KREC=1e-11;
+
+// --- physics -------------------------------------------------------------
+function deriv(y,P,out){
+ if(P.model==="trap"){const [n,nT,p]=y;
+  const Raug=P.C/2*(n*n*p+n*p*p),Rrad=P.B*n*p,Rcap=KCAP*n*(P.NT-nT),Rdet=P.kd*nT,Rrec=KREC*nT*p;
+  out[0]=-Raug-Rrad-Rcap+Rdet;out[1]=Rcap-Rdet-Rrec;out[2]=-Raug-Rrad-Rrec;return}
+ const n=y[0],C=P.model==="gam"?P.C*Math.pow(n/1e17,P.gam):P.C;out[0]=-P.A*n-P.B*n*n-C*n*n*n}
+const PLof=(y,P)=>P.model==="trap"?P.B*y[0]*y[2]:P.B*y[0]*y[0];
+function simulate(n0,P,tgrid,floorRel){
+ const dim=P.model==="trap"?3:1,y=dim===3?[n0,0,n0]:[n0],k1=new Array(dim),k2=new Array(dim),k3=new Array(dim),k4=new Array(dim),tmp=new Array(dim);
+ const I0=PLof(y,P),I=[];let t=0,steps=0;
+ for(const te of tgrid){
+  while(t<te){deriv(y,P,k1);let rate=0;for(let i=0;i<dim;i++)if(i!==1)rate=Math.max(rate,Math.abs(k1[i])/Math.max(y[i],1e-30));
+   if(dim===3)rate+=KCAP*P.NT+P.kd+KREC*y[2];
+   const h=Math.min(te-t,0.1/Math.max(rate,1e-30));
+   for(let i=0;i<dim;i++)tmp[i]=y[i]+h/2*k1[i];deriv(tmp,P,k2);
+   for(let i=0;i<dim;i++)tmp[i]=y[i]+h/2*k2[i];deriv(tmp,P,k3);
+   for(let i=0;i<dim;i++)tmp[i]=y[i]+h*k3[i];deriv(tmp,P,k4);
+   for(let i=0;i<dim;i++)y[i]=Math.max(0,y[i]+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+   t+=h;if(++steps>4e5)break}
+  const v=PLof(y,P);I.push(v);if(v<I0*floorRel*0.3||steps>4e5)break}
+ return {I0,I}}
+
+// --- analysis (the paper's recipe) ---------------------------------------
+function analyse(){
+ const P={model:S.model,A:10**S.lA,B:10**S.lB,C:10**S.lC,NT:10**S.lNT,kd:10**S.lkd,gam:S.gam};
+ const PPD=30,tg=[];for(let i=0;i<=8*PPD;i++)tg.push(1e-10*10**(i/PPD));
+ const floorRel=10**(-S.dr),sig=S.noise/100,R=mulberry32(S.seed*7919+13);
+ const gauss=()=>{let u=0,v=0;while(u===0)u=R();v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+ const traces=[];
+ for(let e=13;e<=S.nmax;e++){const n0=10**e,sim=simulate(n0,P,tg,floorRel);
+  const meas=[];for(let i=0;i<sim.I.length;i++){const Ir=sim.I[i]/sim.I0;const sd=sig*Ir*(1+Math.sqrt(floorRel/Math.max(Ir,1e-300)));
+   const m=Ir+sd*gauss();if(Ir<floorRel)break;meas.push({t:tg[i],I:m,Itrue:Ir,v:(sd/Ir)**2+1e-12})}
+  // local linear regression of ln I vs t; window grows (±4 to ±16 points) until the slope is well determined
+  const pts=[];
+  for(let i=4;i<meas.length-4;i++){let best=null;
+   for(let W=4;W<=16;W+=2){if(i-W<0||i+W>=meas.length)break;let st=0,sy=0,c=0;
+    for(let j=i-W;j<=i+W;j++){if(meas[j].I<=0)continue;st+=meas[j].t;sy+=Math.log(meas[j].I);c++}
+    if(c<W+2)continue;const tb=st/c,yb=sy/c;let sxx=0,sxy=0,vs=0;
+    for(let j=i-W;j<=i+W;j++){if(meas[j].I<=0)continue;const dx=meas[j].t-tb;sxx+=dx*dx;sxy+=dx*(Math.log(meas[j].I)-yb);vs+=dx*dx*meas[j].v}
+    if(sxx<=0)continue;const slope=sxy/sxx,se=Math.sqrt(vs)/sxx,rel=slope<0?se/-slope:Infinity;
+    best={slope,rel,lnI:yb+slope*(meas[i].t-tb)};if(rel<0.05)break}
+   if(!best||!(best.rel<0.25))continue;
+   const dn=n0*Math.sqrt(Math.exp(best.lnI));pts.push({n:dn,k:-best.slope/(2*dn),rel:best.rel})}
+  traces.push({n0,e,meas,pts})}
+ // weighted linear least squares: minimise sum ((A/n + B + C n)/k - 1)^2 over k>0 points
+ const M=[[0,0,0],[0,0,0],[0,0,0]],b=[0,0,0];let N=0;const all=[];
+ for(const tr of traces)for(const p of tr.pts){if(!(p.k>0))continue;const wt=1/Math.sqrt(p.rel*p.rel+4e-4),x=[wt/p.n/p.k,wt/p.k,wt*p.n/p.k];for(let r=0;r<3;r++){b[r]+=x[r]*wt;for(let c=0;c<3;c++)M[r][c]+=x[r]*x[c]}N++;all.push(p)}
+ let fit=null;
+ if(N>=4){const inv=inv3(M);if(inv){const th=[0,1,2].map(r=>inv[r][0]*b[0]+inv[r][1]*b[1]+inv[r][2]*b[2]);
+  let rss=0;for(const p of all){const f=th[0]/p.n+th[1]+th[2]*p.n;rss+=(f/p.k-1)**2/(p.rel*p.rel+4e-4)}const s2=rss/Math.max(1,N-3);
+  fit={A:th[0],B:th[1],C:th[2],se:[0,1,2].map(r=>Math.sqrt(Math.max(0,s2*inv[r][r])))}}}
+ // collapse test: per-decay medians of log10 k in 0.2-decade bins of Δn; RMS difference between adjacent decays on shared bins
+ const binTrace=tr=>{const m=new Map();for(const p of tr.pts){if(!(p.k>0))continue;const key=Math.round(Math.log10(p.n)*5);const v=m.get(key)||[];v.push(Math.log10(p.k));m.set(key,v)}
+  const o=new Map();for(const [k,v] of m){if(v.length<2)continue;v.sort((a,c)=>a-c);o.set(k,v[v.length>>1])}return o};
+ const Q=traces.map(binTrace);let ss=0,cnt=0;
+ for(let i=0;i+1<Q.length;i++)for(const [k,v] of Q[i])if(Q[i+1].has(k)){const d=v-Q[i+1].get(k);ss+=d*d;cnt++}
+ const spread=cnt>=2?Math.sqrt(ss/cnt):NaN;
+ // shape test: RMS log10 misfit of fitted ABC curve
+ let sh=0,sw=0;for(const p of all){const f=fit?fit.A/p.n+fit.B+fit.C*p.n:NaN,w=1/(p.rel*p.rel+4e-4);sh+=w*(f>0?Math.log10(f/p.k)**2:1);sw+=w}const shape=sw?Math.sqrt(sh/sw):NaN;
+ // steepest high-density slope from binned collapsed curve
+ const bins=new Map();for(const p of all){const key=Math.round(Math.log10(p.n)*4);const v=bins.get(key)||[];v.push(Math.log10(p.k));bins.set(key,v)}
+ const bk=[...bins.keys()].sort((a,c)=>a-c).map(k=>{const v=bins.get(k).sort((a,c)=>a-c);return{x:k/4,y:v[v.length>>1],c:v.length}}).filter(o=>o.c>=3);
+ let steep=NaN;for(let i=0;i+2<bk.length;i++){const s=(bk[i+2].y-bk[i].y)/(bk[i+2].x-bk[i].x);if(bk[i].x>=14.5&&(isNaN(steep)||s>steep))steep=s}
+ const nMaxSeen=all.length?Math.max(...all.map(p=>p.n)):NaN,nMinSeen=all.length?Math.min(...all.map(p=>p.n)):NaN;
+ return {P,traces,fit,spread,shape,steep,nMaxSeen,nMinSeen,N}}
+function inv3(m){const [a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2];const A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(!isFinite(det)||Math.abs(det)<1e-300)return null;
+ return[[A/det,-(b*i-c*h)/det,(b*f-c*e)/det],[B/det,(a*i-c*g)/det,-(a*f-c*d)/det],[C/det,-(a*h-b*g)/det,(a*e-b*d)/det]]}
+
+// --- drawing -------------------------------------------------------------
+const PAL={light:["#8944ab","#0062cc","#0a7ea4","#248a3d","#b25000","#c93400"],dark:["#da8fff","#64a8ff","#5ac8fa","#30d158","#ffd60a","#ff9f0a"]};
+const pal=()=>PAL[matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"];
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function logAxes(g,w,h,xr,yr,xl,yl){
+ const L=64,Rm=16,T=14,B=46,X=v=>L+(v-xr[0])/(xr[1]-xr[0])*(w-L-Rm),Y=v=>T+(yr[1]-v)/(yr[1]-yr[0])*(h-T-B);
+ g.strokeStyle=css("--grid");g.lineWidth=1;g.fillStyle=css("--muted");g.font="12px "+css("--font");
+ const lab=(x,y,e,al)=>{g.textAlign=al;g.font="12px "+css("--font");const w1=g.measureText("10").width;g.font="9px "+css("--font");const w2=g.measureText(String(e).replace("-","−")).width;
+  let x0=al==="center"?x-(w1+w2)/2:al==="right"?x-(w1+w2):x;g.textAlign="left";g.font="12px "+css("--font");g.fillText("10",x0,y);g.font="9px "+css("--font");g.fillText(String(e).replace("-","−"),x0+w1+1,y-6)};
+ for(let e=Math.ceil(xr[0]);e<=Math.floor(xr[1]);e++){const x=X(e);g.beginPath();g.moveTo(x,T);g.lineTo(x,h-B);g.stroke();lab(x,h-B+16,e,"center")}
+ const ys=yr[1]-yr[0]>6?2:1;for(let e=Math.ceil(yr[0]);e<=Math.floor(yr[1]);e++){const y=Y(e);g.beginPath();g.moveTo(L,y);g.lineTo(w-Rm,y);g.stroke();if((e-Math.ceil(yr[0]))%ys===0)lab(L-6,y+4,e,"right")}
+ g.strokeStyle=css("--line");g.strokeRect(L+.5,T+.5,w-L-Rm-1,h-T-B-1);
+ g.fillStyle=css("--muted");g.font="13px "+css("--font");g.textAlign="center";g.fillText(xl,L+(w-L-Rm)/2,h-8);
+ g.save();g.translate(14,T+(h-T-B)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore();
+ g.save();g.beginPath();g.rect(L,T,w-L-Rm,h-T-B);g.clip();return{X,Y,L,T,R:w-Rm,Bt:h-B}}
+function draw(res){
+ const cols=pal();
+ // PL decays
+ {const {g,w,h}=setupCanvas($("pl"));const xr=[-10,-2],yr=[-S.dr-0.3,0.3];const ax=logAxes(g,w,h,xr,yr,"time after the pulse (s)","normalised PL, I/I₀");
+  res.traces.forEach((tr,i)=>{const col=cols[(tr.e-13)%6];g.strokeStyle=col;g.globalAlpha=.35;g.lineWidth=2;g.beginPath();let st=false;
+   for(const m of tr.meas){const x=ax.X(Math.log10(m.t)),y=ax.Y(Math.log10(Math.max(m.Itrue,1e-12)));st?g.lineTo(x,y):g.moveTo(x,y);st=true}g.stroke();g.globalAlpha=1;
+   g.fillStyle=col;for(const m of tr.meas){if(m.I<=0)continue;g.beginPath();g.arc(ax.X(Math.log10(m.t)),ax.Y(Math.log10(m.I)),1.6,0,7);g.fill()}});
+  g.restore()}
+ // kdiff
+ {const {g,w,h}=setupCanvas($("kd"));const P=res.P;
+  const xr=[10.5,18.3];let ks=[];for(const tr of res.traces)for(const p of tr.pts)if(p.k>0)ks.push(Math.log10(p.k));ks.sort((a,b)=>a-b);
+  let ylo=ks.length?ks[Math.floor(ks.length*.01)]:-11,yhi=ks.length?ks[Math.floor(ks.length*.99)-0]:-8;if(!isFinite(yhi))yhi=-8;
+  ylo=Math.floor(Math.min(ylo,S.lB)-0.3);yhi=Math.ceil(Math.max(yhi,S.lB+1)+0.2);if(yhi-ylo<3)yhi=ylo+3;if(yhi-ylo>9)ylo=yhi-9;
+  const ax=logAxes(g,w,h,xr,[ylo,yhi],"carrier density Δn (cm⁻³)","k_diff (cm³ s⁻¹)");
+  const f=res.fit;
+  if(f&&f.A>0&&f.B>0&&f.C>0){const nAB=Math.log10(f.A/f.B),nBC=Math.log10(f.B/f.C),c=[css("--c4"),css("--c2"),css("--c3")];
+   const segs=[[xr[0],nAB,c[0]],[nAB,nBC,c[1]],[nBC,xr[1],c[2]]];g.globalAlpha=.08;for(const [a,b,cc] of segs){if(b>a){g.fillStyle=cc;g.fillRect(ax.X(a),ax.T,ax.X(b)-ax.X(a),ax.Bt-ax.T)}}g.globalAlpha=1}
+  // true curve
+  if(S.model!=="trap"){g.strokeStyle=css("--cx");g.globalAlpha=.55;g.lineWidth=1.5;g.beginPath();for(let i=0;i<=300;i++){const lx=xr[0]+(xr[1]-xr[0])*i/300,n=10**lx;
+    const C=S.model==="gam"?P.C*Math.pow(n/1e17,P.gam):P.C,k=P.A/n+P.B+C*n,y=ax.Y(Math.log10(k));i?g.lineTo(ax.X(lx),y):g.moveTo(ax.X(lx),y)}g.stroke();g.globalAlpha=1}
+  else{g.strokeStyle=css("--cx");g.globalAlpha=.55;g.setLineDash([2,4]);g.lineWidth=1.5;const y=ax.Y(S.lB);g.beginPath();g.moveTo(ax.L,y);g.lineTo(ax.R,y);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  res.traces.forEach(tr=>{g.fillStyle=cols[(tr.e-13)%6];for(const p of tr.pts){if(!(p.k>0))continue;g.beginPath();g.arc(ax.X(Math.log10(p.n)),ax.Y(Math.log10(p.k)),2.2,0,7);g.fill()}});
+  if(f){g.strokeStyle=css("--accent");g.lineWidth=2.5;g.setLineDash([7,5]);g.beginPath();let st=false;
+   for(let i=0;i<=300;i++){const lx=xr[0]+(xr[1]-xr[0])*i/300,n=10**lx,k=f.A/n+f.B+f.C*n;if(!(k>0)){st=false;continue}const y=ax.Y(Math.log10(k));st?g.lineTo(ax.X(lx),y):g.moveTo(ax.X(lx),y);st=true}
+   g.stroke();g.setLineDash([])}
+  g.restore()}
+ const lg=res.traces.map(tr=>`<span class="dot" style="--k:${cols[(tr.e-13)%6]}">Δn₀ = 10${sup(tr.e)}</span>`).join("");
+ $("legP").innerHTML=lg+`<span class="note" style="margin:0">dots: noisy measurement · faint line: noise-free</span>`;
+ $("legK").innerHTML=lg+`<span class="dash" style="--k:var(--accent)">linear ABC fit</span>`+(S.model==="trap"?`<span class="dash" style="--k:var(--cx)">true B</span>`:`<span style="--k:var(--cx)">true k<sub>diff</sub>(Δn)</span>`)+
+  `<span class="band" style="--k:var(--c4)">A-dominated</span><span class="band" style="--k:var(--c2)">B plateau</span><span class="band" style="--k:var(--c3)">C-dominated (shading from fit)</span>`}
+
+// --- UI ------------------------------------------------------------------
+let last=null;
+function report(res){
+ const f=res.fit,P=res.P;
+ const okSpread=!(res.spread>=0.1),okShape=res.shape<0.03,okSlope=!(res.steep>1.15);
+ const cls=(el,ok)=>{el.classList.toggle("good",ok);el.classList.toggle("bad",!ok)};
+ $("sSpread").textContent=isFinite(res.spread)?"×"+(10**res.spread).toFixed(2):"–";cls($("sSpread"),okSpread);
+ $("sShape").textContent=isFinite(res.shape)?"×"+(10**res.shape).toFixed(2):"–";cls($("sShape"),okShape);
+ $("sSlope").textContent=isFinite(res.steep)?(res.steep>=0?"+":"−")+Math.abs(res.steep).toFixed(2)+"  (ν "+(2+res.steep).toFixed(1)+")":"–";cls($("sSlope"),okSlope);
+ $("sMin").textContent=f&&f.A>0&&f.C>0?sci(Math.sqrt(f.A/f.C)):"–";
+ const tv=S.model==="trap"?{A:NaN,B:P.B,C:P.C}:{A:P.A,B:P.B,C:S.model==="gam"?P.C:P.C};
+ const unit={A:"s⁻¹",B:"cm³ s⁻¹",C:"cm⁶ s⁻¹"};
+ $("tb").innerHTML=["A","B","C"].map((k,i)=>{const fv=f?f[k]:NaN,se=f?f.se[i]:NaN,r=fv/tv[k];
+  const trueTxt=S.model==="trap"&&k==="A"?"none (traps)":S.model==="gam"&&k==="C"?sci(tv[k])+" at 10¹⁷":sci(tv[k]);
+  return `<tr><td>${k} (${unit[k]})</td><td class="n">${trueTxt}</td><td class="n">${sci(fv,3)}</td><td class="n">${isFinite(se)&&fv?Math.round(100*se/Math.abs(fv))+"%":"–"}</td><td class="n">${isFinite(r)?r.toFixed(2):"–"}</td></tr>`}).join("");
+ let v;
+ if(!f||res.N<10){v=`<b class="bad">Not enough data.</b> Too few usable points to build k<sub>diff</sub>; widen the dynamic range or lower the noise.`}
+ else if(isNaN(res.spread)){v=`<b class="bad">Can't run the collapse test.</b> The decays don't overlap in carrier density, so there is no way to check whether they fall on one curve. Increase the dynamic range so neighbouring decays share some Δn.`}
+ else if(!okSpread){v=`<b class="bad">✗ Outcome 1: the decays don't collapse.</b> Where two decays reach the same Δn they disagree by a factor of ${(10**res.spread).toFixed(2)} in k<sub>diff</sub>, so recombination depends on more than the current carrier density (here, how full the traps are). No single A, B, C set describes these data, and the numbers in the table are fit artefacts.`}
+ else if(!okShape||!okSlope){v=`<b class="bad">✗ Outcome 2: one curve, but not an ABC curve.</b> The decays collapse, but ${!okSlope?`the high-density branch climbs with slope ${res.steep.toFixed(2)} (local order ν ≈ ${(2+res.steep).toFixed(1)} &gt; 3), steeper than a constant C allows`:`A/Δn + B + CΔn misses the collapsed curve by a factor of ${(10**res.shape).toFixed(2)} on average`}. The coefficients must depend on density, so the constant A, B and C in the table should not be reported.`}
+ else{const weak=["A","B","C"].filter((k,i)=>!(f[k]>0)||f.se[i]/Math.abs(f[k])>0.3);
+  if(weak.length)v=`<b class="good">✓ Outcome 3: ABC fits</b>, but <b class="bad">${weak.join(" and ")} ${weak.length>1?"are":"is"} poorly constrained</b>: the data cover Δn ≈ ${sci(res.nMinSeen,1)}–${sci(res.nMaxSeen,1)} cm⁻³, ${weak.includes("C")?`which barely reaches the Auger–Meitner branch (Δn<sub>BC</sub> = B/C ≈ ${sci(P.B/P.C,1)})`:weak.includes("B")?"and there is no clear B plateau (B² is not ≫ AC)":"which barely reaches the defect branch"}. Report only what the data constrain.`;
+  else v=`<b class="good">✓ Outcome 3: ABC is justified here.</b> The decays collapse onto one curve of the form A/Δn + B + CΔn, so the linear fit's A, B and C can be reported for Δn ≈ ${sci(res.nMinSeen,1)}–${sci(res.nMaxSeen,1)} cm⁻³. Plateau check: B² / AC = ${sci(f.B*f.B/(f.A*f.C),2)}${f.B*f.B/(f.A*f.C)>30?" ≫ 1, so B can be read off the floor":", so the floor is narrow and k<sub>diff,min</sub> = B + 2√(AC) is only an upper bound on B"}.`}
+ $("verdict").innerHTML=v}
+function sync(){
+ const show=el=>!el.dataset.for||el.dataset.for.split(" ").includes(S.model);
+ document.querySelectorAll(".controls>div").forEach(d=>d.hidden=!show(d));
+ document.querySelectorAll("[data-model]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.model===S.model));
+ for(const k of ["lA","lB","lC","lNT","lkd","gam","nmax","noise","dr"])$(k).value=S[k];
+ $("oA").textContent=sci(10**S.lA);$("oB").textContent=sci(10**S.lB);$("oC").textContent=sci(10**S.lC);$("oNT").textContent=sci(10**S.lNT);$("okd").textContent=sci(10**S.lkd);
+ $("ogam").textContent=S.gam.toFixed(2);$("onmax").textContent="10"+sup(S.nmax);$("onoise").textContent=S.noise.toFixed(2)+"%";$("odr").textContent=S.dr+" decades"}
+let tmr=0;function run(){sync();last=analyse();draw(last);report(last)}
+function schedule(){sync();clearTimeout(tmr);tmr=setTimeout(()=>{last=analyse();draw(last);report(last)},40)}
+for(const k of ["lA","lB","lC","lNT","lkd","gam","nmax","noise","dr"])$(k).addEventListener("input",e=>{S[k]=+e.target.value;schedule()});
+document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{if(b.dataset.model==='gam'&&S.model!=='gam'){S.lC=-27.5;S.gam=0.8}S.model=b.dataset.model;run()});
+$("reseed").onclick=()=>{S.seed++;run()};
+$("reset").onclick=()=>{Object.assign(S,{lA:5,lB:-10,lC:-28,lNT:15,lkd:5,gam:0.8,nmax:18,noise:1,dr:4});run()};
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>last&&draw(last),80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>last&&draw(last));
+run();
+</script>
+</body></html>
