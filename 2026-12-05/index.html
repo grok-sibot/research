@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Measuring cell size with MRI when cells aren't empty balls — Research Explorer, 5 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#cell{height:340px} canvas#sig{height:340px} canvas#cost{height:260px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:24px} .stat .v.good{color:var(--c3)} .stat .v.bad{color:var(--c2)}
+#verdict{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+#progress{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 0 10px}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.dot::before{width:8px;height:8px;border-radius:50%}
+.plotwrap{margin-top:18px}
+tr.hl td{background:var(--accent-soft)}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">5 Dec 2026 · Medicine</div>
+<h1>Measuring cell size with MRI when cells aren't empty balls</h1>
+<p class="lede">Diffusion MRI can estimate how big the cells in a brain region or a tumour are by watching how far water molecules wander in a few milliseconds. Most methods treat each cell as an empty, uniform sphere of water. Real cells contain a nucleus and organelles wrapped in their own membranes. Erick Canales-Rodríguez, Ekin Taskin, Juan Manuel Górriz, Jean-Philippe Thiran and Jonathan Rafael-Patiño (University of Granada, EPFL, CIBM and CHUV) test how much those inner walls throw off the measured radius. The demo below runs a live random-walk simulation of water inside such a cell and fits the standard sphere model to it.</p>
+<p class="authors">Erick J. Canales-Rodríguez, Ekin Taskin, Juan Manuel Górriz, Jean-Philippe Thiran, Jonathan Rafael-Patiño</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Diffusion MRI methods such as SANDI for brain cell bodies and VERDICT, IMPULSED and CEXI for tumours turn water motion into maps of cell size, a kind of virtual biopsy, but they all model each cell as an empty, uniform ball of water. This study shows when that shortcut is safe and when a nucleus or a few percent of organelles with tight membranes can push the radius error towards 40%, which tells scanner and model designers which acquisitions and fitting choices keep cell-size maps trustworthy.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Inside the Sphere: The Role of Intracellular Structure in Diffusion MRI Cell-Size Estimation</strong></p>
+<p class="cite" style="margin:0">Erick J. Canales-Rodríguez, Ekin Taskin, Juan Manuel Górriz, Jean-Philippe Thiran and Jonathan Rafael-Patiño (Department of Signal Theory, Networking and Communications, DaSCI and CITIC, University of Granada; Signal Processing Laboratory 5 (LTS5), EPFL; CIBM Center for Biomedical Imaging; Department of Radiology, CHUV, Lausanne). arXiv:2612.02798 [physics.med-ph], submitted 1 December 2026. <a href="https://arxiv.org/abs/2612.02798">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.02798">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> an MRI scanner can switch on two short magnetic-gradient pulses of length δ, separated by a time Δ (a pulsed-gradient spin echo). Water that stays put gives back its full signal. Water that wanders loses signal, and the stronger the gradient, the bigger the loss. Inside a small cell the water bumps into the membrane and can't wander far, so the signal stops falling at high gradient strength. The level where it stalls reveals the cell's size. The standard model for this is a sealed sphere of radius R with water diffusivity D, written with the Gaussian phase approximation (GPA):</p>
+<div class="eq">E = exp[ −2γ²G² Σ<sub>n</sub> (2δ/(α<sub>n</sub>²D) − [2 + e<sup>−α<sub>n</sub>²D(Δ−δ)</sup> − 2e<sup>−α<sub>n</sub>²Dδ</sup> − 2e<sup>−α<sub>n</sub>²DΔ</sup> + e<sup>−α<sub>n</sub>²D(Δ+δ)</sup>] / (α<sub>n</sub>²D)²) / (α<sub>n</sub>²(α<sub>n</sub>²R² − 2)) ]</div>
+<p>Here α<sub>n</sub>R are the roots of j<sub>1</sub>′(x) = 0 (2.08, 5.94, 9.21, …). The paper instead lets water diffuse in a cell with a <strong>nucleus</strong> (radius R<sub>n</sub>, envelope permeability κ<sub>n</sub>), optionally <strong>displaced</strong>, and with up to 60 sealed, cigar-shaped <strong>organelle-like inclusions</strong> (permeability κ<sub>o</sub>). Across each inner membrane the flux obeys D ∂<sub>n</sub>m = κ(m<sub>j</sub> − m<sub>i</sub>). The authors computed exact signals for these cells (Bloch–Torrey equation solved by spectral and finite-element methods) for two real protocols, then fitted the empty-sphere model to them:</p>
+<ul>
+ <li><strong>P1 (SANDI, Connectome 2.0 scanner):</strong> δ = 6 ms, Δ = 13 ms, b = 800–6000 s/mm², used for brain cell bodies (cells of radius 7–9 µm, D = 2 µm²/ms).</li>
+ <li><strong>P2 (POLAR–CEXI, MAGNETOM Cima.X):</strong> eight different (G, δ, Δ) combinations, b = 169–4555 s/mm², used for small cells (radius 3–5 µm, D = 0.6 µm²/ms).</li>
+</ul>
+<p>Because P1 keeps δ and Δ fixed, the GPA signal depends on R and D only through one combined number, so D has to be fixed in advance. P2 varies the timings, so R and D can be fitted together.</p>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: build a cell, scan it, fit a sphere</h2>
+<p class="note" style="margin-top:0">Your browser releases thousands of virtual water molecules inside the cell you design and lets them random-walk through the chosen protocol. A molecule crossing the nucleus or an organelle membrane gets through with probability 2κε/(3D), where ε is the step length. Each molecule's net phase gives its contribution to every shell, averaged over all gradient directions. The resulting signals (with optional MRI noise) are then fitted with the empty-sphere GPA model above, exactly as a scanner analysis would.</p>
+<div class="btnrow" role="group" aria-label="Acquisition protocol"><span class="lbl">Protocol:</span>
+ <button type="button" data-proto="P1">P1 · SANDI (brain)</button><button type="button" data-proto="P2">P2 · POLAR–CEXI (small cells)</button></div>
+<div class="btnrow" role="group" aria-label="Paper presets"><span class="lbl">Presets:</span>
+ <button type="button" data-preset="sealed">7 µm cell, sealed nucleus</button><button type="button" data-preset="leaky">Leaky nucleus (200 µm/s)</button><button type="button" data-preset="clear">No inner walls</button><button type="button" data-preset="org">+20 sealed organelles</button><button type="button" data-preset="small">5 µm cell on P2</button></div>
+<div class="controls">
+ <div><label for="Rc"><span>Cell radius R<sub>c</sub></span> <output id="oRc"></output></label><input type="range" id="Rc" min="3" max="15" step="0.5"></div>
+ <div><label for="D"><span>Water diffusivity D</span> <output id="oD"></output></label><input type="range" id="D" min="0.3" max="3" step="0.1"></div>
+ <div><label for="eta"><span>Nucleus size R<sub>n</sub>/R<sub>c</sub> (0 = none)</span> <output id="oeta"></output></label><input type="range" id="eta" min="0" max="0.9" step="0.05"></div>
+ <div><label for="kn"><span>Nuclear envelope permeability κ<sub>n</sub></span> <output id="okn"></output></label><input type="range" id="kn" min="0" max="6" step="1"></div>
+ <div><label for="xi"><span>Nucleus shifted off-centre</span> <output id="oxi"></output></label><input type="range" id="xi" min="0" max="4" step="1"></div>
+ <div><label for="N"><span>Organelle-like inclusions N</span> <output id="oN"></output></label><input type="range" id="N" min="0" max="20" step="1"></div>
+ <div><label for="ko"><span>Inclusion permeability κ<sub>o</sub></span> <output id="oko"></output></label><input type="range" id="ko" min="0" max="3" step="1"></div>
+ <div><label for="snr"><span>MRI noise (SNR)</span> <output id="osnr"></output></label><input type="range" id="snr" min="0" max="3" step="1"></div>
+ <div><label for="nw"><span>Water molecules simulated</span> <output id="onw"></output></label><input type="range" id="nw" min="0" max="4" step="1"></div>
+</div>
+<div class="btnrow"><button type="button" id="reseed">New random cell &amp; noise</button></div>
+<div id="progress" aria-live="polite"></div>
+<div id="verdict" aria-live="polite"></div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sTrue">–</div><div class="l">true outer radius R<sub>c</sub></div></div>
+ <div class="stat"><div class="v" id="sFix">–</div><div class="l">fitted radius, empty sphere with D fixed at its true value</div></div>
+ <div class="stat"><div class="v" id="sJoint">–</div><div class="l">fitted radius when R and D are fitted together</div></div>
+ <div class="stat"><div class="v" id="sVol">–</div><div class="l">share of cell volume taken by the inclusions</div></div>
+</div>
+<div class="grid plotwrap">
+ <div><div class="plot-title">The cell (slice through the middle) and three water paths</div>
+ <canvas id="cell" role="img" aria-label="Cross-section of the simulated cell with nucleus, inclusions and three random-walk water paths"></canvas>
+ <div class="legend" id="legC"></div></div>
+ <div><div class="plot-title">Signal vs b-value (log scale)</div>
+ <canvas id="sig" role="img" aria-label="Simulated diffusion signal for each shell with the fitted empty-sphere model"></canvas>
+ <div class="legend" id="legS"></div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">How badly the empty-sphere model misfits at each trial radius (D fixed)</div>
+<canvas id="cost" role="img" aria-label="Weighted sum of squared residuals against trial radius, with the true radius marked"></canvas>
+<div class="legend" id="legX"></div></div>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>The nuclear envelope matters most when it is tight.</strong> For SANDI-type scans (P1) of a 7 µm cell with a nucleus 60% of its radius, an impermeable nucleus made the fixed-D GPA radius 14% off. Fitting R and D together with the more exact spectral model was worse, at 35–40% error for κ<sub>n</sub> = 0–50 µm/s. At 200 µm/s the error dropped to about 1–5% (table below).</li>
+ <li><strong>Fitted diffusivity soaks up the hidden walls.</strong> In the low-permeability 7 µm cells the jointly fitted D came out at 0.58–0.72 µm²/ms instead of the true 2. The model explains the extra restriction with slower water and a wrong radius, so a better fit can still give a worse radius.</li>
+ <li><strong>Small organelles can matter a lot.</strong> Twenty sealed inclusions filling only 4.7% of a 7 µm cell raised the joint-fit radius error from 4.0% to 37.7% (fixed-D GPA: 8.0%). Making them leaky (200 µm/s) cut the error a lot.</li>
+ <li><strong>Small cells with the varied-timing P2 protocol are robust.</strong> For 3–5 µm cells, radius errors stayed at about 0.5–4.8% across all nuclear permeabilities, and 60 sealed inclusions still gave small errors.</li>
+ <li><strong>Where the nucleus sits barely matters.</strong> Shifting it two-thirds of the way to the membrane changed the radius by only about 1–2% of R<sub>c</sub> (at most 3.6% in a noise-free check).</li>
+</ul>
+<div class="tablewrap"><table>
+<thead><tr><th>R<sub>c</sub> (µm)</th><th class="n">κ<sub>n</sub> (µm/s)</th><th class="n">Spectral, D fixed</th><th class="n">GPA, D fixed</th><th class="n">Spectral, joint (R, D)</th></tr></thead>
+<tbody>
+<tr><td>7</td><td class="n">0</td><td class="n">19.04</td><td class="n">14.15</td><td class="n">35.38</td></tr>
+<tr><td>7</td><td class="n">50</td><td class="n">12.80</td><td class="n">7.22</td><td class="n">39.50</td></tr>
+<tr><td>7</td><td class="n">200</td><td class="n">4.80</td><td class="n">1.14</td><td class="n">4.04</td></tr>
+<tr><td>7</td><td class="n">∞</td><td class="n">0.79</td><td class="n">5.10</td><td class="n">2.23</td></tr>
+<tr><td>9</td><td class="n">0</td><td class="n">27.12</td><td class="n">22.86</td><td class="n">18.36</td></tr>
+<tr><td>9</td><td class="n">200</td><td class="n">7.66</td><td class="n">7.01</td><td class="n">11.28</td></tr>
+</tbody></table></div>
+<p class="note">Selected rows of the paper's Table 4: relative radius RMS error (%) under P1 at SNR 50, R<sub>n</sub>/R<sub>c</sub> = 0.6, D = 2 µm²/ms, 50 noise realisations. The demo's "GPA, D fixed" estimate can be compared directly with the middle column.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with <strong>7 µm cell, sealed nucleus</strong>. Water trapped in the nucleus or the cytoplasm shell can't wander the full cell, so the high-b signal stays high and the empty-sphere fit reports a cell that is too small. The demo lands near the paper's 14% GPA error.</li>
+ <li>Step <strong>κ<sub>n</sub></strong> up through 20, 50, 100 and 200 µm/s and watch the error shrink as water leaks across the envelope. At <strong>∞</strong> (no inner wall) a few percent of error remains. That part comes from the GPA formula itself, not from the nucleus, which is also why the GPA column in the table rises again at ∞.</li>
+ <li>Press <strong>+20 sealed organelles</strong>. These tiny cigars fill under 5% of the cell yet visibly lift the high-b signal. Make them leaky with <strong>κ<sub>o</sub></strong> and see the bias fade.</li>
+ <li>Switch to <strong>5 µm cell on P2</strong>. Its varied timings let R and D be fitted together, and the radius stays close even with a sealed nucleus, while the fitted D drops below the true value to absorb the hidden walls.</li>
+ <li>Raise <strong>R<sub>c</sub></strong> to 9 µm on P1 with a sealed nucleus to reproduce the paper's worst fixed-D case (about 23%). Turn on noise (SNR 50 or 20) and press <strong>New random cell &amp; noise</strong> to see how much a single scan scatters.</li>
+</ul>
+<p class="note">This is an educational re-implementation, not the paper's code. The paper computed exact signals with spectral and finite-element (SpinDoctor) solutions of the Bloch–Torrey equation. Here the signals come from a Monte Carlo random walk (time step 0.01 ms for P1 and 0.02 ms for P2, steps that would leave the cell are rejected), so they carry a little sampling noise, shown in the progress line. Only the GPA sphere model is fitted. The paper's more exact "M0–Strang" spectral fit, which produced the largest joint-fit errors, is not reproduced, and joint (R, D) fitting is offered only for P2, as in the paper's GPA analysis. Nucleus and cytoplasm share one diffusivity (the paper's main series). Inclusions are 2:1:1 prolate spheroids of the paper's size, (1.48, 0.74, 0.74) µm for P1 and (0.68, 0.34, 0.34) µm for P2, placed at random with their long axis tangential to the cell surface. Protocols, weights (number of measurements per shell) and Rician noise follow the paper's Tables 1–2 and Eq. 12.</p>
+</section>
+</main>
+<script>
+"use strict";
+// ===== engine: PGSE Monte Carlo in a cell with nucleus + inclusions, GPA sphere fit =====
+const GAMMA=2.6752218744e-4; // rad per (mT/m · µm · ms)
+const PROTOCOLS={
+ P1:{name:"P1 · SANDI Connectome 2.0",b0n:5,incl:[1.48,0.74],sep:0.35,shells:[[168.011,6,13,800,32],[230.058,6,13,1500,32],[348.901,6,13,3450,64],[409.392,6,13,4750,64],[460.117,6,13,6000,64]]},
+ P2:{name:"P2 · POLAR–CEXI",b0n:8,incl:[0.68,0.34],sep:0.10,shells:[[27,10.2,34.5,168.814,32],[154,5.1,8.5,300.200,32],[36,19.6,32.5,925.237,32],[38,23.4,29.5,1227.943,32],[172,5.1,28.2,1459.361,32],[141,11.0,14.2,1813.464,32],[165,5.4,47.7,2607.881,32],[79,20.7,30.7,4555.032,32]]}
+};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// roots of j1'(x)=0  <=>  x^2 sin x + 2x cos x - 2 sin x = 0 (times x^-3 factor)
+const ROOTS=(()=>{const f=x=>(x*x-2)*Math.sin(x)+2*x*Math.cos(x);const r=[];let a=0.5,fa=f(a);for(let x=0.5+0.01;r.length<80;x+=0.01){const fx=f(x);if(fa*fx<0){let lo=x-0.01,hi=x,flo=fa;for(let k=0;k<60;k++){const m=(lo+hi)/2,fm=f(m);if(flo*fm<=0)hi=m;else{lo=m;flo=fm}}r.push((lo+hi)/2)}fa=fx}return r})();
+// GPA (Murday–Cotts / Neuman) log-attenuation for a reflecting sphere, finite rectangular PGSE. R µm, D µm²/ms, G mT/m, d,Dl ms
+function gpaLogE(R,D,G,d,Dl){let s=0;for(const r of ROOTS){const a2=r*r/(R*R),aD=a2*D;
+  s+=(1/(a2*(r*r-2)))*(2*d/aD-(2+Math.exp(-aD*(Dl-d))-2*Math.exp(-aD*d)-2*Math.exp(-aD*Dl)+Math.exp(-aD*(Dl+d)))/(aD*aD))}
+ return -2*GAMMA*GAMMA*G*G*s}
+function gpaSignals(R,D,P){return P.shells.map(([G,d,Dl])=>Math.exp(gpaLogE(R,D,G,d,Dl)))}
+// ----- geometry -----
+function makeCell(o,rand){ // o: {Rc,eta,xi,N,proto}
+ const Rc=o.Rc,Rn=o.eta*Rc,dn=o.xi*(Rc-Rn),P=PROTOCOLS[o.proto],[a,b]=P.incl,sep=P.sep,inc=[];
+ const nuc=[dn,0,0];let tries=0;
+ while(inc.length<o.N&&tries<20000){tries++;
+  // random point, check radial extent b (long axis kept tangential to cell surface)
+  const u=[rand()*2-1,rand()*2-1,rand()*2-1],uu=Math.hypot(...u);if(uu>1||uu<1e-6)continue;
+  const c=u.map(v=>v*Rc);const rc=Math.hypot(...c);
+  if(rc+b+sep>Rc)continue; if(Rn>0&&Math.hypot(c[0]-nuc[0],c[1],c[2])-Rn<b+sep)continue;
+  // long axis: tangential w.r.t. both cell centre and nucleus centre direction (approx: tangential to cell)
+  const er=c.map(v=>v/rc);let t=[rand()-.5,rand()-.5,rand()-.5];const dt=t[0]*er[0]+t[1]*er[1]+t[2]*er[2];t=t.map((v,i)=>v-dt*er[i]);const tn=Math.hypot(...t);if(tn<1e-6)continue;t=t.map(v=>v/tn);
+  // check the two tips stay in cytoplasm with the separation
+  let ok=true;for(const s of[-1,1]){const p=c.map((v,i)=>v+s*a*t[i]);if(Math.hypot(...p)+sep>Rc-0.0||(Rn>0&&Math.hypot(p[0]-nuc[0],p[1],p[2])-Rn<sep)){ok=false}}
+  if(!ok)continue;
+  for(const q of inc){if(Math.hypot(c[0]-q.c[0],c[1]-q.c[1],c[2]-q.c[2])<2*a+sep){ok=false;break}}
+  if(!ok)continue;inc.push({c,t})}
+ return{Rc,Rn,nuc,inc,a,b}}
+function regionOf(x,y,z,C){ // -1 outside cell, 0 cytoplasm, 1 nucleus, 2+k inclusion k
+ if(x*x+y*y+z*z>=C.Rc*C.Rc)return -1;
+ if(C.Rn>0){const dx=x-C.nuc[0];if(dx*dx+y*y+z*z<C.Rn*C.Rn)return 1}
+ const a=C.a,b=C.b,a2=a*a;
+ for(let k=0;k<C.inc.length;k++){const q=C.inc[k],dx=x-q.c[0],dy=y-q.c[1],dz=z-q.c[2],r2=dx*dx+dy*dy+dz*dz;if(r2>=a2)continue;
+  const al=dx*q.t[0]+dy*q.t[1]+dz*q.t[2];if(al*al/a2+(r2-al*al)/(b*b)<1)return 2+k}
+ return 0}
+// Simulate a batch of walkers. Returns per-walker |Phi_j| for each distinct timing j (µm·ms).
+function simulate(C,o,nW,rand){
+ const P=PROTOCOLS[o.proto],D=o.D,dt=o.dt,eps=Math.sqrt(6*D*dt);
+ const pn=o.kn===Infinity?1:Math.min(1,2*o.kn*1e-3*eps/(3*D)); // κ µm/s -> µm/ms
+ const po=o.ko===Infinity?1:Math.min(1,2*o.ko*1e-3*eps/(3*D));
+ const tim=[];const key=[];for(const s of P.shells){const k=s[1]+"|"+s[2];if(!key.includes(k)){key.push(k);tim.push([s[1],s[2]])}}
+ const Tmax=Math.max(...tim.map(([d,Dl])=>Dl+d)),nS=Math.ceil(Tmax/dt);
+ const nT=tim.length,out=new Float64Array(nW*nT);
+ // per-step gradient profile for each timing: +1 in [0,δ), -1 in [Δ,Δ+δ)
+ const prof=new Int8Array(nT*nS);for(let j=0;j<nT;j++){const[d,Dl]=tim[j];for(let s=0;s<nS;s++){const t=(s+0.5)*dt;prof[j*nS+s]=t<d?1:(t>=Dl&&t<Dl+d?-1:0)}}
+ const px=new Float64Array(nT),py=new Float64Array(nT),pz=new Float64Array(nT);
+ for(let w=0;w<nW;w++){
+  let x,y,z;do{x=(rand()*2-1)*C.Rc;y=(rand()*2-1)*C.Rc;z=(rand()*2-1)*C.Rc}while(x*x+y*y+z*z>=C.Rc*C.Rc);
+  let reg=regionOf(x,y,z,C);px.fill(0);py.fill(0);pz.fill(0);
+  for(let s=0;s<nS;s++){
+   const cz=rand()*2-1,ph=rand()*6.283185307179586,sr=Math.sqrt(1-cz*cz);
+   const nx=x+eps*sr*Math.cos(ph),ny=y+eps*sr*Math.sin(ph),nz=z+eps*cz;
+   const nr=regionOf(nx,ny,nz,C);
+   let ok=true;
+   if(nr!==reg){if(nr<0)ok=false;else{const p=(reg===1||nr===1)&&!(reg>=2||nr>=2)?pn:po;ok=rand()<p}}
+   // midpoint of the step for the phase integral
+   const mx=ok?(x+nx)/2:x,my=ok?(y+ny)/2:y,mz=ok?(z+nz)/2:z;
+   if(ok){x=nx;y=ny;z=nz;reg=nr}
+   for(let j=0;j<nT;j++){const f=prof[j*nS+s];if(f){px[j]+=f*mx;py[j]+=f*my;pz[j]+=f*mz}}
+  }
+  for(let j=0;j<nT;j++)out[w*nT+j]=Math.hypot(px[j],py[j],pz[j])*dt;
+ }
+ return{out,key,nT}}
+// accumulate powder-averaged signal per shell: sum over walkers of sin(qΦ)/(qΦ), q=γG
+function accumulate(acc,acc2,res,P){P.shells.forEach(([G,d,Dl],i)=>{const j=res.key.indexOf(d+"|"+Dl),q=GAMMA*G,n=res.out.length/res.nT;let s=0,s2=0;for(let w=0;w<n;w++){const a=q*res.out[w*res.nT+j],v=a<1e-8?1:Math.sin(a)/a;s+=v;s2+=v*v}acc[i]+=s;acc2[i]+=s2})}
+// noisy shell means (Rician magnitude), S0=1
+function noisy(E,P,snr,rand){const g=()=>{let u=0,v=0;while(!u)u=rand();v=rand();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*v)};
+ if(!isFinite(snr))return{b0:1,y:E.slice()};const sg=1/snr,m=(e,n)=>{let s=0;for(let k=0;k<n;k++)s+=Math.hypot(e+sg*g(),sg*g());return s/n};
+ return{b0:m(1,P.b0n),y:E.map((e,i)=>m(e,P.shells[i][4]))}}
+// weighted LS with S0 profiled out
+function cost(R,D,obs,P){const E=gpaSignals(R,D,P);let sye=obs.b0*P.b0n,see=P.b0n;E.forEach((e,i)=>{const w=P.shells[i][4];sye+=w*obs.y[i]*e;see+=w*e*e});const S0=sye/see;
+ let c=P.b0n*(obs.b0-S0)**2;E.forEach((e,i)=>{c+=P.shells[i][4]*(obs.y[i]-S0*e)**2});return{c,S0}}
+function fitFixedD(obs,P,D){let best=2,bc=Infinity;const curve=[];for(let R=2;R<=20.0001;R+=0.1){const c=cost(R,D,obs,P).c;curve.push([R,c]);if(c<bc){bc=c;best=R}}
+ let lo=Math.max(2,best-0.1),hi=Math.min(20,best+0.1);for(let k=0;k<40;k++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(cost(m1,D,obs,P).c<cost(m2,D,obs,P).c)hi=m2;else lo=m1}
+ const R=(lo+hi)/2;return{R,D,S0:cost(R,D,obs,P).S0,c:cost(R,D,obs,P).c,curve}}
+function fitJoint(obs,P){let bR=2,bD=0.3,bc=Infinity;for(let R=2;R<=20.0001;R+=0.25)for(let lD=Math.log(0.3);lD<=Math.log(3)+1e-9;lD+=Math.log(10)/40){const D=Math.exp(lD),c=cost(R,D,obs,P).c;if(c<bc){bc=c;bR=R;bD=D}}
+ // coordinate pattern search refine
+ let sR=0.25,sD=0.06;for(let it=0;it<200&&(sR>1e-4);it++){let imp=false;for(const[dr,dd]of[[sR,0],[-sR,0],[0,sD],[0,-sD]]){const R=Math.min(20,Math.max(2,bR+dr)),D=Math.min(3,Math.max(0.3,bD*Math.exp(dd))),c=cost(R,D,obs,P).c;if(c<bc){bc=c;bR=R;bD=D;imp=true}}if(!imp){sR/=2;sD/=2}}
+ return{R:bR,D:bD,S0:cost(bR,bD,obs,P).S0,c:bc}}
+
+function trace(C,o,rand,T,want){const D=o.D,dt=o.dt*2,eps=Math.sqrt(6*D*dt),pn=o.kn===Infinity?1:Math.min(1,2*o.kn*1e-3*eps/(3*D)),po=o.ko===Infinity?1:Math.min(1,2*o.ko*1e-3*eps/(3*D));
+ let x,y,z,reg,tries=0;do{x=(rand()*2-1)*C.Rc;y=(rand()*2-1)*C.Rc;z=(rand()*.6-.3)*C.Rc;reg=regionOf(x,y,z,C);tries++}while(reg<0||(want!==undefined&&reg!==want&&tries<500));const pts=[[x,y,reg]];
+ for(let s=0;s<T/dt;s++){const cz=rand()*2-1,ph=rand()*6.283185307,sr=Math.sqrt(1-cz*cz),nx=x+eps*sr*Math.cos(ph),ny=y+eps*sr*Math.sin(ph),nz=z+eps*cz,nr=regionOf(nx,ny,nz,C);let ok=true;
+  if(nr!==reg){if(nr<0)ok=false;else{const p=(reg===1||nr===1)&&!(reg>=2||nr>=2)?pn:po;ok=rand()<p}}if(ok){x=nx;y=ny;z=nz;reg=nr}pts.push([x,y,reg])}return pts}
+
+
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const KN=[0,20,50,100,200,500,Infinity],KO=[0,20,200,Infinity],SNR=[Infinity,100,50,20],NW=[4000,8000,12000,20000,40000];
+const DEF={P1:{Rc:7,D:2,eta:0.6,kn:0,xi:0,N:0,ko:0,snr:0,nw:2},P2:{Rc:5,D:0.6,eta:0.8,kn:0,xi:0,N:0,ko:0,snr:0,nw:2}};
+const S=Object.assign({proto:"P1",seed:1},DEF.P1);
+const PRE={sealed:["P1",{kn:0,N:0}],leaky:["P1",{kn:4,N:0}],clear:["P1",{kn:6,N:0}],org:["P1",{kn:4,N:20,ko:0}],small:["P2",{kn:0,N:0}]};
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+const fmtK=k=>k===Infinity?"∞ (no wall)":k+" µm/s";
+function opts(){return{proto:S.proto,Rc:S.Rc,eta:S.eta,xi:S.xi/6,N:S.N,D:S.D,kn:KN[S.kn],ko:KO[S.ko],dt:S.proto==="P1"?0.01:0.02}}
+let job=null,cell=null,acc,acc2,done=0,target=0,paths=[],last=null;
+function start(){
+ const o=opts(),P=PROTOCOLS[o.proto],rand=mulberry32(1000+S.seed*7919);
+ cell=makeCell(o,rand);acc=new Float64Array(P.shells.length);acc2=new Float64Array(P.shells.length);done=0;target=NW[S.nw];
+ const tr=mulberry32(77+S.seed);const Tm=P.shells.reduce((m,s)=>Math.max(m,s[1]+s[2]),0);paths=[cell.Rn>0?1:0,0,0].map(w=>trace(cell,o,tr,Tm,w));
+ const simRand=mulberry32(5000+S.seed*31);
+ const id={};job=id;
+ const step=()=>{if(job!==id)return;const t0=performance.now();let n=0;
+  while(done<target&&performance.now()-t0<28){const k=Math.min(250,target-done);accumulate(acc,acc2,simulate(cell,o,k,simRand),P);done+=k;n+=k}
+  analyse(o,P,done>=target);if(done<target)requestAnimationFrame(step)};
+ requestAnimationFrame(step)}
+function analyse(o,P,final){
+ const E=[...acc].map(v=>v/done),se=[...acc2].map((v,i)=>Math.sqrt(Math.max(0,v/done-E[i]**2)/done));
+ const obs=noisy(E,P,SNR[S.snr],mulberry32(9000+S.seed*13));
+ const fx=fitFixedD(obs,P,o.D);const jt=o.proto==="P2"?fitJoint(obs,P):null;
+ last={o,P,E,se,obs,fx,jt,final};draw();report()}
+function report(){if(!last)return;const{o,P,se,fx,jt,final}=last;
+ const err=x=>(x/o.Rc-1)*100,cls=e=>Math.abs(e)<5?"good":"bad",sg=e=>(e>=0?"+":"−")+Math.abs(e).toFixed(1)+"%";
+ $("sTrue").textContent=o.Rc.toFixed(1)+" µm";
+ const e1=err(fx.R);$("sFix").innerHTML=fx.R.toFixed(2)+" µm <span style='font-size:15px'>("+sg(e1)+")</span>";$("sFix").className="v "+cls(e1);
+ if(jt){const e2=err(jt.R);$("sJoint").innerHTML=jt.R.toFixed(2)+" µm <span style='font-size:15px'>("+sg(e2)+")</span>";$("sJoint").className="v "+cls(e2)}
+ else{$("sJoint").textContent="n/a on P1";$("sJoint").className="v"}
+ const vin=cell.inc.length*4/3*Math.PI*cell.a*cell.b*cell.b,vc=4/3*Math.PI*o.Rc**3;$("sVol").textContent=(100*vin/vc).toFixed(2)+"%";
+ $("progress").textContent=(final?"Done: ":"Simulating… ")+done.toLocaleString()+" / "+target.toLocaleString()+" molecules · Monte Carlo uncertainty in the signal ≤ ±"+Math.max(...se).toFixed(4)+(cell.inc.length<o.N?" · only "+cell.inc.length+" of "+o.N+" inclusions fit in the cytoplasm":"");
+ let v=`The empty-sphere model with D fixed reports <b>${fx.R.toFixed(2)} µm</b> for a cell that is really <b>${o.Rc.toFixed(1)} µm</b>, an error of <b>${sg(e1)}</b>. `;
+ if(jt)v+=`Fitting R and D together gives ${jt.R.toFixed(2)} µm (${sg(err(jt.R))}) with D = ${jt.D.toFixed(2)} µm²/ms instead of the true ${o.D.toFixed(1)}. `;
+ else v+="With P1's fixed timings the GPA model can't separate R from D, so D must be fixed. ";
+ const walls=(o.eta>0&&o.kn!==Infinity)||(cell.inc.length>0&&o.ko!==Infinity);
+ v+=walls?(Math.abs(e1)<3?"Here the radius comes out close despite the inner walls.":e1<0?"The inner walls trap water in smaller spaces, so the signal looks like it came from a smaller cell.":"Here the error points the other way: part of it comes from the model, not just the walls."):"With no inner walls, any error left over comes from the GPA approximation itself (plus noise).";
+ $("verdict").innerHTML=v}
+function axes(g,w,h,m,xr,yr,xl,yl,logy,xt,yt){const X=x=>m.l+(x-xr[0])/(xr[1]-xr[0])*(w-m.l-m.r),Y=y=>{const t=logy?(Math.log10(y)-Math.log10(yr[0]))/(Math.log10(yr[1])-Math.log10(yr[0])):(y-yr[0])/(yr[1]-yr[0]);return h-m.b-t*(h-m.t-m.b)};
+ g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.font="12px "+css("--font");
+ g.textAlign="center";g.textBaseline="top";for(const x of xt){g.beginPath();g.moveTo(X(x),m.t);g.lineTo(X(x),h-m.b);g.stroke();g.fillText(x>=1000?(x/1000)+"k":x,X(x),h-m.b+5)}
+ g.textAlign="right";g.textBaseline="middle";for(const y of yt){g.beginPath();g.moveTo(m.l,Y(y));g.lineTo(w-m.r,Y(y));g.stroke();g.fillText(y,m.l-6,Y(y))}
+ g.textAlign="center";g.textBaseline="bottom";g.fillText(xl,(m.l+w-m.r)/2,h-2);g.save();g.translate(13,(m.t+h-m.b)/2);g.rotate(-Math.PI/2);g.textBaseline="middle";g.fillText(yl,0,0);g.restore();return{X,Y}}
+function draw(){if(!last)return;const{o,P,obs,fx,jt}=last;
+ // --- cell
+ {const{g,w,h}=setupCanvas($("cell"));const s=(Math.min(w,h)/2-14)/o.Rc,cx=w/2,cy=h/2;
+  g.fillStyle=css("--accent-soft");g.strokeStyle=css("--cx");g.lineWidth=2;g.beginPath();g.arc(cx,cy,o.Rc*s,0,7);g.fill();g.stroke();
+  if(cell.Rn>0){g.lineWidth=2;g.strokeStyle=css("--c4");g.setLineDash(o.kn===Infinity?[2,5]:o.kn>=200?[6,4]:[]);g.globalAlpha=o.kn===Infinity?.6:1;g.beginPath();g.arc(cx+cell.nuc[0]*s,cy,cell.Rn*s,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+  for(const q of cell.inc){if(Math.abs(q.c[2])>cell.b*2.5)continue;const txy=Math.hypot(q.t[0],q.t[1]);g.fillStyle=css("--c2");g.globalAlpha=0.35+0.4*(1-Math.abs(q.c[2])/(cell.b*2.5));g.beginPath();g.ellipse(cx+q.c[0]*s,cy+q.c[1]*s,Math.max(cell.b,cell.a*txy)*s,cell.b*s,Math.atan2(q.t[1],q.t[0]),0,7);g.fill()}
+  g.globalAlpha=1;const cols=["--c1","--c3","--cx"];paths.forEach((p,i)=>{g.strokeStyle=css(cols[i]);g.globalAlpha=i===2?.55:.85;g.lineWidth=1;g.beginPath();p.forEach(([x,y],k)=>k?g.lineTo(cx+x*s,cy+y*s):g.moveTo(cx+x*s,cy+y*s));g.stroke()});g.globalAlpha=1;
+  g.fillStyle=css("--muted");g.font="12px "+css("--font");g.textAlign="left";g.textBaseline="top";g.fillText("scale: "+o.Rc+" µm radius",8,8)}
+ // --- signal
+ {const{g,w,h}=setupCanvas($("sig"));const m={l:52,r:14,t:12,b:40},bmax=o.proto==="P1"?6500:5000;
+  const ymin=Math.max(0.005,Math.min(...obs.y,...gpaSignals(o.Rc,o.D,P))*0.6),yt=(ymin>0.3?[0.4,0.5,0.6,0.7,0.8,0.9,1]:[0.01,0.02,0.05,0.1,0.2,0.5,1]).filter(v=>v>=ymin);
+  const{X,Y}=axes(g,w,h,m,[0,bmax],[ymin,1.05],"b-value (s/mm²)","signal E",true,o.proto==="P1"?[0,1000,2000,3000,4000,5000,6000]:[0,1000,2000,3000,4000,5000],yt);
+  const curve=(R,D,col,dash)=>{g.strokeStyle=css(col);g.lineWidth=2;g.setLineDash(dash);g.beginPath();const[,d,Dl]=P.shells[0];for(let b=0;b<=bmax;b+=50){const G=Math.sqrt(b*1e-3/((GAMMA*d)**2*(Dl-d/3)));const y=Math.exp(gpaLogE(R,D,G,d,Dl));b?g.lineTo(X(b),Y(y)):g.moveTo(X(b),Y(y))}g.stroke();g.setLineDash([])};
+  const marks=(R,D,col,shape)=>{const Es=gpaSignals(R,D,P);g.strokeStyle=css(col);g.lineWidth=2;P.shells.forEach((s,i)=>{const x=X(s[3]),y=Y(Es[i]);g.beginPath();if(shape==="o")g.arc(x,y,6,0,7);else if(shape==="s")g.rect(x-5,y-5,10,10);else{g.moveTo(x-8,y);g.lineTo(x+8,y)}g.stroke()})};
+  if(o.proto==="P1"){curve(o.Rc,o.D,"--muted",[5,4]);curve(fx.R,o.D,"--c2",[])}
+  else{marks(o.Rc,o.D,"--muted","-");marks(fx.R,o.D,"--c2","o");if(jt)marks(jt.R,jt.D,"--c3","s")}
+  g.fillStyle=css("--c1");P.shells.forEach((s,i)=>{g.beginPath();g.arc(X(s[3]),Y(Math.max(ymin,obs.y[i])),4,0,7);g.fill()});g.beginPath();g.arc(X(0),Y(Math.min(1.05,obs.b0)),4,0,7);g.fill()}
+ // --- cost
+ {const{g,w,h}=setupCanvas($("cost"));const m={l:52,r:14,t:12,b:40};const cv=fx.curve.map(([R,c])=>[R,Math.max(c,1e-9)]);const cmin=Math.min(...cv.map(p=>p[1])),cmax=Math.max(...cv.map(p=>p[1]));
+  const lo=Math.pow(10,Math.floor(Math.log10(cmin))),hi=Math.pow(10,Math.ceil(Math.log10(cmax)));const yt=[];for(let v=lo;v<=hi*1.001;v*=10)yt.push(v);
+  const{X,Y}=axes(g,w,h,m,[2,20],[lo,hi],"trial radius R (µm)","misfit (weighted SSE)",true,[2,4,6,8,10,12,14,16,18,20],[]);
+  g.fillStyle=css("--muted");g.textAlign="right";g.textBaseline="middle";yt.forEach(v=>g.fillText("10"+String(Math.round(Math.log10(v))).replace("-","⁻").replace(/\d/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]),m.l-6,Y(v)));
+  g.strokeStyle=css("--c1");g.lineWidth=2;g.beginPath();cv.forEach(([R,c],k)=>k?g.lineTo(X(R),Y(c)):g.moveTo(X(R),Y(c)));g.stroke();
+  g.strokeStyle=css("--muted");g.setLineDash([5,4]);g.beginPath();g.moveTo(X(o.Rc),m.t);g.lineTo(X(o.Rc),h-m.b);g.stroke();g.setLineDash([]);
+  g.fillStyle=css("--c2");g.beginPath();g.arc(X(fx.R),Y(Math.max(fx.c,lo)),5,0,7);g.fill()}
+}
+function legends(){
+ $("legC").innerHTML=`<span style="--k:var(--cx)">cell membrane (sealed)</span><span style="--k:var(--c4)">nucleus envelope</span><span style="--k:var(--c2)">inclusions near the slice</span><span style="--k:var(--c1)">water paths</span>`;
+ $("legS").innerHTML=S.proto==="P1"?`<span class="dot" style="--k:var(--c1)">simulated scan</span><span style="--k:var(--c2)">best-fit empty sphere (D fixed)</span><span class="dash" style="--k:var(--muted)">empty sphere of the true radius</span>`
+  :`<span class="dot" style="--k:var(--c1)">simulated scan</span><span style="--k:var(--c2)">○ fit, D fixed</span><span style="--k:var(--c3)">□ fit, R and D together</span><span style="--k:var(--muted)">– empty sphere of the true radius</span>`;
+ $("legX").innerHTML=`<span style="--k:var(--c1)">misfit</span><span class="dash" style="--k:var(--muted)">true radius</span><span class="dot" style="--k:var(--c2)">best fit</span>`}
+function sync(){
+ $("N").max=S.proto==="P1"?20:60;if(S.N>+$("N").max)S.N=+$("N").max;
+ for(const k of["Rc","D","eta","kn","xi","N","ko","snr","nw"])$(k).value=S[k];
+ $("oRc").textContent=S.Rc.toFixed(1)+" µm";$("oD").textContent=S.D.toFixed(1)+" µm²/ms";$("oeta").textContent=S.eta===0?"no nucleus":S.eta.toFixed(2);
+ $("okn").textContent=fmtK(KN[S.kn]);$("oxi").textContent=["centred","1/6 of the gap","1/3 of the gap","1/2 of the gap","2/3 of the gap"][S.xi];
+ $("oN").textContent=S.N;$("oko").textContent=fmtK(KO[S.ko]);$("osnr").textContent=S.snr===0?"noise-free":SNR[S.snr];$("onw").textContent=NW[S.nw].toLocaleString();
+ document.querySelectorAll("[data-proto]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.proto===S.proto));legends()}
+let tmr=0;function schedule(){sync();clearTimeout(tmr);tmr=setTimeout(start,120)}
+for(const k of["Rc","D","eta","kn","xi","N","ko","snr","nw"])$(k).addEventListener("input",e=>{S[k]=+e.target.value;schedule()});
+document.querySelectorAll("[data-proto]").forEach(b=>b.onclick=()=>{S.proto=b.dataset.proto;Object.assign(S,DEF[S.proto]);schedule()});
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{const[p,v]=PRE[b.dataset.preset];S.proto=p;Object.assign(S,DEF[p],v);schedule()});
+$("reseed").onclick=()=>{S.seed++;schedule()};
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(draw,80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+sync();start();
+</script>
+</body></html>
