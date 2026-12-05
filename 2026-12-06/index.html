@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Why Atlantic hurricane seasons got busier: splitting the trend between two oceans — Research Explorer, 6 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#dec{height:300px} canvas#mult{height:300px} canvas#world{height:300px} canvas#boot{height:300px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:24px}
+#verdict,#verdict2{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.plotwrap{margin-top:18px}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.box::before{height:10px;width:12px}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">6 Dec 2026 · Climate &amp; Weather</div>
+<h1>Why Atlantic hurricane seasons got busier: splitting the trend between two oceans</h1>
+<p class="lede">Atlantic hurricane activity has climbed since 1980, by about 15% per decade in accumulated cyclone energy (ACE). Adam Sobel (Lamont-Doherty Earth Observatory, Columbia University) asks how much of that rise goes with the hurricane nursery of the tropical Atlantic warming faster than the rest of the tropics, and how much goes with the eastern equatorial Pacific drifting towards a La Niña-like state. The demo below runs his decomposition live: sensitivities times trends, with a choice of where the shared part goes.</p>
+<p class="authors">Adam H. Sobel</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Most climate models do not reproduce the La Niña-like Pacific trend since 1980, yet this study links it to roughly a third of the rise in Atlantic hurricane activity (about an eighth under a stricter out-of-sample test), with faster warming of the Atlantic hurricane nursery explaining most of the rest. That tells insurers, emergency planners and model builders that near-term hurricane-risk projections depend on getting both oceans right, and that a reversal of the Pacific trend could take some of the recent rise away.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Relative Atlantic Warming and a La Niña-Like Pacific Trend in the Post-1980 Increase in North Atlantic Hurricane Activity: A Statistical Decomposition</strong></p>
+<p class="cite" style="margin:0">Adam H. Sobel (Lamont-Doherty Earth Observatory, Columbia University; Department of Applied Physics and Applied Mathematics, Columbia University, New York). arXiv:2612.04695 [physics.ao-ph], submitted 2 December 2026. <a href="https://arxiv.org/abs/2612.04695">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.04695">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> hurricanes respond to <em>relative</em> sea temperature, meaning how warm one region is compared with the tropics as a whole, rather than to absolute warmth. The paper uses two relative indices averaged over August–October: <strong>RSST</strong>, the Atlantic Main Development Region (10–20°N, 80–20°W) minus the 20°S–20°N tropical mean, and <strong>RN34</strong>, the Niño3.4 region minus that same tropical mean (negative means La Niña-like). Each year's ACE from the HURDAT2 best-track record (1950–2025) is fitted with a log-link quasi-Poisson regression that includes a linear time term, so the sensitivities β come only from year-to-year wiggles, not from the shared long-term trends:</p>
+<div class="eq">ln E[ACE<sub>t</sub>] = α + β<sub>A</sub> RSST<sub>t</sub> + β<sub>P</sub> RN34<sub>t</sub> + δ t</div>
+<p>Each index's contribution to the trend in ln ACE is its sensitivity times its trend. The two indices are correlated (El Niño warms the tropical mean and so lowers RSST; detrended correlation −0.51), so the paper splits the explained trend into two parts that do not overlap. γ is the detrended regression slope of RSST on RN34:</p>
+<div class="eq">β<sub>A</sub> (dRSST/dt − γ dRN34/dt) &nbsp;+&nbsp; (β<sub>P</sub> + β<sub>A</sub>γ) dRN34/dt</div>
+<p>The first term is the <strong>Atlantic (net)</strong> part and the second is the <strong>Pacific (total)</strong> part, which gives the shared part to the Pacific. The alternative, β<sub>P</sub> dRN34/dt (<strong>Pacific direct</strong>), gives the shared part to the Atlantic. Uncertainty comes from a moving-block bootstrap over years (block length 5, 2000 resamples).</p>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: split the 1980–2025 hurricane trend</h2>
+<p class="note" style="margin-top:0">The sliders hold the paper's numbers. Sensitivities are per kelvin of relative sea-surface temperature (K<sup>−1</sup>), and trends are per decade. The page recomputes the decomposition in equation 2 as you move them.</p>
+<div class="btnrow" role="group" aria-label="Paper presets"><span class="lbl">Presets:</span>
+ <button type="button" data-preset="er">ERSSTv5 baseline</button><button type="button" data-preset="had">HadISST1.1</button><button type="button" data-preset="cobe">COBE-SST2</button><button type="button" data-preset="oos">Sensitivities from 1950–1979</button><button type="button" data-preset="noP">No Pacific trend</button></div>
+<div class="controls">
+ <div><label for="bA"><span>Atlantic sensitivity β<sub>A</sub></span> <output id="obA"></output></label><input type="range" id="bA" min="0" max="2" step="0.01"></div>
+ <div><label for="bP"><span>Pacific sensitivity β<sub>P</sub> (joint fit)</span> <output id="obP"></output></label><input type="range" id="bP" min="-0.6" max="0.2" step="0.01"></div>
+ <div><label for="gm"><span>Shared slope γ (RSST on RN34)</span> <output id="ogm"></output></label><input type="range" id="gm" min="-0.5" max="0.3" step="0.005"></div>
+ <div><label for="tA"><span>RSST trend (Atlantic warming relative to tropics)</span> <output id="otA"></output></label><input type="range" id="tA" min="-0.2" max="0.3" step="0.001"></div>
+ <div><label for="tP"><span>RN34 trend (negative = towards La Niña)</span> <output id="otP"></output></label><input type="range" id="tP" min="-0.3" max="0.15" step="0.001"></div>
+ <div><label for="tY"><span>Observed ln ACE trend</span> <output id="otY"></output></label><input type="range" id="tY" min="0" max="0.3" step="0.001"></div>
+</div>
+<div id="verdict" aria-live="polite"></div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sAtl">–</div><div class="l">Atlantic (net) share of the observed trend</div></div>
+ <div class="stat"><div class="v" id="sPac">–</div><div class="l">Pacific (total) share, shared part counted as Pacific</div></div>
+ <div class="stat"><div class="v" id="sDir">–</div><div class="l">Pacific direct share, shared part counted as Atlantic</div></div>
+ <div class="stat"><div class="v" id="sTime">–</div><div class="l">left over for the time term δ</div></div>
+</div>
+<div class="grid plotwrap">
+ <div><div class="plot-title">The trend, split two ways (% of the observed trend)</div>
+ <canvas id="dec" role="img" aria-label="Bar chart splitting the observed hurricane trend into Atlantic, Pacific and time-term parts under two attribution choices"></canvas>
+ <div class="legend" id="legD"></div></div>
+ <div><div class="plot-title">ACE relative to 1980 if each part acted alone</div>
+ <canvas id="mult" role="img" aria-label="Growth of hurricane energy from 1980 to 2025 for the observed trend and for the Atlantic and Pacific parts alone"></canvas>
+ <div class="legend" id="legM"></div></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="boot-h">
+<h2 id="boot-h">Where the sensitivities come from, and why the ranges are wide</h2>
+<p class="note" style="margin-top:0">This part runs on a <strong>synthetic</strong> record, not the real HURDAT2 or ERSST data. The page builds a made-up set of hurricane seasons with the "true" sensitivities and trends from the sliders above, adds ENSO swings and season-to-season luck, and fits the paper's quasi-Poisson GLM to it with iteratively reweighted least squares. It then runs a moving-block bootstrap over years (1000 resamples) to show how uncertain each share is.</p>
+<div class="controls">
+ <div><label for="nY"><span>Years in the record</span> <output id="onY"></output></label><input type="range" id="nY" min="20" max="120" step="1"></div>
+ <div><label for="sE"><span>Season-to-season luck (sd of ln ACE noise)</span> <output id="osE"></output></label><input type="range" id="sE" min="0.1" max="1" step="0.01"></div>
+ <div><label for="bl"><span>Bootstrap block length</span> <output id="obl"></output></label><input type="range" id="bl" min="1" max="10" step="1"></div>
+</div>
+<div class="btnrow"><button type="button" id="reseed">New synthetic world</button></div>
+<div id="verdict2" aria-live="polite"></div>
+<div class="stats">
+ <div class="stat"><div class="v" id="fA">–</div><div class="l">fitted β<sub>A</sub> (true value from slider)</div></div>
+ <div class="stat"><div class="v" id="fP">–</div><div class="l">fitted β<sub>P</sub></div></div>
+ <div class="stat"><div class="v" id="fPac">–</div><div class="l">Pacific (total) share, 5–95% range</div></div>
+ <div class="stat"><div class="v" id="fAtl">–</div><div class="l">Atlantic (net) share, 5–95% range</div></div>
+</div>
+<div class="grid plotwrap">
+ <div><div class="plot-title">One synthetic record: ACE and the two indices</div>
+ <canvas id="world" role="img" aria-label="Synthetic yearly hurricane energy bars with the two relative sea temperature indices"></canvas>
+ <div class="legend" id="legW"></div></div>
+ <div><div class="plot-title">Block-bootstrap spread of the two shares</div>
+ <canvas id="boot" role="img" aria-label="Histograms of bootstrap Atlantic net and Pacific total shares with 5 to 95 percent ranges"></canvas>
+ <div class="legend" id="legB"></div></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>Two indices explain the whole rise.</strong> Over 1980–2025, RSST rose 0.130 K per decade and RN34 fell 0.141 K per decade. ln ACE rose 0.140 per decade (5–95%: 0.041–0.257). With β<sub>A</sub> = 1.06 and β<sub>P</sub> = −0.13 K<sup>−1</sup>, the predictors account for 98% + 13% of the trend, and the time term is −11%.</li>
+ <li><strong>About 80% Atlantic, about 30% Pacific.</strong> Counting the shared part as Pacific gives Atlantic (net) 80% (22–182%) and Pacific (total) 31% (7–63%). The Pacific total is positive in 98% of bootstrap resamples, but its size is poorly pinned down.</li>
+ <li><strong>The Pacific total does not depend on the Atlantic index.</strong> It is β<sub>P</sub><sup>alone</sup> × the RN34 trend, so it stays at 30–31% for all eight Atlantic indices tried. The direct share (10–34%) tracks how correlated each Atlantic index is with RN34.</li>
+ <li><strong>Out-of-sample check.</strong> Sensitivities fitted on 1950–1979, a period when RSST was falling, predict 85% of the post-1980 trend, and 104% for the MDR minus South Atlantic 0–60°S index. That test mostly confirms the Atlantic sensitivity. The 1950–1979 Pacific sensitivity (−0.12 vs −0.30 K<sup>−1</sup>) implies a smaller Pacific total of about 12%.</li>
+ <li><strong>Hurricanes yes, named storms less so.</strong> The hurricane-count trend is well explained (109% / 21%) and major hurricanes less so (62% / 15%). Named storms are only about half explained, which fits the idea that more short, weak storms are now detected.</li>
+</ul>
+<div class="tablewrap"><table>
+<thead><tr><th>SST dataset</th><th class="n">RSST trend</th><th class="n">RN34 trend</th><th class="n">β<sub>A</sub> / β<sub>P</sub> (β<sub>P</sub> alone)</th><th class="n">Atl. net / Pac. direct / Pac. total</th><th class="n">Pac. total 5–95%</th><th class="n">Pac. total from 1950–79 fit</th></tr></thead>
+<tbody>
+<tr><td>ERSSTv5</td><td class="n">+0.130</td><td class="n">−0.141</td><td class="n">1.06 / −0.13 (−0.30)</td><td class="n">80 / 13 / 31%</td><td class="n">7–63%</td><td class="n">12%</td></tr>
+<tr><td>HadISST1.1</td><td class="n">+0.128</td><td class="n">−0.110</td><td class="n">1.01 / −0.16 (−0.31)</td><td class="n">80 / 13 / 24%</td><td class="n">0–52%</td><td class="n">9%</td></tr>
+<tr><td>COBE-SST2</td><td class="n">+0.139</td><td class="n">−0.140</td><td class="n">0.94 / −0.14 (−0.30)</td><td class="n">76 / 14 / 31%</td><td class="n">4–60%</td><td class="n">13%</td></tr>
+</tbody></table></div>
+<p class="note">From the paper's Table 2. Trends are in K per decade for 1980–2025 and sensitivities in K<sup>−1</sup>. The presets above use these values. γ is set so that β<sub>P</sub> + β<sub>A</sub>γ equals the β<sub>P</sub>-alone value, which the paper notes holds closely for the GLM.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with <strong>ERSSTv5 baseline</strong>. The top bar is the observed trend. The two bars below split it, first counting the shared part as Pacific (80% Atlantic, 31% Pacific, −11% time term) and then counting it as Atlantic (98% Atlantic, 13% Pacific). Both splits add up to the same total, and only the boundary between Atlantic and Pacific moves.</li>
+ <li>Press <strong>Sensitivities from 1950–1979</strong>. These sensitivities were fitted before the trend began and still predict about 85% of the post-1980 rise, but the Pacific share drops to about 12%.</li>
+ <li>Press <strong>No Pacific trend</strong> to see a "what if": with no drift towards La Niña, the predicted rise shrinks by the Pacific total. Drag the <strong>RN34 trend</strong> to positive values to imagine the Pacific swinging back towards El Niño.</li>
+ <li>Move <strong>γ</strong> towards 0, as for an Atlantic index that is not correlated with ENSO. The Pacific total stays fixed while the direct and total Pacific shares get closer together.</li>
+ <li>In the synthetic section, press <strong>New synthetic world</strong> a few times. With 46 years and realistic season-to-season luck, the Pacific share's 5–95% range is usually more than 50 percentage points wide, like the paper's 7–63%. Because each share is divided by the record's own fitted trend, an unlucky world with a weak trend gives inflated shares. Lengthen the record or reduce the luck to see how much more data would narrow the ranges.</li>
+</ul>
+<p class="note">This is an educational re-implementation, not the paper's code or data. The decomposition section uses the paper's published sensitivities and trends exactly (equation 2). The synthetic section makes up ENSO-like RN34 values (sd 0.8 K), RSST = γ·RN34 plus its own noise (sd 0.23 K) plus trends, and ACE = exp(linear predictor + Gaussian noise) around a mean of about 110 × 10⁴ kt². It fits ln E[ACE] = α + β<sub>A</sub>RSST + β<sub>P</sub>RN34 + δt by quasi-Poisson IRLS, gets the observed trend from a Poisson regression on year, γ from a detrended least-squares slope, and index trends from least squares. Bootstrap ranges are each contribution divided by the observed trend, as in the paper. The paper's cross-dataset, alternative-index and hurricane-count analyses are summarised in the text, not recomputed.</p>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307179586*v)}
+// ===== decomposition (paper eq. 2) =====
+const PRE={
+ er:{bA:1.06,bP:-0.13,gm:-0.17,tA:0.130,tP:-0.141,tY:0.140},
+ had:{bA:1.01,bP:-0.16,gm:-0.15/1.01,tA:0.128,tP:-0.110,tY:0.140},
+ cobe:{bA:0.94,bP:-0.14,gm:-0.16/0.94,tA:0.139,tP:-0.140,tY:0.140},
+ oos:{bA:0.94,bP:0.01,gm:-0.13/0.94,tA:0.130,tP:-0.141,tY:0.140},
+ noP:{bA:1.06,bP:-0.13,gm:-0.17,tA:0.130,tP:0,tY:0.140}};
+const S=Object.assign({preset:"er",nY:46,sE:0.5,bl:5,seed:9},PRE.er);
+function decompose(p){
+ const atlJoint=p.bA*p.tA,pacDirect=p.bP*p.tP,atlNet=p.bA*(p.tA-p.gm*p.tP),pacTotal=(p.bP+p.bA*p.gm)*p.tP,time=p.tY-atlJoint-pacDirect;
+ return{atlJoint,pacDirect,atlNet,pacTotal,time,pred:atlJoint+pacDirect}}
+const pct=(x,y)=>y===0?NaN:100*x/y;
+const fp=v=>isFinite(v)?(v<0?"−":"")+Math.abs(v).toFixed(0)+"%":"–";
+const fs=(v,d=2)=>(v<0?"−":v>0?"+":"")+Math.abs(v).toFixed(d);
+function niceTicks(lo,hi,n){const span=hi-lo||1,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0))),st=[1,2,5,10].map(m=>m*mag).find(s=>s>=step0);const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(10));return out}
+function drawDec(){
+ const{g,w,h}=setupCanvas($("dec")),d=decompose(S),Y=S.tY;
+ const rows=[["Observed",[[pct(Y,Y),"--cx"]]],["Shared → Pacific",[[pct(d.atlNet,Y),"--c2"],[pct(d.pacTotal,Y),"--c1"],[pct(d.time,Y),"--muted"]]],["Shared → Atlantic",[[pct(d.atlJoint,Y),"--c2"],[pct(d.pacDirect,Y),"--c1"],[pct(d.time,Y),"--muted"]]]];
+ // extent: running sums
+ let lo=0,hi=100;for(const[,segs]of rows){let pos=0,neg=0;for(const[v]of segs){if(!isFinite(v))continue;if(v>=0)pos+=v;else neg+=v}lo=Math.min(lo,neg);hi=Math.max(hi,pos)}
+ lo=Math.floor(lo/20)*20;hi=Math.ceil(hi/20)*20;
+ const L=w<420?96:124,R=16,T=14,B=34,X=v=>L+(v-lo)/(hi-lo)*(w-L-R);
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.textAlign="center";g.lineWidth=1;
+ for(const t of niceTicks(lo,hi,6)){g.beginPath();g.moveTo(X(t),T);g.lineTo(X(t),h-B);g.stroke();g.fillText(t+"%",X(t),h-B+16)}
+ g.strokeStyle=css("--cx");g.beginPath();g.moveTo(X(0),T);g.lineTo(X(0),h-B);g.stroke();g.beginPath();g.setLineDash([4,3]);g.moveTo(X(100),T);g.lineTo(X(100),h-B);g.stroke();g.setLineDash([]);
+ const rh=(h-T-B)/rows.length,bh=Math.min(44,rh*0.55);
+ rows.forEach(([name,segs],i)=>{const yc=T+rh*(i+.5);g.fillStyle=css("--text");g.textAlign="right";g.font="600 13px "+css("--font");g.fillText(name,L-8,yc+4);
+  let pos=0,neg=0;for(const[v,col]of segs){if(!isFinite(v)||v===0)continue;let a,b;if(v>=0){a=pos;b=pos+v;pos=b}else{a=neg+v;b=neg;neg=a}
+   g.fillStyle=css(col);g.globalAlpha=col==="--muted"?0.55:0.9;const x0=X(a),x1=X(b);g.beginPath();g.roundRect?g.roundRect(x0,yc-bh/2,Math.max(1,x1-x0),bh,4):g.rect(x0,yc-bh/2,x1-x0,bh);g.fill();g.globalAlpha=1;
+   if(x1-x0>34){g.fillStyle=css("--card-solid");g.textAlign="center";g.font="600 12px "+css("--font");g.fillText(fp(v),(x0+x1)/2,yc+4)}}});
+ $("legD").innerHTML=`<span class="box" style="--k:var(--c2)">Atlantic</span><span class="box" style="--k:var(--c1)">Pacific</span><span class="box" style="--k:var(--muted)">time term δ</span><span class="dash" style="--k:var(--cx)">100% = observed trend</span>`}
+function drawMult(){
+ const{g,w,h}=setupCanvas($("mult")),d=decompose(S);
+ const series=[[S.tY,"--cx",[]],[d.pred,"--c4",[5,4]],[d.atlNet,"--c2",[]],[d.pacTotal,"--c1",[]]];
+ const yr0=1980,yr1=2025,f=(r,y)=>Math.exp(r*(y-yr0)/10);
+ let lo=1,hi=1;for(const[r]of series){lo=Math.min(lo,f(r,yr1));hi=Math.max(hi,f(r,yr1))}lo=Math.min(0.9,Math.floor(lo*10)/10);hi=Math.max(1.2,Math.ceil(hi*10)/10);
+ const L=46,R=14,T=14,B=34,X=y=>L+(y-yr0)/(yr1-yr0)*(w-L-R),Yp=v=>T+(hi-v)/(hi-lo)*(h-T-B);
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ for(const t of niceTicks(lo,hi,5)){g.beginPath();g.moveTo(L,Yp(t));g.lineTo(w-R,Yp(t));g.stroke();g.textAlign="right";g.fillText("×"+t.toFixed(t<10?1:0),L-6,Yp(t)+4)}
+ g.textAlign="center";for(let y=1980;y<=2025;y+=10){g.fillText(y,X(y),h-B+16)}
+ for(const[r,col,dash]of series){g.strokeStyle=css(col);g.lineWidth=2.5;g.setLineDash(dash);g.beginPath();for(let y=yr0;y<=yr1;y+=0.5){const p=[X(y),Yp(f(r,y))];y===yr0?g.moveTo(...p):g.lineTo(...p)}g.stroke();g.setLineDash([])}
+ $("legM").innerHTML=`<span style="--k:var(--cx)">observed trend (×${f(S.tY,yr1).toFixed(2)})</span><span class="dash" style="--k:var(--c4)">both indices (×${f(d.pred,yr1).toFixed(2)})</span><span style="--k:var(--c2)">Atlantic net alone (×${f(d.atlNet,yr1).toFixed(2)})</span><span style="--k:var(--c1)">Pacific total alone (×${f(d.pacTotal,yr1).toFixed(2)})</span>`}
+function report(){
+ const d=decompose(S),Y=S.tY;
+ $("sAtl").textContent=fp(pct(d.atlNet,Y));$("sPac").textContent=fp(pct(d.pacTotal,Y));$("sDir").textContent=fp(pct(d.pacDirect,Y));$("sTime").textContent=fp(pct(d.time,Y));
+ const perDec=(Math.exp(Y)-1)*100;
+ $("verdict").innerHTML=Y===0?"Set an observed trend above zero to express the parts as shares.":
+  `Observed: ACE grows <strong>${perDec.toFixed(0)}% per decade</strong>. The two sea-temperature indices together predict <strong>${fp(pct(d.pred,Y))}</strong> of that trend. Counting the shared part as Pacific gives <strong>${fp(pct(d.atlNet,Y))}</strong> Atlantic and <strong>${fp(pct(d.pacTotal,Y))}</strong> Pacific. Counting it as Atlantic gives ${fp(pct(d.atlJoint,Y))} and ${fp(pct(d.pacDirect,Y))}.`}
+// ===== synthetic world + quasi-Poisson GLM + block bootstrap =====
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const piv=M[c][c];if(Math.abs(piv)<1e-12)return null;for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/piv;if(f)for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[n]/r[i])}
+function wls(X,z,wt){const p=X[0].length,A=Array.from({length:p},()=>new Array(p).fill(0)),b=new Array(p).fill(0);
+ for(let i=0;i<X.length;i++){const xi=X[i],wi=wt?wt[i]:1;for(let j=0;j<p;j++){b[j]+=wi*xi[j]*z[i];for(let k=j;k<p;k++)A[j][k]+=wi*xi[j]*xi[k]}}
+ for(let j=0;j<p;j++)for(let k=0;k<j;k++)A[j][k]=A[k][j];return solve(A,b)}
+function glmLog(X,y){ // log-link quasi-Poisson via IRLS
+ let b=wls(X,y.map(v=>Math.log(Math.max(v,1e-3))));if(!b)return null;
+ for(let it=0;it<25;it++){const eta=X.map(r=>r.reduce((s,v,j)=>s+v*b[j],0)),mu=eta.map(Math.exp),z=eta.map((e,i)=>e+(y[i]-mu[i])/mu[i]);const nb=wls(X,z,mu);if(!nb)return null;const dif=Math.max(...nb.map((v,j)=>Math.abs(v-b[j])));b=nb;if(dif<1e-9)break}return b}
+function analyseSample(t,ra,rn,y){
+ const X=t.map((ti,i)=>[1,ra[i],rn[i],ti]),b=glmLog(X,y),bt=glmLog(t.map(ti=>[1,ti]),y),ga=wls(t.map((ti,i)=>[1,rn[i],ti]),ra),ta=wls(t.map(ti=>[1,ti]),ra),tn=wls(t.map(ti=>[1,ti]),rn);
+ if(!b||!bt||!ga||!ta||!tn)return null;
+ return{bA:b[1],bP:b[2],gm:ga[1],tA:ta[1],tP:tn[1],tY:bt[1]}}
+let world=null,boot=null;
+function makeWorld(){
+ const r=mulberry32(12345+S.seed*7919),n=S.nY,sN=0.8,sA=0.23,d=decompose(S),delta=S.tY-d.pred;
+ const t=[],ra=[],rn=[],y=[];
+ for(let i=0;i<n;i++){const ti=i/10,eN=sN*gauss(r);const N=S.tP*ti+eN,A=S.tA*ti+S.gm*eN+sA*gauss(r);t.push(ti);rn.push(N);ra.push(A)}
+ const mA=ra.reduce((a,b)=>a+b,0)/n;
+ for(let i=0;i<n;i++){const eta=Math.log(110)+S.bA*(ra[i]-mA)+S.bP*rn[i]+delta*(t[i]-(n-1)/20)+S.sE*gauss(r)-S.sE*S.sE/2;y.push(Math.exp(eta))}
+ const fit=analyseSample(t,ra,rn,y);
+ // moving-block bootstrap over years
+ const rb=mulberry32(999+S.seed*31),L=Math.min(S.bl,n),nb=1000,atl=[],pac=[];
+ if(fit)for(let k=0;k<nb;k++){const idx=[];while(idx.length<n){const s=Math.floor(rb()*(n-L+1));for(let j=0;j<L&&idx.length<n;j++)idx.push(s+j)}
+  const f=analyseSample(idx.map(i=>t[i]),idx.map(i=>ra[i]),idx.map(i=>rn[i]),idx.map(i=>y[i]));if(!f)continue;const dd=decompose(f);
+  atl.push(100*dd.atlNet/fit.tY);pac.push(100*dd.pacTotal/fit.tY)}
+ world={t,ra,rn,y,fit};boot={atl,pac}}
+const q=(a,p)=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
+function drawWorld(){
+ const{g,w,h}=setupCanvas($("world"));if(!world)return;const{t,ra,rn,y}=world,n=t.length,y0=1980;
+ const L=48,R=12,T=12,B=30,gap=16,H1=(h-T-B-gap)*0.55,top2=T+H1+gap,H2=h-B-top2;
+ const X=i=>L+(i+.5)/n*(w-L-R),bw=Math.max(1,(w-L-R)/n*0.7);
+ const ymax=Math.max(...y)*1.05,Yy=v=>T+H1-(v/ymax)*H1;
+ const ext=Math.max(1,...ra.map(Math.abs),...rn.map(Math.abs)),Yi=v=>top2+(ext-v)/(2*ext)*H2;
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.textAlign="right";
+ for(const tk of niceTicks(0,ymax,3)){g.beginPath();g.moveTo(L,Yy(tk));g.lineTo(w-R,Yy(tk));g.stroke();g.fillText(tk,L-6,Yy(tk)+4)}
+ for(const tk of niceTicks(-ext,ext,4)){g.beginPath();g.moveTo(L,Yi(tk));g.lineTo(w-R,Yi(tk));g.stroke();g.fillText((tk>0?"+":tk<0?"−":"")+Math.abs(tk)+" K",L-6,Yi(tk)+4)}
+ g.textAlign="center";const stepY=n>60?20:10;for(let i=0;i<n;i+=stepY)g.fillText(y0+i,X(i),h-B+16);
+ g.fillStyle=css("--muted");g.globalAlpha=0.5;for(let i=0;i<n;i++)g.fillRect(X(i)-bw/2,Yy(y[i]),bw,T+H1-Yy(y[i]));g.globalAlpha=1;
+ const ft=world.fit;if(ft){const mt=(n-1)/20,c=Math.log(y.reduce((a,b)=>a+b,0)/n);g.strokeStyle=css("--cx");g.lineWidth=2;g.setLineDash([5,4]);g.beginPath();for(let i=0;i<n;i++){const v=Math.exp(c+ft.tY*(t[i]-mt));i?g.lineTo(X(i),Yy(v)):g.moveTo(X(i),Yy(v))}g.stroke();g.setLineDash([])}
+ for(const[s,col]of[[rn,"--c1"],[ra,"--c2"]]){g.strokeStyle=css(col);g.lineWidth=1.6;g.beginPath();s.forEach((v,i)=>i?g.lineTo(X(i),Yi(v)):g.moveTo(X(i),Yi(v)));g.stroke()}
+ $("legW").innerHTML=`<span class="box" style="--k:var(--muted)">ACE (10⁴ kt², top)</span><span class="dash" style="--k:var(--cx)">fitted ACE trend</span><span style="--k:var(--c2)">RSST (bottom)</span><span style="--k:var(--c1)">RN34 (bottom)</span>`}
+function drawBoot(){
+ const{g,w,h}=setupCanvas($("boot"));if(!boot||!boot.pac.length)return;
+ const all=[...boot.atl,...boot.pac],lo=Math.max(-150,Math.floor(Math.min(q(all,0.005),-10)/25)*25),hi=Math.min(350,Math.ceil(Math.max(q(all,0.995),110)/25)*25);
+ const nb=48,bwid=(hi-lo)/nb,hist=a=>{const c=new Array(nb).fill(0);for(const v of a){const k=Math.floor((v-lo)/bwid);if(k>=0&&k<nb)c[k]++}return c};
+ const ha=hist(boot.atl),hp=hist(boot.pac),cm=Math.max(...ha,...hp);
+ const L=16,R=16,T=14,B=34,X=v=>L+(v-lo)/(hi-lo)*(w-L-R),Yc=c=>h-B-c/cm*(h-T-B-18);
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.textAlign="center";
+ for(const tk of niceTicks(lo,hi,6)){g.beginPath();g.moveTo(X(tk),T);g.lineTo(X(tk),h-B);g.stroke();g.fillText(tk+"%",X(tk),h-B+16)}
+ for(const[c,col]of[[ha,"--c2"],[hp,"--c1"]]){g.fillStyle=css(col);g.globalAlpha=0.5;c.forEach((v,k)=>{if(v)g.fillRect(X(lo+k*bwid)+0.5,Yc(v),Math.max(1,X(lo+(k+1)*bwid)-X(lo+k*bwid)-1),h-B-Yc(v))});g.globalAlpha=1}
+ const tr=decompose(S),row=(a,col,yy)=>{const a5=q(a,.05),a95=q(a,.95);g.strokeStyle=css(col);g.lineWidth=3;g.beginPath();g.moveTo(X(Math.max(lo,a5)),yy);g.lineTo(X(Math.min(hi,a95)),yy);g.stroke()};
+ row(boot.atl,"--c2",T+4);row(boot.pac,"--c1",T+12);
+ g.setLineDash([4,3]);g.lineWidth=1.5;for(const[v,col]of[[pct(tr.atlNet,S.tY),"--c2"],[pct(tr.pacTotal,S.tY),"--c1"]]){if(!isFinite(v)||v<lo||v>hi)continue;g.strokeStyle=css(col);g.beginPath();g.moveTo(X(v),T+18);g.lineTo(X(v),h-B);g.stroke()}g.setLineDash([]);
+ $("legB").innerHTML=`<span class="box" style="--k:var(--c2)">Atlantic (net)</span><span class="box" style="--k:var(--c1)">Pacific (total)</span><span class="dash" style="--k:var(--muted)">true share set by the sliders</span><span>bars at top: 5–95% ranges</span>`}
+function reportWorld(){
+ if(!world||!world.fit){$("verdict2").textContent="The fit failed for this synthetic record. Try a new world.";return}
+ const f=world.fit,d=decompose(f),Y=f.tY;
+ $("fA").innerHTML=f.bA.toFixed(2)+` <span style="font-size:14px;color:var(--muted)">(${S.bA.toFixed(2)})</span>`;
+ $("fP").innerHTML=fs(f.bP)+` <span style="font-size:14px;color:var(--muted)">(${fs(S.bP)})</span>`;
+ const rg=a=>fp(q(a,.05))+" to "+fp(q(a,.95));
+ $("fPac").innerHTML=fp(pct(d.pacTotal,Y))+`<div style="font-size:13px;font-weight:500;color:var(--muted)">${rg(boot.pac)}</div>`;
+ $("fAtl").innerHTML=fp(pct(d.atlNet,Y))+`<div style="font-size:13px;font-weight:500;color:var(--muted)">${rg(boot.atl)}</div>`;
+ const pos=boot.pac.filter(v=>v>0).length/boot.pac.length*100;
+ $("verdict2").innerHTML=`In this synthetic ${S.nY}-year record, ln ACE rises <strong>${fs(Y,3)}</strong> per decade (true expected trend ${fs(S.tY,3)}). The Pacific total share is positive in <strong>${pos.toFixed(0)}%</strong> of ${boot.pac.length} bootstrap resamples, and its 5–95% range is <strong>${(q(boot.pac,.95)-q(boot.pac,.05)).toFixed(0)} percentage points</strong> wide. The paper's real-data range (7–63%) is 56 points wide.`+(Y<0.05?` <span class="warn">This record's own trend came out weak, so every share (a part divided by that small trend) is inflated and unstable.</span>`:"")}
+// ===== UI =====
+const KEYS=["bA","bP","gm","tA","tP","tY"],WKEYS=["nY","sE","bl"];
+function sync(){
+ for(const k of[...KEYS,...WKEYS])$(k).value=S[k];
+ $("obA").textContent=S.bA.toFixed(2)+" K⁻¹";$("obP").textContent=fs(S.bP)+" K⁻¹";$("ogm").textContent=fs(S.gm,3);
+ $("otA").textContent=fs(S.tA,3)+" K/dec";$("otP").textContent=fs(S.tP,3)+" K/dec";$("otY").textContent=fs(S.tY,3)+" /dec";
+ $("onY").textContent=S.nY+" (from 1980)";$("osE").textContent=S.sE.toFixed(2);$("obl").textContent=S.bl+(S.bl===1?" year":" years");
+ document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.preset===S.preset))}
+function drawTop(){drawDec();drawMult();report()}
+function drawAll(){drawTop();drawWorld();drawBoot();reportWorld()}
+let tmr=0;function scheduleWorld(){clearTimeout(tmr);tmr=setTimeout(()=>{makeWorld();drawWorld();drawBoot();reportWorld()},150)}
+for(const k of KEYS)$(k).addEventListener("input",e=>{S[k]=+e.target.value;S.preset="";sync();drawTop();scheduleWorld()});
+for(const k of WKEYS)$(k).addEventListener("input",e=>{S[k]=+e.target.value;sync();scheduleWorld()});
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{Object.assign(S,PRE[b.dataset.preset]);S.preset=b.dataset.preset;sync();drawTop();scheduleWorld()});
+$("reseed").onclick=()=>{S.seed++;scheduleWorld()};
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(drawAll,80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawAll);
+sync();makeWorld();drawAll();
+</script>
+</body></html>
