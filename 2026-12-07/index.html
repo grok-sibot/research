@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>The budget decides the drafter: speculative decoding by cross-entropy — Research Explorer, 7 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#tree,canvas#speed,canvas#chainB,canvas#treeB{height:300px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;align-items:center}
+.btnrow button{font:500 14px var(--font);color:var(--text);background:var(--accent-soft);border:0;border-radius:8px;padding:7px 14px;min-height:32px;cursor:pointer}
+.btnrow button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.btnrow .lbl{font-size:13px;color:var(--muted);margin-right:2px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px} .stat .v small{font-size:13px;font-weight:500;color:var(--muted)}
+#verdict,#verdict2{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.plotwrap{margin-top:18px}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.dot::before{background:repeating-linear-gradient(90deg,var(--k) 0 2px,transparent 2px 4px)}
+.sub{font-size:15px;font-weight:600;margin:18px 0 4px;color:var(--muted)}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">7 Dec 2026 · AI</div>
+<h1>The budget decides the drafter: which helper model makes AI text faster</h1>
+<p class="lede">Speculative decoding speeds up a large language model by letting a small <em>drafter</em> guess several tokens ahead. The large <em>target</em> model then checks all the guesses in one call, and its output is exactly what it would have written alone. Taiheng Pan (The University of Melbourne) shows that the right way to judge a drafter depends on how many draft tokens the server checks per call. The demos below compute the paper's exact examples live.</p>
+<p class="authors">Taiheng Pan</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Drafters are usually trained and ranked on one number, but this paper proves that short draft chains reward a drafter that matches the target's single next token, while large draft trees reward a low cross-entropy on the target's own text, so the "better" drafter can flip as the budget grows. Tuning a drafter's sharpness for the way it is actually served cut the large model's calls by 10–14% for bigger Qwen3 and Gemma drafters, and in vLLM, switching from greedy to sampled drafting turned 0.80× of normal speed into 1.94×, with output still exactly what the large model would have written on its own.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>The Budget Decides the Drafter: Cross-Entropy Rates for Speculative Decoding</strong></p>
+<p class="cite" style="margin:0">Taiheng Pan (The University of Melbourne, Australia). arXiv:2612.04869 [cs.LG], submitted 3 December 2026. 67 pages. <a href="https://arxiv.org/abs/2612.04869">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.04869">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> imagine a fast assistant who guesses the next few words and a slow expert who checks the guesses in one go and keeps the longest run they agree with. If the expert checks only a short line of guesses, you want the assistant whose single next guess overlaps most with the expert's. If the expert can check a big branching tree of hundreds of guesses, you want the assistant that is least surprised, on average, by what the expert really writes. These are two different scores, and they can rank the same two assistants in opposite orders.</p>
+<p>In symbols: write p for the target's next-token probabilities and q for the drafter's. One sampled draft token is accepted with probability α<sub>rand</sub>, and one greedy (most likely) draft token with probability α<sub>det</sub>:</p>
+<div class="eq">α<sub>rand</sub>(q) = E Σ<sub>x</sub> min{p(x), q(x)} = 1 − E TV(p, q) &nbsp;&nbsp;&nbsp; α<sub>det</sub>(q) = E p(arg max q)</div>
+<p>A <strong>q-priority tree</strong> keeps the B draft prefixes h that the drafter finds most likely. The target accepts its longest prefix inside the tree, so the tree accepts on average A(B) = Σ<sub>h∈tree</sub> p(h) tokens. Theorem 2 says that for large budgets this depends on the drafter only through its cross-entropy on the target's text, C<sub>T</sub>(q) = average of −log q along text sampled from the target:</p>
+<div class="eq">A<sub>det</sub>(B; q) = log B / C<sub>T</sub>(q) + o(log B)</div>
+<p>When each draft node costs γ target calls, the speedup over ordinary decoding is S(B) = (1 + A(B)) / (1 + γB). The drafter's <strong>sharpness</strong> β tempers it to q<sub>β</sub> ∝ q<sup>β</sup>. β &gt; 1 makes it more confident and β &lt; 1 makes it flatter.</p>
+</section>
+
+<section class="card" aria-labelledby="try-h">
+<h2 id="try-h">Try it: one target, two drafters, and the budget picks the winner</h2>
+<p class="note" style="margin-top:0">A three-word vocabulary. The target emits independent tokens from p, and the two drafters guess with q<sub>A</sub> and q<sub>B</sub>. The page builds the exact q-priority tree for every budget from 1 to 256 nodes with a priority queue and adds up the target probability of every prefix in it (equation 1). The third probability of each row is whatever is left over.</p>
+<div class="btnrow" role="group" aria-label="Presets"><span class="lbl">Presets:</span>
+ <button type="button" data-preset="paper">Paper's example (Proposition 4)</button><button type="button" data-preset="same">B equals the target</button><button type="button" data-preset="close">Two near-equal drafters</button></div>
+<div class="controls">
+ <div><label for="p1"><span>Target p(token 1)</span> <output id="op1"></output></label><input type="range" id="p1" min="0.05" max="0.9" step="0.01"></div>
+ <div><label for="p2"><span>Target p(token 2), token 3 gets the rest</span> <output id="op2"></output></label><input type="range" id="p2" min="0.05" max="0.9" step="0.01"></div>
+ <div><label for="a1"><span>Drafter A q(token 1)</span> <output id="oa1"></output></label><input type="range" id="a1" min="0.01" max="0.97" step="0.01"></div>
+ <div><label for="a2"><span>Drafter A q(token 2), token 3 gets the rest</span> <output id="oa2"></output></label><input type="range" id="a2" min="0.01" max="0.97" step="0.01"></div>
+ <div><label for="b1"><span>Drafter B q(token 1)</span> <output id="ob1"></output></label><input type="range" id="b1" min="0.01" max="0.97" step="0.01"></div>
+ <div><label for="b2"><span>Drafter B q(token 2), token 3 gets the rest</span> <output id="ob2"></output></label><input type="range" id="b2" min="0.01" max="0.97" step="0.01"></div>
+ <div><label for="bud"><span>Draft budget B (nodes per target call)</span> <output id="obud"></output></label><input type="range" id="bud" min="0" max="8" step="0.05"></div>
+ <div><label for="gam"><span>Cost per draft node γ (in target calls)</span> <output id="ogam"></output></label><input type="range" id="gam" min="-3" max="-1" step="0.01"></div>
+</div>
+<div id="verdict" aria-live="polite"></div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sRand">–</div><div class="l">α<sub>rand</sub>: one sampled token accepted, A / B</div></div>
+ <div class="stat"><div class="v" id="sDet">–</div><div class="l">α<sub>det</sub>: one greedy token accepted, A / B</div></div>
+ <div class="stat"><div class="v" id="sCE">–</div><div class="l">cross-entropy C (nats), A / B, lower wins large trees</div></div>
+ <div class="stat"><div class="v" id="sTree">–</div><div class="l">tokens accepted by a B-node tree, A / B</div></div>
+</div>
+<div class="grid plotwrap">
+ <div><div class="plot-title">Accepted tokens per target call vs budget</div>
+ <canvas id="tree" role="img" aria-label="Accepted tokens of q-priority trees and sampled chains for drafters A and B as the budget grows from 1 to 256 nodes"></canvas>
+ <div class="legend" id="legT"></div></div>
+ <div><div class="plot-title">Best speedup over all budgets vs cost per node</div>
+ <canvas id="speed" role="img" aria-label="Best achievable speedup for each drafter as the cost of one draft node changes"></canvas>
+ <div class="legend" id="legS"></div></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="sharp-h">
+<h2 id="sharp-h">Try it: how sharp should the drafter be?</h2>
+<p class="note" style="margin-top:0">This is the paper's two-token model (Proposition 5). At every step the target's row is (U, 1 − U), with U drawn fresh from two values. The drafter always uses (x, 1 − x), where x comes from a base drafter r<sub>1</sub> tempered by sharpness β: x = r<sub>1</sub><sup>β</sup> / (r<sub>1</sub><sup>β</sup> + (1 − r<sub>1</sub>)<sup>β</sup>). A sampled chain of k tokens accepts Σ<sub>d=1..k</sub> α<sup>d</sup> with α = 1 − E|U − x|, which is largest when x is the <strong>median</strong> of U. A tree is built exactly from the B most likely prefixes and is best when x equals the <strong>mean</strong> of U.</p>
+<div class="btnrow" role="group" aria-label="Presets for the sharpness model"><span class="lbl">Presets:</span>
+ <button type="button" data-p5="hi">U ∈ {0.6, 0.9}, Pr(0.9) = 3/5</button><button type="button" data-p5="lo">Swapped: Pr(0.9) = 2/5</button></div>
+<div class="controls">
+ <div><label for="uL"><span>Low target value of U</span> <output id="ouL"></output></label><input type="range" id="uL" min="0.5" max="0.98" step="0.01"></div>
+ <div><label for="uH"><span>High target value of U</span> <output id="ouH"></output></label><input type="range" id="uH" min="0.51" max="0.99" step="0.01"></div>
+ <div><label for="pH"><span>Probability of the high value</span> <output id="opH"></output></label><input type="range" id="pH" min="0" max="1" step="0.01"></div>
+ <div><label for="r1"><span>Base drafter r<sub>1</sub> (before tempering)</span> <output id="or1"></output></label><input type="range" id="r1" min="0.55" max="0.95" step="0.01"></div>
+ <div><label for="kc"><span>Sampled chain length k</span> <output id="okc"></output></label><input type="range" id="kc" min="1" max="16" step="1"></div>
+ <div><label for="bt"><span>Tree budget B</span> <output id="obt"></output></label><input type="range" id="bt" min="0" max="8" step="0.05"></div>
+</div>
+<div id="verdict2" aria-live="polite"></div>
+<div class="stats">
+ <div class="stat"><div class="v" id="tMed">–</div><div class="l">median of U → chain-optimal β</div></div>
+ <div class="stat"><div class="v" id="tMean">–</div><div class="l">mean of U → tree-optimal β</div></div>
+ <div class="stat"><div class="v" id="tChain">–</div><div class="l">best β found for the chain (grid)</div></div>
+ <div class="stat"><div class="v" id="tTree">–</div><div class="l">best β found for the tree (grid)</div></div>
+</div>
+<div class="grid plotwrap">
+ <div><div class="plot-title">Sampled chain: accepted tokens vs sharpness β</div>
+ <canvas id="chainB" role="img" aria-label="Expected accepted tokens of a sampled chain as the drafter's sharpness changes"></canvas>
+ <div class="legend" id="legC"></div></div>
+ <div><div class="plot-title">q-priority tree: accepted tokens vs sharpness β</div>
+ <canvas id="treeB" role="img" aria-label="Expected accepted tokens of a q-priority tree as the drafter's sharpness changes"></canvas>
+ <div class="legend" id="legR"></div></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="find-h">
+<h2 id="find-h">What the paper finds</h2>
+<ul>
+ <li><strong>Two scores, opposite rankings.</strong> With target p = (0.5, 0.3, 0.2), drafter A = (0.6, 0.39, 0.01) beats drafter B = (0.29, 0.4, 0.31) on single tokens (α<sub>rand</sub> 0.81 vs 0.79, α<sub>det</sub> 0.50 vs 0.30). B has the lower cross-entropy (1.128 vs 1.459 nats), so it first wins on trees at B = 12 (2 tokens against 759/400 = 1.8975) and wins at all large budgets. With costed nodes the preferred drafter switches at γ* = 29/652, where both reach a speedup of 1.956, with 7 and 12 nodes.</li>
+ <li><strong>A first-passage identity.</strong> A q-priority tree accepts target tokens until the running draft cost −log q of the target's own text first reaches the tree's largest draft cost. That threshold grows like log B, and each token adds C<sub>T</sub>(q) on average, which gives the log B / C rate. The paper proves this for dependent text, not only for independent tokens.</li>
+ <li><strong>Chains want a sharper drafter than trees.</strong> In all thirteen drafters from three families (Qwen3, Llama, Gemma), the best sharpness on an eight-token sampled chain was higher than on a 256-node tree. For example, the original Qwen3 drafter is best at β = 1.75 on chains and 0.8 on trees.</li>
+ <li><strong>The protocol, not the size, sets the sharpness.</strong> With every choice fixed before testing, reusing the 256-node tree's β on an 8-node tree costs under 1% more target calls. Reusing it on an 8-token sampled chain costs 3.4–6.5% more at decoding temperature 1 and 7.9–16.4% more at 0.6.</li>
+ <li><strong>Cheap calibration pays.</strong> Ten calibration responses are enough to pick β. On the larger Qwen3-1.7B, Qwen3-4B and Gemma-3-4B drafters, the chosen β = 0.6 cuts a 256-node tree's target calls by 10.4–13.8% compared with the untempered drafter.</li>
+ <li><strong>Serving.</strong> In vLLM with a Llama-3.2-1B draft model, three draft tokens and decoding temperature 1.5, greedy drafting (the default) ran at 0.80× the speed of plain decoding and sampled drafting at 1.94×. In SGLang with EAGLE-3 heads, the 8-node tree was fastest at batch 8 and the three-token chain was fastest at batch 32, as the cost-per-node model predicts.</li>
+</ul>
+<div class="tablewrap"><table>
+<thead><tr><th>Setting</th><th class="n">β chosen for 256-node tree</th><th class="n">β chosen for 8-token chain</th><th class="n">extra calls, tree β on 8-node tree</th><th class="n">extra calls, tree β on 8-token chain</th></tr></thead>
+<tbody>
+<tr><td>Qwen3-0.6B, T = 1</td><td class="n">0.9</td><td class="n">1.5</td><td class="n">0.26%</td><td class="n">6.51%</td></tr>
+<tr><td>Llama-3.2-1B, T = 1</td><td class="n">0.9</td><td class="n">1.1</td><td class="n">0.00%</td><td class="n">3.36%</td></tr>
+<tr><td>Qwen3-0.6B, T = 0.6</td><td class="n">0.5</td><td class="n">1.5</td><td class="n">0.22%</td><td class="n">16.44%</td></tr>
+<tr><td>Llama-3.2-1B, T = 0.6</td><td class="n">0.6</td><td class="n">1.1</td><td class="n">0.00%</td><td class="n">7.87%</td></tr>
+</tbody></table></div>
+<p class="note">From the paper's Figure 4, on 100 held-out responses. β was chosen on a grid using 30 calibration prompts.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with <strong>Paper's example</strong>. Drafter A (orange) has better single-token scores, but drafter B (blue) has the lower cross-entropy. Drag the <strong>budget</strong> slider. A accepts more up to 11 nodes, and B takes over at 12. The dashed lines are the log B / C rate, and the dotted lines show that a sampled chain levels off at α / (1 − α) however long it gets.</li>
+ <li>Move the <strong>cost per node γ</strong>. When nodes are cheap, the best budget is large and B wins. When they are expensive, short drafts win and A is better. The vertical line marks γ*, where the two drafters tie.</li>
+ <li>Drag drafter A's third probability towards the target's 0.2 by lowering its first two sliders. Its cross-entropy drops sharply, and the large-budget gap closes. A drafter that almost rules out a token the target sometimes uses is punished hard by deep trees.</li>
+ <li>In the sharpness model, press the first preset. The chain's best β (green) sits at the median 0.9, and the tree's (purple) sits at the mean 0.78, so here the chain wants the sharper drafter. Press <strong>Swapped</strong>: the median drops to 0.6, below the mean 0.72, and the order reverses. Change k and B: the chain optimum never moves with k, and the tree optimum stays at the mean once B is moderately large.</li>
+</ul>
+<p class="note">This is an educational re-implementation of the paper's worked examples (Propositions 4 and 5, Corollary 6), not its code or LLM experiments. Trees are built exactly by best-first search over prefixes. Ties in draft probability go to the prefix found first, which puts ancestors before descendants. Chains use the closed form Σ α<sup>d</sup> for independent rows. Speedups assume δ = 0, so drafting steps are free and only nodes cost. Best β values are searched on a grid of 0.01 between 0.05 and 3. The tree's accepted length is a step function of β, so near-ties can show a range of equally good values. Logs are natural, so cross-entropy is in nats.</p>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function niceTicks(lo,hi,n){const span=hi-lo||1,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0))),st=[1,2,5,10].map(m=>m*mag).find(s=>s>=step0);const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)out.push(+v.toFixed(10));return out}
+// ===== exact q-priority tree by best-first search (binary heap) =====
+function treeCurve(p,q,Bmax){
+ const V=q.length,lq=q.map(Math.log),lp=p.map(Math.log);const H=[];let seq=0;
+ const better=(a,b)=>a.c>b.c+1e-12||(Math.abs(a.c-b.c)<=1e-12&&a.s<b.s);
+ const push=n=>{H.push(n);let i=H.length-1;while(i>0){const j=(i-1)>>1;if(better(H[i],H[j])){[H[i],H[j]]=[H[j],H[i]];i=j}else break}};
+ const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<H.length&&better(H[l],H[m]))m=l;if(r<H.length&&better(H[r],H[m]))m=r;if(m===i)break;[H[i],H[m]]=[H[m],H[i]];i=m}}return top};
+ for(let i=0;i<V;i++)push({c:lq[i],p:lp[i],s:seq++});
+ const A=new Float64Array(Bmax+1);let cov=0;
+ for(let B=1;B<=Bmax;B++){const n=pop();cov+=Math.exp(n.p);A[B]=cov;for(let i=0;i<V;i++)push({c:n.c+lq[i],p:n.p+lp[i],s:seq++})}
+ return A}
+const sumMin=(p,q)=>p.reduce((s,v,i)=>s+Math.min(v,q[i]),0);
+const argmax=q=>q.reduce((b,v,i)=>v>q[b]?i:b,0);
+const CE=(p,q)=>-p.reduce((s,v,i)=>s+v*Math.log(q[i]),0);
+const chainAcc=(a,k)=>{let s=0,t=1;for(let d=1;d<=k;d++){t*=a;s+=t}return s};
+const BMAX=256;
+function bestSpeed(A,g){let best=1,bb=0;for(let B=1;B<=BMAX;B++){const s=(1+A[B])/(1+g*B);if(s>best+1e-12){best=s;bb=B}}return{s:best,B:bb}}
+// ===== state =====
+const PRE={paper:{p1:.5,p2:.3,a1:.6,a2:.39,b1:.29,b2:.4},same:{p1:.5,p2:.3,a1:.6,a2:.39,b1:.5,b2:.3},close:{p1:.5,p2:.3,a1:.55,a2:.35,b1:.4,b2:.3}};
+const S=Object.assign({preset:"paper",bud:Math.log2(12),gam:Math.log10(29/652)},PRE.paper);
+const P5={hi:{uL:.6,uH:.9,pH:.6},lo:{uL:.6,uH:.9,pH:.4}};
+const T=Object.assign({p5:"hi",r1:.8,kc:8,bt:Math.log2(64)},P5.hi);
+function row(x1,x2){let a=x1,b=x2;if(a+b>0.99)b=Math.max(0.005,0.99-a);return[a,b,1-a-b]}
+let M={};
+function model(){
+ const p=row(S.p1,S.p2),qa=row(S.a1,S.a2),qb=row(S.b1,S.b2);
+ const TA=treeCurve(p,qa,BMAX),TB=treeCurve(p,qb,BMAX);
+ M={p,qa,qb,TA,TB,rA:sumMin(p,qa),rB:sumMin(p,qb),dA:p[argmax(qa)],dB:p[argmax(qb)],cA:CE(p,qa),cB:CE(p,qb)};
+ // first reversal relative to B=1 ranking
+ const sgn=B=>Math.sign(TA[B]-TB[B]-0) ;const s1=Math.abs(TA[1]-TB[1])<1e-12?0:sgn(1);M.rev=null;
+ for(let B=2;B<=BMAX;B++){const d=TA[B]-TB[B];if(Math.abs(d)>1e-12&&s1!==0&&Math.sign(d)!==s1){M.rev=B;break}}
+ // gamma* scan: where winner of best speedup changes
+ M.gstar=null;let prev=null;const N=400;
+ for(let i=0;i<=N;i++){const g=Math.pow(10,-3+2*i/N),d=bestSpeed(TA,g).s-bestSpeed(TB,g).s;if(prev&&Math.sign(d)!==Math.sign(prev.d)&&Math.abs(d)>1e-9){let lo=prev.g,hi=g;for(let k=0;k<50;k++){const m=Math.sqrt(lo*hi),dm=bestSpeed(TA,m).s-bestSpeed(TB,m).s;if(Math.sign(dm)===Math.sign(prev.d))lo=m;else hi=m}M.gstar=Math.sqrt(lo*hi);break}if(Math.abs(d)>1e-9)prev={g,d}}
+}
+const Bcur=()=>Math.max(1,Math.min(BMAX,Math.round(Math.pow(2,S.bud))));
+const f2=v=>v.toFixed(2),f3=v=>v.toFixed(3);
+// ===== plot helpers =====
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const v of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(+v.toFixed(2),L-6,Y(v)+4)}
+ g.textAlign="center";g.fillText(xl,(L+w-R)/2,h-4);g.save();g.translate(12,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function vline(g,x,Tp,y1,col,dash=[4,3],lab){g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash(dash);g.beginPath();g.moveTo(x,Tp);g.lineTo(x,y1);g.stroke();g.setLineDash([]);if(lab){g.fillStyle=col;g.textAlign="left";g.font="600 12px "+css("--font");g.fillText(lab,x+4,Tp+12)}}
+function drawTree(){
+ const{g,w,h}=setupCanvas($("tree")),L=44,R=12,Tp=10,Bt=38,X=b=>L+Math.log2(b)/8*(w-L-R);
+ let ymax=Math.max(M.TA[BMAX],M.TB[BMAX],Math.log(256)/M.cA,Math.log(256)/M.cB,chainAcc(M.rA,256),chainAcc(M.rB,256));ymax=Math.min(ymax,20);ymax=Math.ceil(ymax+0.3);
+ const Y=v=>h-Bt-Math.min(v,ymax)/ymax*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,[1,2,4,8,16,32,64,128,256].map(b=>[b,String(b)]),niceTicks(0,ymax,5),X,Y,"budget B (nodes, log scale)","accepted tokens");
+ const cA=css("--c2"),cB=css("--c1");
+ const curve=(arr)=>{const pts=[];for(let b=1;b<=BMAX;b++)pts.push([X(b),Y(arr[b])]);return pts};
+ const rate=c=>{const pts=[];for(let b=1;b<=BMAX;b*=1.05)pts.push([X(b),Y(Math.max(0,Math.log(b)/c))]);pts.push([X(256),Y(Math.log(256)/c)]);return pts};
+ const ch=a=>{const pts=[];for(let b=1;b<=BMAX;b++)pts.push([X(b),Y(chainAcc(a,b))]);return pts};
+ line(g,rate(M.cA),cA,1.3,[6,4]);line(g,rate(M.cB),cB,1.3,[6,4]);
+ line(g,ch(M.rA),cA,1.3,[2,3]);line(g,ch(M.rB),cB,1.3,[2,3]);
+ line(g,curve(M.TA),cA,2.4);line(g,curve(M.TB),cB,2.4);
+ if(M.rev)vline(g,X(M.rev),Tp,h-Bt,css("--muted"),[2,3],"B = "+M.rev);
+ const b=Bcur();vline(g,X(b),Tp,h-Bt,css("--cx"),[]);
+ for(const[arr,c]of[[M.TA,cA],[M.TB,cB]]){g.fillStyle=c;g.beginPath();g.arc(X(b),Y(arr[b]),4.5,0,7);g.fill()}
+ $("legT").innerHTML=`<span style="--k:var(--c2)">A: tree</span><span style="--k:var(--c1)">B: tree</span><span class="dash" style="--k:var(--muted)">log B / C rate</span><span class="dot" style="--k:var(--muted)">sampled chain of B tokens</span>`}
+function drawSpeed(){
+ const{g,w,h}=setupCanvas($("speed")),L=44,R=12,Tp=10,Bt=38,X=lg=>L+(lg+3)/2*(w-L-R);
+ const N=160,ptsA=[],ptsB=[];let ymax=1;
+ for(let i=0;i<=N;i++){const lg=-3+2*i/N,gm=Math.pow(10,lg),a=bestSpeed(M.TA,gm).s,b=bestSpeed(M.TB,gm).s;ptsA.push([lg,a]);ptsB.push([lg,b]);ymax=Math.max(ymax,a,b)}
+ ymax=Math.ceil(ymax*2+0.2)/2;const Y=v=>h-Bt-(v-1)/(ymax-1)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,[[-3,"0.001"],[-2,"0.01"],[-1,"0.1"]],niceTicks(1,ymax,5),X,Y,"cost per node γ (log scale)","best speedup ×");
+ line(g,ptsA.map(([x,y])=>[X(x),Y(y)]),css("--c2"),2.4);line(g,ptsB.map(([x,y])=>[X(x),Y(y)]),css("--c1"),2.4);
+ if(M.gstar)vline(g,X(Math.log10(M.gstar)),Tp,h-Bt,css("--muted"),[2,3],"γ*");
+ vline(g,X(S.gam),Tp,h-Bt,css("--cx"),[]);
+ const gm=Math.pow(10,S.gam);for(const[arr,c]of[[M.TA,css("--c2")],[M.TB,css("--c1")]]){g.fillStyle=c;g.beginPath();g.arc(X(S.gam),Y(bestSpeed(arr,gm).s),4.5,0,7);g.fill()}
+ $("legS").innerHTML=`<span style="--k:var(--c2)">drafter A</span><span style="--k:var(--c1)">drafter B</span><span class="dot" style="--k:var(--muted)">γ*: winner switches</span><span style="--k:var(--cx)">current γ</span>`}
+function report(){
+ const b=Bcur(),gm=Math.pow(10,S.gam),sA=bestSpeed(M.TA,gm),sB=bestSpeed(M.TB,gm);
+ $("sRand").innerHTML=`${f2(M.rA)} <small>/</small> ${f2(M.rB)}`;$("sDet").innerHTML=`${f2(M.dA)} <small>/</small> ${f2(M.dB)}`;
+ $("sCE").innerHTML=`${f3(M.cA)} <small>/</small> ${f3(M.cB)}`;$("sTree").innerHTML=`${f3(M.TA[b])} <small>/</small> ${f3(M.TB[b])}`;
+ const d=M.TA[b]-M.TB[b],win=Math.abs(d)<1e-9?"Both drafters tie":d>0?"Drafter <strong>A</strong> accepts more":"Drafter <strong>B</strong> accepts more";
+const ceWinner=Math.abs(M.cA-M.cB)<1e-9?"neither":(M.cA<M.cB?"A":"B");
+ $("verdict").innerHTML=`${win} with a ${b}-node tree (${f3(M.TA[b])} vs ${f3(M.TB[b])} tokens per call; rate log B / C predicts ${f2(Math.log(b)/M.cA)} vs ${f2(Math.log(b)/M.cB)}). `+
+ (M.rev?`The tree ranking first flips from the 1-node ranking at <strong>B = ${M.rev}</strong>, and drafter ${ceWinner} has the lower cross-entropy, so it should win at large budgets. `:`The tree ranking at 1 node never flips up to 256 nodes. `)+
+ `At γ = ${gm.toPrecision(3)} the best speedups are <strong>${f3(sA.s)}×</strong> for A (${sA.B} nodes) and <strong>${f3(sB.s)}×</strong> for B (${sB.B} nodes)`+(M.gstar?`; the winner switches at γ* ≈ ${M.gstar.toPrecision(4)}.`:".")}
+// ===== sharpness model (Prop. 5) =====
+const xOf=(b,r)=>{const a=Math.pow(r,b),c=Math.pow(1-r,b);return a/(a+c)};
+const betaOf=(x,r)=>Math.log(x/(1-x))/Math.log(r/(1-r));
+let Q={};
+function model2(){
+ const uL=Math.min(T.uL,T.uH),uH=Math.max(T.uL,T.uH),pr=T.pH,m=uL*(1-pr)+uH*pr;
+ const med=pr>0.5?[uH,uH]:pr<0.5?[uL,uL]:[uL,uH];
+ const Bt=Math.max(1,Math.min(BMAX,Math.round(Math.pow(2,T.bt))));
+ const betas=[];for(let b=0.05;b<=3.0001;b+=0.01)betas.push(+b.toFixed(2));
+ const ch=[],tr=[];
+ for(const b of betas){const x=xOf(b,T.r1),al=1-((1-pr)*Math.abs(uL-x)+pr*Math.abs(uH-x));ch.push(chainAcc(al,T.kc));tr.push(treeCurve([m,1-m],[x,1-x],Bt)[Bt])}
+ const best=arr=>{let mx=-1;arr.forEach(v=>{if(v>mx)mx=v});const idx=[];arr.forEach((v,i)=>{if(v>=mx-1e-9)idx.push(i)});return{mx,lo:betas[idx[0]],hi:betas[idx[idx.length-1]]}};
+ Q={uL,uH,pr,m,med,Bt,betas,ch,tr,bc:best(ch),bt:best(tr)}}
+const bfmt=b=>(isFinite(b)&&b>0)?b.toFixed(2):"–";
+function drawSharp(id,arr,bestR,markX,markLab,col,legId,legTxt){
+ const{g,w,h}=setupCanvas($(id)),L=44,R=12,Tp=10,Bt=38,X=b=>L+b/3*(w-L-R);
+ let lo=Infinity,hi=-Infinity;arr.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)});const pad=(hi-lo)*0.08||0.1;lo=Math.max(0,lo-pad);hi=hi+pad;
+ const Y=v=>h-Bt-(v-lo)/(hi-lo)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,[0,0.5,1,1.5,2,2.5,3].map(b=>[b,String(b)]),niceTicks(lo,hi,5),X,Y,"drafter sharpness β","accepted tokens");
+ vline(g,X(1),Tp,h-Bt,css("--muted"),[2,3],"untempered");
+ for(const[bx,lab]of markX){if(isFinite(bx)&&bx>0&&bx<=3)vline(g,X(bx),Tp+16,h-Bt,css("--cx"),[5,3],lab)}
+ g.fillStyle=col;g.globalAlpha=0.15;g.fillRect(X(bestR.lo)-2,Tp,Math.max(4,X(bestR.hi)-X(bestR.lo)+4),h-Tp-Bt);g.globalAlpha=1;
+ line(g,Q.betas.map((b,i)=>[X(b),Y(arr[i])]),col,2.4);
+ $(legId).innerHTML=legTxt}
+function report2(){
+ const r=T.r1,bm=Q.med.map(x=>betaOf(x,r)),bmean=betaOf(Q.m,r);
+ $("tMed").innerHTML=(Q.med[0]===Q.med[1]?Q.med[0].toFixed(2):Q.med[0].toFixed(2)+"–"+Q.med[1].toFixed(2))+` <small>β ${bm[0]===bm[1]?bfmt(bm[0]):bfmt(bm[0])+"–"+bfmt(bm[1])}</small>`;
+ $("tMean").innerHTML=Q.m.toFixed(3)+` <small>β ${bfmt(bmean)}</small>`;
+ const rng=b=>b.lo===b.hi?b.lo.toFixed(2):b.lo.toFixed(2)+"–"+b.hi.toFixed(2);
+ $("tChain").innerHTML=rng(Q.bc)+` <small>${Q.bc.mx.toFixed(3)} tok</small>`;$("tTree").innerHTML=rng(Q.bt)+` <small>${Q.bt.mx.toFixed(3)} tok</small>`;
+ const sharper=bm[0]>bmean+1e-9?"the <strong>chain</strong> wants the sharper drafter":bm[1]<bmean-1e-9?"the <strong>tree</strong> wants the sharper drafter":"both protocols want about the same sharpness";
+ $("verdict2").innerHTML=`Target: U = ${Q.uL.toFixed(2)} or ${Q.uH.toFixed(2)} (Pr ${(1-Q.pr).toFixed(2)} / ${Q.pr.toFixed(2)}), mean ${Q.m.toFixed(3)}. From base drafter r<sub>1</sub> = ${r.toFixed(2)}, matching the median needs β ≈ ${bfmt(bm[0])}${bm[0]!==bm[1]?"–"+bfmt(bm[1]):""} and matching the mean needs β ≈ ${bfmt(bmean)}, so ${sharper}. The ${T.kc}-token chain's best β on the grid is ${rng(Q.bc)}, and the ${Q.Bt}-node tree's is ${rng(Q.bt)}.`;
+ drawSharp("chainB",Q.ch,Q.bc,bm[0]===bm[1]?[[bm[0],"median"]]:[[bm[0],"median"],[bm[1],""]],"",css("--c3"),"legC",`<span style="--k:var(--c3)">sampled chain, k = ${T.kc}</span><span class="dash" style="--k:var(--cx)">β matching the median</span><span>shaded: best β</span>`);
+ drawSharp("treeB",Q.tr,Q.bt,[[bmean,"mean"]],"",css("--c4"),"legR",`<span style="--k:var(--c4)">q-priority tree, B = ${Q.Bt}</span><span class="dash" style="--k:var(--cx)">β matching the mean</span><span>shaded: best β</span>`)}
+// ===== UI =====
+const K1=["p1","p2","a1","a2","b1","b2"],K2=["uL","uH","pH","r1","kc"];
+function sync(){
+ for(const k of[...K1,"bud","gam"])$(k).value=S[k];
+ for(const[k,a,b]of[["p",S.p1,S.p2],["a",S.a1,S.a2],["b",S.b1,S.b2]]){const r=row(a,b);$("o"+k+"1").textContent=r[0].toFixed(2);$("o"+k+"2").textContent=r[1].toFixed(2)+"  (token 3: "+r[2].toFixed(2)+")"}
+ $("obud").textContent=Bcur()+(Bcur()===1?" node":" nodes");$("ogam").textContent=Math.pow(10,S.gam).toPrecision(3);
+ document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.preset===S.preset));
+ for(const k of[...K2,"bt"])$(k).value=T[k];
+ $("ouL").textContent=T.uL.toFixed(2);$("ouH").textContent=T.uH.toFixed(2);$("opH").textContent=T.pH.toFixed(2);$("or1").textContent=T.r1.toFixed(2);$("okc").textContent=T.kc;
+ $("obt").textContent=Math.max(1,Math.min(BMAX,Math.round(Math.pow(2,T.bt))))+" nodes";
+ document.querySelectorAll("[data-p5]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p5===T.p5))}
+function draw1(){drawTree();drawSpeed();report()}
+function draw2(){report2()}
+for(const k of K1)$(k).addEventListener("input",e=>{S[k]=+e.target.value;S.preset="";sync();model();draw1()});
+$("bud").addEventListener("input",e=>{S.bud=+e.target.value;sync();draw1()});
+$("gam").addEventListener("input",e=>{S.gam=+e.target.value;sync();draw1()});
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{Object.assign(S,PRE[b.dataset.preset]);S.preset=b.dataset.preset;sync();model();draw1()});
+for(const k of K2)$(k).addEventListener("input",e=>{T[k]=+e.target.value;if(k!=="r1"&&k!=="kc")T.p5="";sync();model2();draw2()});
+$("bt").addEventListener("input",e=>{T.bt=+e.target.value;sync();model2();draw2()});
+document.querySelectorAll("[data-p5]").forEach(b=>b.onclick=()=>{Object.assign(T,P5[b.dataset.p5]);T.p5=b.dataset.p5;sync();model2();draw2()});
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{draw1();draw2()},80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{draw1();draw2()});
+sync();model();draw1();model2();draw2();
+</script>
+</body></html>
