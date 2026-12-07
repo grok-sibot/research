@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Predicting hidden holes in 3D-printed titanium — Research Explorer, 8 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#abs,canvas#kh{height:300px} canvas#xs{height:260px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px} .stat .v small{font-size:13px;font-weight:500;color:var(--muted)}
+.verdict{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.plotwrap{margin-top:18px}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.band::before{height:10px;opacity:.35}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">8 Dec 2026 · Materials</div>
+<h1>Predicting hidden holes in 3D-printed titanium</h1>
+<p class="lede">Laser powder bed fusion builds metal parts by melting a 30 µm layer of powder at a time. Too little absorbed energy leaves unmelted powder between tracks (<em>lack of fusion</em>); too deep a melt pool traps gas (<em>keyhole</em> pores). Mehrdad Zomorodiyan and Zhengtao Gan (Arizona State University) tested the rules that simulations use to predict these pores against X-ray CT scans of 25 Ti-6Al-4V cubes, and found two fixes. The demos below compute the paper's absorptivity law and keyhole power law live.</p>
+<p class="authors">Mehrdad Zomorodiyan, Zhengtao Gan</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Printed titanium parts are only trusted if the laser settings leave almost no hidden holes, yet the rules simulations use to predict those holes had rarely been checked against real scans, and the usual ones were off by up to 400 times. Treating the powder as absorbing at least half of the laser light and judging keyhole pores by the melt pool's depth-to-width shape instead of its peak temperature brought predictions within a factor of two of CT for 12 of 17 power–speed settings (up from 3), so engineers can screen settings on a computer before printing.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Thermal-fluid modeling and defect criteria for porosity prediction in laser powder bed fusion</strong></p>
+<p class="cite" style="margin:0">Mehrdad Zomorodiyan, Zhengtao Gan (School of Manufacturing Systems and Networks, Arizona State University). arXiv:2612.06987, submitted 4 December 2026. <a href="https://arxiv.org/abs/2612.06987">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.06987">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> a laser sweeps over metal powder in side-by-side lines. If each line's melt is too narrow, little strips of powder between lines never melt and become holes. If the laser digs a pool that is deep and narrow, it collapses and traps bubbles. The authors ran a detailed heat-and-flow simulation for 25 real printing settings whose holes had been measured by CT. Two things were wrong with the usual approach: loose powder soaks up about twice as much laser light as a flat metal plate, and the peak temperature says little about bubbles. The pool's shape, depth divided by width, predicts them much better.</p>
+<p>Absorptivity law (Ye et al. fit, with the paper's minimum η<sub>floor</sub>), for beam radius a = 50 µm, H<sub>m</sub> = 5.233×10<sup>9</sup> J m<sup>−3</sup>, A<sub>m</sub> = 0.26:</p>
+<div class="eq">x = A<sub>m</sub>P / (π H<sub>m</sub> v a²) &nbsp;&nbsp; A<sub>e</sub> = 0.70 [1 − e<sup>−0.66x</sup>] &nbsp;&nbsp; η = max(η<sub>floor</sub>, A<sub>e</sub>) &nbsp;&nbsp; d<sub>src</sub> = max(30 µm, 0.60 ηP / (π H<sub>m</sub> v a))</div>
+<p>Keyhole porosity against the steady melt-pool aspect ratio, fitted to the ten keyhole-side CT points of both speeds (typical error factor 1.3):</p>
+<div class="eq">porosity (%) = 3.88 · (D/W)<sup>10.3</sup></div>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · How much laser light the powder absorbs</h2>
+<div class="controls">
+ <div><label for="P"><span>Laser power P</span> <output id="oP"></output></label><input type="range" id="P" min="90" max="364" step="1" value="280"></div>
+ <div><label for="v"><span>Scan speed v</span> <output id="ov"></output></label><input type="range" id="v" min="600" max="1500" step="10" value="1200"></div>
+</div>
+<label class="toggle"><input type="checkbox" id="floor" checked> Use the paper's minimum powder absorptivity η<sub>floor</sub> = 0.50 (off: bare-plate 0.26)</label>
+<div class="stats">
+ <div class="stat"><div class="v" id="sx">–</div><div class="l">x, normalised enthalpy</div></div>
+ <div class="stat"><div class="v" id="seta">–</div><div class="l">absorptivity η</div></div>
+ <div class="stat"><div class="v" id="sQ">–</div><div class="l">absorbed power ηP</div></div>
+ <div class="stat"><div class="v" id="sd">–</div><div class="l">heat-source depth d<sub>src</sub></div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Absorptivity versus laser power at the chosen speed</div>
+<canvas id="abs" aria-label="Absorptivity versus laser power"></canvas>
+<div class="legend"><span style="--k:var(--c1)">powder minimum 0.50</span><span class="dash" style="--k:var(--c3)">bare-plate law</span><span class="band" style="--k:var(--c2)">absorptivity implied by CT, 0.43–0.57</span></div></div>
+<p class="verdict" id="verdictA"></p>
+</section>
+
+<section class="card" aria-labelledby="k-h">
+<h2 id="k-h">2 · Keyhole pores follow the melt pool's shape</h2>
+<div class="controls">
+ <div><label for="dw"><span>Melt-pool depth / width, D/W</span> <output id="odw"></output></label><input type="range" id="dw" min="0.45" max="0.9" step="0.005" value="0.6"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="kp">–</div><div class="l">predicted keyhole porosity</div></div>
+ <div class="stat"><div class="v" id="kr">–</div><div class="l">versus CT at the nominal process (≈0.012%)</div></div>
+ <div class="stat"><div class="v" id="kband">–</div><div class="l">range for typical error ×/÷ 1.3</div></div>
+ <div class="stat"><div class="v">+7.0%</div><div class="l">rise in D/W that doubles porosity</div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Keyhole porosity (log scale) versus D/W</div>
+<canvas id="kh" aria-label="Keyhole porosity versus melt-pool aspect ratio"></canvas>
+<div class="legend"><span style="--k:var(--c1)">fit 3.88 (D/W)<sup>10.3</sup></span><span class="band" style="--k:var(--c1)">×/÷ 1.3</span><span class="band" style="--k:var(--c2)">simulated range at 1200 mm/s</span><span class="band" style="--k:var(--c4)">at 800 mm/s</span></div></div>
+<p class="verdict" id="verdictK"></p>
+<p class="note">Peak temperature fails as a keyhole indicator: on the keyhole side the median peak temperature covered nearly the same range at both speeds (3790–4330 K), yet CT porosity was about ten times higher at 800 mm/s, where pools were deeper and relatively narrower.</p>
+</section>
+
+<section class="card" aria-labelledby="x-h">
+<h2 id="x-h">3 · Where lack-of-fusion holes come from (schematic)</h2>
+<div class="controls">
+ <div><label for="h"><span>Hatch spacing h</span> <output id="oh"></output></label><input type="range" id="h" min="0.08" max="0.25" step="0.005" value="0.14"></div>
+ <div><label for="W"><span>Melt-pool width W</span> <output id="oW"></output></label><input type="range" id="W" min="60" max="250" step="1" value="150"></div>
+ <div><label for="D"><span>Melt-pool depth D</span> <output id="oD"></output></label><input type="range" id="D" min="20" max="150" step="1" value="90"></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Cross-section across five neighbouring tracks</div>
+<canvas id="xs" aria-label="Cross-section of melt tracks in the powder layer"></canvas>
+<div class="legend"><span style="--k:var(--c1)">melted track</span><span style="--k:var(--warn,#ff9500)">powder never melted</span><span style="--k:var(--muted)">30 µm powder layer</span></div></div>
+<p class="verdict" id="verdictX"></p>
+<p class="note">This picture is a simple geometric illustration with half-ellipse pools, not the paper's simulation. The paper counts every cell whose simulated peak temperature never reached the 1878 K solidus, after two later layers have remelted it, and keeps only pores at least 20 µm across (the CT detection limit). The D/W of this picture also feeds the keyhole estimate.</p>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Model</th><th class="n">P–v points within ×2 of CT</th><th class="n">Model / CT ratio</th></tr></thead>
+<tbody>
+<tr><td>Bare-plate absorptivity + superheat keyhole rule</td><td class="n">3 of 17</td><td class="n">0.19–400</td></tr>
+<tr><td>Powder absorptivity (η ≥ 0.50) + aspect-ratio rule</td><td class="n">12 of 17</td><td class="n">0.44–5.5</td></tr>
+</tbody></table></div>
+<div class="tablewrap" style="margin-top:14px"><table>
+<thead><tr><th>Keyhole indicator (fitted to 10 CT points)</th><th class="n">Exponent m</th><th class="n">Typical error factor</th></tr></thead>
+<tbody>
+<tr><td>Peak temperature, median</td><td class="n">12.4</td><td class="n">3.0</td></tr>
+<tr><td>Fraction of cells above boiling</td><td class="n">12.8</td><td class="n">2.5</td></tr>
+<tr><td>Superheat-based criterion, best pair</td><td class="n">1</td><td class="n">3.3</td></tr>
+<tr><td>Steady pool depth D</td><td class="n">4.4</td><td class="n">1.6</td></tr>
+<tr><td><strong>Steady pool D/W</strong></td><td class="n">10.3</td><td class="n">1.3</td></tr>
+<tr><td>Per-cell D<sub>pass</sub>/W<sub>pass</sub> (used in the model)</td><td class="n">8</td><td class="n">1.6</td></tr>
+</tbody></table></div>
+<p class="note">With bare-plate absorptivity the predicted lack-of-fusion boundary sat 30–50 W too high; at 224 W and 1200 mm/s, where CT porosity is at its minimum (0.007%), the simulation still left 2.5% of the layer unfused. The hatch-spacing and contour-offset series were not used for calibration and served as held-out tests. Coefficients apply to this material and machine (EOS M290, Ti-6Al-4V CT data of du Plessis, 2019).</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>In <strong>1</strong>, drop the power below about 200 W with the powder minimum switched off. The bare-plate law gives only 0.26–0.4, which the paper found makes simulations predict lack-of-fusion holes 30–50 W too early. Switch the minimum on and the curve sits inside the band the CT data imply.</li>
+ <li>Slow the scan to 800 mm/s: the same power now counts as more energy per length, so the bare-plate curve passes 0.50 at a lower power (about 240 W) and the heat source reaches deeper.</li>
+ <li>In <strong>2</strong>, move D/W from 0.56 to 0.80, across the ranges the simulation found at the two speeds. Porosity rises more than tenfold, which is why slower scans gave about ten times more keyhole porosity at similar peak temperatures.</li>
+ <li>In <strong>3</strong>, widen the hatch spacing or shrink the melt pool until orange strips of unmelted powder appear between tracks, then deepen the pool to close them and watch the keyhole estimate climb. Good settings live in the narrow window between the two.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const[v,lab]of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(lab,L-6,Y(v)+4)}
+ g.textAlign="center";g.fillText(xl,(L+w-R)/2,h-4);g.save();g.translate(12,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}
+function withAlpha(col,a){const c=document.createElement("canvas").getContext("2d");c.fillStyle=col;const s=c.fillStyle;if(s[0]==="#"){const n=parseInt(s.slice(1),16);return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")"}return s.replace(/rgba?\(([^)]+)\)/,(m,p)=>"rgba("+p.split(",").slice(0,3).join(",")+","+a+")")}
+// ===== paper constants (Table I, Eq. 1) =====
+const Am=0.26,Hm=5.233e9,a=50e-6,dmin=30e-6,TL=30;
+function laser(P,vmm,floor){const v=vmm/1000,x=Am*P/(Math.PI*Hm*v*a*a),Ae=0.70*(1-Math.exp(-0.66*x)),eta=Math.max(floor,Ae),d=Math.max(dmin,0.60*eta*P/(Math.PI*Hm*v*a));return{x,Ae,eta,d}}
+const kh=r=>3.88*Math.pow(r,10.3); // % porosity
+const S={P:280,v:1200,floor:true,dw:0.6,h:0.14,W:150,D:90};
+const fp=p=>p>=1?p.toFixed(2)+"%":p>=0.01?p.toFixed(3)+"%":p.toPrecision(2)+"%";
+function drawAbs(){const{g,w,h}=setupCanvas($("abs")),L=46,R=12,Tp=10,Bt=38,P0=60,P1=400,X=p=>L+(p-P0)/(P1-P0)*(w-L-R),Y=e=>h-Bt-e/0.75*(h-Tp-Bt);
+ g.fillStyle=withAlpha(css("--c2"),0.18);g.fillRect(L,Y(0.57),w-L-R,Y(0.43)-Y(0.57));
+ axes(g,w,h,L,R,Tp,Bt,[100,150,200,250,300,350,400].map(p=>[p,String(p)]),[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7].map(e=>[e,e.toFixed(1)]),X,Y,"laser power P (W)","absorptivity η");
+ const bare=[],pow=[];for(let p=P0;p<=P1;p+=2){const r=laser(p,S.v,0.26),q=laser(p,S.v,0.5);bare.push([X(p),Y(r.eta)]);pow.push([X(p),Y(q.eta)])}
+ line(g,bare,css("--c3"),2,[6,4]);line(g,pow,css("--c1"),2.6);
+ const cur=laser(S.P,S.v,S.floor?0.5:0.26);g.fillStyle=css("--text")||css("--c1");g.beginPath();g.arc(X(S.P),Y(cur.eta),5.5,0,7);g.fill();
+ g.fillStyle=css("--muted");g.textAlign="left";g.font="600 12px "+css("--font");g.fillText(S.v+" mm/s",L+8,Tp+14)}
+function cross(){ // geometric unfused fraction in top 30 µm layer
+ const hw=S.h*1000,W2=S.W/2,D=S.D;let un=0,tot=0;const span=hw;const nx=200,nz=30;
+ for(let i=0;i<nx;i++){const x=-span/2+(i+.5)/nx*span;for(let j=0;j<nz;j++){const z=(j+.5)/nz*TL;tot++;let mel=false;for(let k=-3;k<=3;k++){const dx=(x-k*hw)/W2,dz=z/D;if(dx*dx+dz*dz<=1){mel=true;break}}if(!mel)un++}}
+ return un/tot}
+function drawXS(){const{g,w,h}=setupCanvas($("xs"));const hw=S.h*1000,N=5,spanUm=hw*(N+1),sc=Math.min((w-20)/spanUm,(h-40)/180),x0=w/2,y0=34,X=u=>x0+u*sc,Y=z=>y0+z*sc;
+ // solid below, powder layer
+ g.fillStyle=withAlpha(css("--muted"),0.12);g.fillRect(0,Y(TL),w,h-Y(TL));
+ g.fillStyle=withAlpha(css("--warn")||"#ff9500",0.9);g.fillRect(0,Y(0),w,Y(TL)-Y(0));
+ g.fillStyle=withAlpha(css("--c1"),0.85);
+ for(let k=-Math.ceil(N/2)-1;k<=Math.ceil(N/2)+1;k++){g.beginPath();g.ellipse(X(k*hw),Y(0),S.W/2*sc,S.D*sc,0,0,Math.PI);g.fill()}
+ g.strokeStyle=css("--muted");g.setLineDash([4,3]);g.lineWidth=1;g.beginPath();g.moveTo(0,Y(TL));g.lineTo(w,Y(TL));g.stroke();g.setLineDash([]);
+ g.fillStyle=css("--muted");g.font="12px "+css("--font");g.textAlign="left";g.fillText("powder layer 30 µm",8,Y(0)-8);
+ // scale bar 100 µm
+ g.strokeStyle=css("--text");g.lineWidth=2;g.beginPath();g.moveTo(w-12-100*sc,h-12);g.lineTo(w-12,h-12);g.stroke();g.fillStyle=css("--muted");g.textAlign="right";g.fillText("100 µm",w-12,h-18)}
+function drawKH(){const{g,w,h}=setupCanvas($("kh")),L=56,R=12,Tp=10,Bt=38,r0=0.45,r1=0.9,lo=-4,hi=1,X=r=>L+(r-r0)/(r1-r0)*(w-L-R),Y=lp=>h-Bt-(lp-lo)/(hi-lo)*(h-Tp-Bt),Yp=p=>Y(Math.log10(p));
+ const band=(a,b,col)=>{g.fillStyle=withAlpha(col,0.16);g.fillRect(X(a),Tp,X(b)-X(a),h-Tp-Bt)};band(0.56,0.63,css("--c2"));band(0.61,0.80,css("--c4"));
+ axes(g,w,h,L,R,Tp,Bt,[0.5,0.6,0.7,0.8,0.9].map(r=>[r,r.toFixed(1)]),[-4,-3,-2,-1,0,1].map(e=>[e,["0.0001%","0.001%","0.01%","0.1%","1%","10%"][e+4]]),X,Y,"melt-pool depth / width","porosity");
+ const up=[],dn=[],mid=[];for(let r=r0;r<=r1+1e-9;r+=0.005){mid.push([X(r),Yp(kh(r))]);up.push([X(r),Yp(kh(r)*1.3)]);dn.push([X(r),Yp(kh(r)/1.3)])}
+ g.fillStyle=withAlpha(css("--c1"),0.18);g.beginPath();up.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));for(let i=dn.length-1;i>=0;i--)g.lineTo(dn[i][0],dn[i][1]);g.closePath();g.fill();
+ line(g,mid,css("--c1"),2.6);
+ g.strokeStyle=css("--muted");g.setLineDash([4,3]);g.lineWidth=1;g.beginPath();g.moveTo(L,Yp(0.012));g.lineTo(w-R,Yp(0.012));g.stroke();g.setLineDash([]);
+ g.fillStyle=css("--muted");g.textAlign="left";g.font="12px "+css("--font");g.fillText("CT at nominal process ≈ 0.012%",L+6,Yp(0.012)-5);
+ g.fillStyle=css("--text");g.beginPath();g.arc(X(S.dw),Yp(kh(S.dw)),5.5,0,7);g.fill()}
+function report(){
+ const c=laser(S.P,S.v,S.floor?0.5:0.26),bare=laser(S.P,S.v,0.26);
+ $("oP").textContent=S.P+" W";$("ov").textContent=S.v+" mm/s";
+ $("sx").textContent=c.x.toFixed(2);$("seta").textContent=c.eta.toFixed(2);$("sQ").innerHTML=(c.eta*S.P).toFixed(0)+" <small>W</small>";$("sd").innerHTML=(c.d*1e6).toFixed(0)+" <small>µm</small>";
+ let P50=null;for(let p=60;p<=600;p+=1){if(laser(p,S.v,0).Ae>=0.5){P50=p;break}}
+ $("verdictA").textContent=(bare.Ae<0.5?"Here the bare-plate law gives η = "+bare.Ae.toFixed(2)+", so the powder minimum raises the absorbed power by "+((0.5/bare.Ae-1)*100).toFixed(0)+"%. ":"Here the bare-plate law already gives η = "+bare.Ae.toFixed(2)+" ≥ 0.50, so the powder minimum changes nothing. ")+(P50?"At "+S.v+" mm/s the bare-plate law reaches 0.50 at about "+P50+" W.":"");
+ $("odw").textContent=S.dw.toFixed(3);const p=kh(S.dw);$("kp").textContent=fp(p);$("kr").textContent="×"+(p/0.012).toPrecision(2);$("kband").textContent=fp(p/1.3)+"–"+fp(p*1.3);
+ const in12=S.dw>=0.56&&S.dw<=0.63,in8=S.dw>=0.61&&S.dw<=0.80;
+ $("verdictK").textContent="At D/W = "+S.dw.toFixed(2)+" the fit predicts "+fp(p)+" keyhole porosity. "+(in12&&in8?"This lies in both simulated ranges (1200 and 800 mm/s).":in12?"This lies in the range the simulation found at 1200 mm/s (0.56–0.63).":in8?"This lies in the range the simulation found at 800 mm/s (0.61–0.80).":S.dw<0.56?"This is shallower than any keyhole-side pool in the paper; the fit is extrapolated here.":"This is deeper than any keyhole-side pool in the paper; the fit is extrapolated here.");
+ $("oh").textContent=S.h.toFixed(3)+" mm";$("oW").textContent=S.W+" µm";$("oD").textContent=S.D+" µm";
+ const u=cross(),r=S.D/S.W,pk=kh(r);
+ $("verdictX").textContent=(u>0.0005?"About "+(u*100).toFixed(1)+"% of the powder layer is never melted in this picture: strips between tracks become lack-of-fusion holes. ":"Every bit of the powder layer melts in this picture: no lack-of-fusion gaps. ")+"D/W = "+r.toFixed(2)+", so the keyhole fit gives about "+fp(pk)+(r>0.8?" (beyond the paper's range, extrapolated).":r<0.56?" (below the paper's keyhole-side range, extrapolated).":".");
+}
+function drawAll(){report();drawAbs();drawKH();drawXS()}
+for(const k of ["P","v","dw","h","W","D"])$(k).addEventListener("input",e=>{S[k]=+e.target.value;drawAll()});
+$("floor").addEventListener("change",e=>{S.floor=e.target.checked;drawAll()});
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(drawAll,80)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawAll);
+drawAll();
+</script>
+</body></html>
