@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>When big radiation doses choke a tumour's blood supply — Research Explorer, 9 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#sf{height:320px} canvas#cap{height:200px} canvas#sch{height:300px} canvas#tcp{height:300px}
+label span{flex:1} label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.plotwrap{margin-top:18px}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.dot::before{width:9px;height:9px;border-radius:50%}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">9 Dec 2026 · Medicine</div>
+<h1>When big radiation doses choke a tumour's blood supply</h1>
+<p class="lede">Stereotactic radiotherapy (SBRT) gives a tumour a few very large doses instead of thirty small ones. Above about 10 Gy, those doses also kill the cells lining the tumour's capillaries. The vessels collapse, the tumour runs short of oxygen, and cells die days later without being hit directly. Juan Pardo-Montero and Pedro Otero-Casal (IDIS, Santiago de Compostela) added this effect to a well-tested three-compartment model of tumour oxygen. Every curve below comes from a JavaScript port of their published MATLAB code, run live in your browser.</p>
+<p class="authors">Juan Pardo-Montero, Pedro Otero-Casal</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>High-dose radiotherapy works better than the standard dose model predicts, and part of the reason seems to be that it shuts down the tumour's own blood vessels, but until now there was no simple, fast model that clinicians could fit to real data with this effect included. This one adds four parameters to a clinically validated model, matches mouse data that the old model could not, and shows that the gap between treatment sessions can change the chance of controlling a tumour in either direction, which makes scheduling SBRT something worth optimising.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>A compartmental radiobiological model of vascular damage and indirect cell death in hypofractionated radiotherapy</strong></p>
+<p class="cite" style="margin:0">Juan Pardo-Montero, Pedro Otero-Casal (Group of Medical Physics and Biomathematics, IDIS, and Complexo Hospitalario Universitario de Santiago / Universidade de Santiago de Compostela). arXiv:2612.10932, submitted 7 December 2026. <a href="https://arxiv.org/abs/2612.10932">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.10932">PDF</a> · <a href="https://github.com/juancho-pm/vascular_damage">Code and data</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> picture a tumour as three rooms. Cells near blood vessels (P) have plenty of oxygen and keep dividing. Cells further away (I) have less oxygen, stop dividing, and are harder to kill with radiation. The furthest cells (H) are starved and slowly die off. Each room holds a fixed number of cells, set by how many working vessels there are. When radiation kills cells in P, cells from I and H move up to take their places. This is reoxygenation, and it makes the next dose work better. The new idea is that a big dose also <em>shrinks</em> rooms P and I over about a day, because vessels collapse. Cells get pushed down into the starving room, many die, and the rooms grow back as the vessels heal over the following days.</p>
+<p>The room sizes (capacities Q of P and I) after a dose D given at time t<sub>0</sub>:</p>
+<div class="eq">dQ/dt = −(Q<sub>0</sub> − Q<sub>min</sub>)/t<sub>min</sub> &nbsp;[only while t − t<sub>0</sub> &lt; t<sub>min</sub>] &nbsp;+ μ (1 − Q/Q<sub>MAX</sub>) Q</div>
+<div class="eq">Q<sub>min</sub> = Q<sub>0</sub> (1 − D<sup>m</sup> / (D<sup>m</sup> + D<sub>50</sub><sup>m</sup>))</div>
+<p>Each dose kills by the linear-quadratic model, weakened by the oxygen enhancement ratio of each room (OER<sub>I</sub> = 2.5, OER<sub>H</sub> = 1.37):</p>
+<div class="eq">SF<sub>j</sub> = exp(−α D/OER<sub>j</sub> − β D²/OER<sub>j</sub>²) &nbsp;&nbsp; TCP = exp(−0.01 · N<sub>viable</sub>)</div>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · One big dose: the old model against the new one</h2>
+<p>Song et al. (2015) irradiated tumours in mice, then took them out at 0, 2, 3 and 5 days and counted how many cells could still grow. Above 15 Gy the survival kept <em>falling</em> for days after treatment. Both curves use the authors' best-fit parameters (their Table 2), and the dots are the measurements they extracted.</p>
+<div class="controls">
+ <div><label for="D"><span>Single dose D</span> <output id="oD"></output></label><input type="range" id="D" min="5" max="30" step="1" value="20"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="s0">–</div><div class="l">surviving fraction right after the dose (new model)</div></div>
+ <div class="stat"><div class="v" id="smin">–</div><div class="l">lowest survival, and when</div></div>
+ <div class="stat"><div class="v" id="sx">–</div><div class="l">extra kill from vessel collapse</div></div>
+ <div class="stat"><div class="v" id="sqp">–</div><div class="l">smallest size of room P</div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Surviving fraction (log scale) over 7 days</div>
+<canvas id="sf" aria-label="Surviving fraction versus time after a single dose"></canvas>
+<div class="legend"><span style="--k:var(--c1)">with vessel damage (MSK vd fit)</span><span class="dash" style="--k:var(--c3)">without (MSK fit)</span><span class="dot" style="--k:var(--c2)">Song et al. data ± error</span></div></div>
+<div class="plotwrap"><div class="plot-title">Room sizes relative to before the dose (MSK vd fit)</div>
+<canvas id="cap" aria-label="Compartment capacities versus time"></canvas>
+<div class="legend"><span style="--k:var(--c1)">rooms P and I (they share the same vessel parameters, so the lines overlap)</span></div></div>
+<p class="verdict" id="vA"></p>
+</section>
+
+<section class="card" aria-labelledby="s-h">
+<h2 id="s-h">2 · Design a schedule</h2>
+<p>This panel uses the authors' "semi-realistic clinical" reference values (their Table 1: α = 0.4 Gy<sup>−1</sup>, α/β = 10 Gy, doubling time 60 d, 10<sup>9</sup> cells). Change the dose, the number of sessions and the gap between them, and the vessel parameters D<sub>50</sub> and μ.</p>
+<div class="controls">
+ <div><label for="d"><span>Dose per session</span> <output id="od"></output></label><input type="range" id="d" min="2" max="24" step="1" value="10"></div>
+ <div><label for="n"><span>Number of sessions</span> <output id="on"></output></label><input type="range" id="n" min="1" max="5" step="1" value="3"></div>
+ <div><label for="g"><span>Gap between sessions</span> <output id="og"></output></label><input type="range" id="g" min="0.5" max="14" step="0.5" value="2"></div>
+ <div><label for="d50"><span>Vessel damage D<sub>50</sub></span> <output id="od50"></output></label><input type="range" id="d50" min="5" max="30" step="1" value="10"></div>
+ <div><label for="mu"><span>Vessel recovery rate μ</span> <output id="omu"></output></label><input type="range" id="mu" min="0.2" max="2" step="0.02" value="0.46"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="nv">–</div><div class="l">expected viable cells after the last session, with vessel damage</div></div>
+ <div class="stat"><div class="v" id="nn">–</div><div class="l">without vessel damage</div></div>
+ <div class="stat"><div class="v" id="rt">–</div><div class="l">effect of vessel damage</div></div>
+ <div class="stat"><div class="v" id="qm">–</div><div class="l">smallest size of room P</div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Viable tumour cells (log scale)</div>
+<canvas id="sch" aria-label="Viable cells over the treatment schedule"></canvas>
+<div class="legend"><span style="--k:var(--c1)">with vessel damage</span><span class="dash" style="--k:var(--c3)">without</span><span style="--k:var(--c4)">size of room P (right axis, 0–100%)</span></div></div>
+<p class="verdict" id="vS"></p>
+<p class="note">This panel runs one exact set of parameters. With these values the intermediate room starts empty, so cells sit only in P and H. Tumour control probability, TCP = exp(−0.01 N), is close to 100% once fewer than about 10 cells are expected to survive, so large schedules all look curative here. Real tumours vary, which is why the paper averages over 1,000 varied parameter sets (panel 3). When I re-ran the repository code over the authors' saved parameter sets, it reproduced their no-damage curve to within 0.002 but gave somewhat lower values with vessel damage than the published curves, so treat this panel as qualitative.</p>
+</section>
+
+<section class="card" aria-labelledby="t-h">
+<h2 id="t-h">3 · The best gap between three 16 Gy sessions (paper's Figure 6)</h2>
+<p>These are the authors' published tumour-control curves from their data file, each averaged over 1,000 parameter sets (standard deviation 20%).</p>
+<div class="controls">
+ <div><label for="td50"><span>D<sub>50</sub></span> <output id="otd50"></output></label><input type="range" id="td50" min="0" max="2" step="1" value="0"></div>
+ <div><label for="tmu"><span>Recovery rate μ</span> <output id="otmu"></output></label><input type="range" id="tmu" min="0" max="2" step="1" value="0"></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Tumour control probability against gap between sessions</div>
+<canvas id="tcp" aria-label="TCP versus inter-fraction gap"></canvas>
+<div class="legend"><span style="--k:var(--c1)">with vessel damage</span><span class="dash" style="--k:var(--c3)">without</span></div></div>
+<p class="verdict" id="vT"></p>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Fit to Song et al. (16 survival points)</th><th class="n">MSK (old)</th><th class="n">MSK vd (new)</th></tr></thead>
+<tbody>
+<tr><td>Weighted cost (lower is better)</td><td class="n">11.88</td><td class="n">5.33</td></tr>
+<tr><td>α (Gy<sup>−1</sup>)</td><td class="n">0.022</td><td class="n">0.150</td></tr>
+<tr><td>α/β (Gy)</td><td class="n">1.0 (at limit)</td><td class="n">5.97</td></tr>
+<tr><td>D<sub>50</sub>, dose that halves the rooms (Gy)</td><td class="n">–</td><td class="n">10.46</td></tr>
+<tr><td>Vessel recovery rate μ (d<sup>−1</sup>)</td><td class="n">–</td><td class="n">0.640</td></tr>
+<tr><td>Time to minimum t<sub>min</sub> (d)</td><td class="n">–</td><td class="n">0.50</td></tr>
+</tbody></table></div>
+<ul>
+ <li>The shape of the collapse was checked against the group's earlier reaction-diffusion model of oxygen around capillaries: room P drops to its minimum about 20 hours after the dose and then recovers, and the Hill curve for Q<sub>min</sub> fits the simulated minima well.</li>
+ <li>The old model could only fit the data at 10 Gy, and it did so with an implausible α/β of 1 Gy. The new one fits all four doses with realistic values.</li>
+ <li>Survival is most sensitive to OER<sub>I</sub>, α and D<sub>50</sub> (Sobol total indices 0.44, 0.23, 0.12), so vessel damage is needed to explain the data.</li>
+ <li>At 2 Gy a day, vessel damage barely changes the TCP curve (dose for 50% control ≈ 51.5 Gy). At 16 Gy × 3, it raises TCP for short gaps, lowers it for long gaps by slowing reoxygenation, and can add a dip at 2–3 days.</li>
+</ul>
+<p class="note">This is a model study fitted to one mouse dataset, and the TCP curves are illustrations, not clinical guidance. Mouse studies with endothelium-sensitive tumours dispute how much vessel death matters for cure, as the authors note.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>In <strong>1</strong>, step the dose from 10 to 20 Gy. At 10 Gy both models agree. At 15 Gy and above, the new model's survival falls about tenfold over the first two days, as the mouse data do, while the old model stays flat.</li>
+ <li>In <strong>2</strong>, keep 10 Gy × 3 and slide the gap from 0.5 to 14 days. Watch the room-P line collapse after each session and grow back, and how the solid and dashed cell counts trade places as the gap changes. Raise D<sub>50</sub> to about 25 Gy and the two curves merge.</li>
+ <li>Switch to 2 Gy and 5 sessions: small doses hardly shrink the rooms, which is why the standard model works fine for conventional radiotherapy.</li>
+ <li>For research use, fit the four extra parameters (t<sub>min</sub>, μ, D<sub>50</sub>, m) to your own preclinical or clinical response data with the authors' <a href="https://github.com/juancho-pm/vascular_damage">MATLAB code</a>, then compare candidate SBRT schedules by TCP. The model runs in milliseconds.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const DATA={"tcp":{"none":[0.5536,0.5935,0.6578,0.7293,0.7871,0.8282,0.8677,0.8946,0.9076,0.9158,0.9236,0.9343,0.9393,0.9391,0.9394,0.9366,0.9339,0.9277,0.9218,0.9124,0.8971],"10_0.462":[0.8269,0.7706,0.7105,0.7344,0.7884,0.81,0.8067,0.8059,0.8057,0.7949,0.7947,0.7908,0.7843,0.7791,0.7775,0.7753,0.771,0.7676,0.765,0.7562,0.7494],"10_0.924":[0.7308,0.6578,0.6798,0.7488,0.7749,0.7902,0.7959,0.8014,0.8021,0.8006,0.8025,0.8057,0.7979,0.7919,0.7868,0.7852,0.7809,0.7756,0.7661,0.7571,0.7437],"10_1.848":[0.6286,0.613,0.6802,0.7355,0.7735,0.7973,0.8103,0.816,0.8259,0.8305,0.833,0.8311,0.8319,0.8303,0.8275,0.8245,0.821,0.8136,0.802,0.7928,0.7787],"15_0.462":[0.7467,0.727,0.7284,0.7895,0.8455,0.8736,0.8842,0.8877,0.8866,0.8901,0.8875,0.8858,0.8826,0.8831,0.8807,0.8778,0.8768,0.8707,0.8661,0.8604,0.8504],"15_0.924":[0.6803,0.6773,0.7371,0.8053,0.8389,0.8637,0.8788,0.8863,0.8971,0.9026,0.9075,0.9051,0.9048,0.9045,0.9038,0.9031,0.899,0.895,0.889,0.8761,0.8661],"15_1.848":[0.6223,0.6625,0.7361,0.7907,0.8372,0.8684,0.8906,0.9077,0.9135,0.9238,0.9299,0.9353,0.9378,0.9398,0.9404,0.9372,0.9327,0.927,0.915,0.9081,0.8945],"20_0.462":[0.6815,0.6806,0.7079,0.7837,0.8513,0.8871,0.9138,0.9231,0.9317,0.943,0.9446,0.9455,0.9472,0.9484,0.9475,0.9462,0.943,0.9408,0.9355,0.9267,0.9132],"20_0.924":[0.6324,0.656,0.7286,0.7961,0.8476,0.8806,0.9048,0.9208,0.9257,0.9382,0.9431,0.9475,0.9489,0.9511,0.951,0.9483,0.9462,0.9412,0.933,0.923,0.9135],"20_1.848":[0.5977,0.6478,0.7241,0.7802,0.8297,0.8676,0.8964,0.917,0.9257,0.9346,0.9442,0.9491,0.9526,0.9545,0.9542,0.9528,0.9482,0.9454,0.933,0.9265,0.9133]},"sf":[[0.1994,0.1377,0.1714,0.143],[0.0614,0.0153,0.0077,0.0113],[0.0435,0.0017,0.0058,0.0068],[0.002,0.0008,0.001,0.0002]],"dsf":[[0.1282,0.12,0.1414,0.0706],[0.05440837500000001,0.0129105,0.0064125,0.009404999999999998],[0.0224,0.0013,0.0035,0.0037],[0.0014,0.0007,0.0009,0.00012705000000000003]],"pMSK":[0.022217849473343418,1.0,2.5,1.37,27.91169533486649,2.0,1.0240490160193896,0.3635,0.3161,0.45,1000000000.0,3.0,100.0,1.0,1000000000.0,2.0],"pVD":[0.14995429689178053,5.970652186010943,2.5,1.37,12.591628148128708,1.7414541170285436,0.5,0.3163955975516115,0.1757048057531355,0.05322203440163924,1000000000.0,3.0,0.5004915441918965,1.0824376531579218,10.462451614300013,10.0]};
+
+// Port of model_msk_vd.m (Pardo-Montero & Otero-Casal, github.com/juancho-pm/vascular_damage)
+// p: [alpha, a/b, OER_I, OER_H, Td, Tc, Th, fpro, GF, km, Ntot, Tlysis, tmin, Tmu(doubling time of recovery), D50, m]
+function simulate(p, doses, TMAX, dt, rec){
+  const [al,ab,OI,OH,Td,Tc,Th,fp,GF,km,NT,,tmin0,Tmu,D50,mh]=p, be=al/ab, mu=Math.LN2/Tmu;
+  const NP0=NT*GF/fp, NH0=GF*(1-Tc/(Td*GF))*(Th/Tc)*NT, NI0=NT-NP0-NH0;
+  if(!(NI0>=0&&NH0>=0&&NP0<=NT)) return null;
+  const PM=NP0, IM=NI0; let QP=NP0, QI=NI0, QPa=QP, QIa=QI, QPm=0, QIm=0, tmin=-1e9;
+  let Pv=NP0,Iv=NI0,Hv=NH0,Pd=0,Id=0,Hd=0;
+  const n=Math.round(TMAX/dt), doseAt=new Map(doses.map(([t,d])=>[Math.round(t/dt),d]));
+  const gP=fp*Math.LN2/Tc, gH=Math.LN2/Th, dP=(1-2*km)*fp*Math.LN2/Tc;
+  const hill=D=>1-Math.pow(D,mh)/(Math.pow(D50,mh)+Math.pow(D,mh));
+  for(let i=0;i<=n;i++){
+    const t=i*dt; let sP=1,sI=1,sH=1; const D=doseAt.get(i);
+    if(D!==undefined){ sP=Math.exp(-al*D-be*D*D); sI=Math.exp(-al/OI*D-be/(OI*OI)*D*D); sH=Math.exp(-al/OH*D-be/(OH*OH)*D*D);
+      QPm=QP*hill(D); QIm=QI*hill(D); QPa=QP; QIa=QI; tmin=tmin0+t; }
+    const nPv=Pv*(1+gP*dt)*sP, nIv=Iv*sI, nHv=Hv*(1-gH*dt)*sH;
+    const nPd=Pd*(1-dP*dt)+Pv*(1-sP), nId=Id+Iv*(1-sI), nHd=Hd*(1-gH*dt)+Hv*(1-sH);
+    Pv=Math.max(nPv,0);Iv=Math.max(nIv,0);Hv=Math.max(nHv,0);Pd=Math.max(nPd,0);Id=Math.max(nId,0);Hd=Math.max(nHd,0);
+    let dQP=0,dQI=0; if(t<tmin){dQP=-(QPa-QPm)/tmin0*dt; dQI=-(QIa-QIm)/tmin0*dt;}
+    QP=QP+dQP+dt*QP*mu*(1-QP/PM); QI=QI+dQI+dt*QI*mu*(1-QI/IM);
+    if(QP<QPm)QP=QPm; if(QI<QIm)QI=QIm;
+    // reorganisation (reorganizacion in the MATLAB code)
+    const mv=(a,b)=>a+b; let fill=(Pv+Pd)/QP;
+    const fillI=()=>IM===0||QI===0?1:(Iv+Id)/QI;
+    const HtoI=()=>{const fI=fillI(); if(fI<1){const s=Hv+Hd; const f=s>0?Math.min((1-fI)*QI/s,1):0; Iv+=Hv*f;Id+=Hd*f;Hv*=1-f;Hd*=1-f;} else {Hv+=Iv*(1-1/fI);Hd+=Id*(1-1/fI);Iv/=fI;Id/=fI;}};
+    if(fill>1){ Iv+=Pv*(1-1/fill); Id+=Pd*(1-1/fill); Pv/=fill; Pd/=fill; HtoI(); }
+    else { let s=Iv+Id, f=s>0?Math.min((1-fill)*QP/s,1):0; Pv+=Iv*f;Pd+=Id*f;Iv*=1-f;Id*=1-f;
+      fill=(Pv+Pd)/QP; if(fill<1){s=Hv+Hd; f=s>0?Math.min((1-fill)*QP/s,1):0; Pv+=Hv*f;Pd+=Hd*f;Hv*=1-f;Hd*=1-f;}
+      HtoI(); }
+    if(rec) rec(t+dt,Pv,Iv,Hv,Pd,Id,Hd,QP/PM,QI/IM,NT);
+  }
+  return {Pv,Iv,Hv,Pd,Id,Hd,NT};
+}
+
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const[v,lab]of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(lab,L-6,Y(v)+4)}
+ g.textAlign="center";g.fillText(xl,(L+w-R)/2,h-4);g.save();g.translate(12,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}
+const sup=n=>String(n).split("").map(c=>"⁰¹²³⁴⁵⁶⁷⁸⁹⁻"["0123456789-".indexOf(c)]).join("");
+const pow10=e=>"10"+sup(e);
+const sci=x=>{if(x>=1e-2&&x<1e4)return x>=1?x.toFixed(x<10?2:0):x.toPrecision(2);const e=Math.floor(Math.log10(x)),m=x/Math.pow(10,e);return m.toFixed(1)+"×"+pow10(e)};
+const SONG_D=[10,15,20,30],SONG_T=[0,2,3,5],dt=0.01;
+// ---- panel 1
+function runSingle(par,D){const t=[],sf=[],qp=[],qi=[];simulate(par,[[0,D]],7,dt,(tt,Pv,Iv,Hv,Pd,Id,Hd,a,b,NT)=>{t.push(tt-dt);sf.push((Pv+Iv+Hv)/NT);qp.push(a);qi.push(b)});return{t,sf,qp,qi}}
+function drawA(){const D=+$("D").value;$("oD").textContent=D+" Gy";
+ const V=runSingle(DATA.pVD,D),M=runSingle(DATA.pMSK,D);
+ let imin=0;V.sf.forEach((v,i)=>{if(v<V.sf[imin])imin=i});
+ const qmin=Math.min(...V.qp),fx=V.sf[0]/V.sf[imin];
+ $("s0").textContent=sci(V.sf[0]);$("smin").textContent=sci(V.sf[imin])+" · day "+V.t[imin].toFixed(1);
+ $("sx").textContent=fx<1.05?"none":"×"+fx.toFixed(fx<10?1:0);$("sqp").textContent=Math.round(qmin*100)+"%";
+ {const{g,w,h}=setupCanvas($("sf")),L=52,R=12,Tp=10,Bt=38,lo=-4,hi=0,X=t=>L+t/7*(w-L-R),Y=v=>Tp+(hi-Math.log10(Math.max(v,1e-6)))/(hi-lo)*(h-Tp-Bt);
+  axes(g,w,h,L,R,Tp,Bt,[0,1,2,3,4,5,6,7].map(t=>[t,String(t)]),[0,-1,-2,-3,-4].map(e=>[Math.pow(10,e),e===0?"1":pow10(e)]),X,Y,"days after the dose","surviving fraction");
+  const step=4;line(g,M.t.filter((_,i)=>i%step==0).map((t,k)=>[X(t),Y(M.sf[k*step])]),css("--c3"),2,[6,4]);
+  line(g,V.t.filter((_,i)=>i%step==0).map((t,k)=>[X(t),Y(V.sf[k*step])]),css("--c1"),2.6);
+  const k=SONG_D.indexOf(D);if(k>=0){g.strokeStyle=css("--c2");g.fillStyle=css("--c2");g.lineWidth=1.5;SONG_T.forEach((t,j)=>{const v=DATA.sf[k][j],e=DATA.dsf[k][j];g.beginPath();g.moveTo(X(t),Y(v+e));g.lineTo(X(t),Y(Math.max(v-e,1e-6)));g.stroke();g.beginPath();g.arc(X(t),Y(v),5,0,7);g.fill()})}
+  else{g.fillStyle=css("--muted");g.textAlign="right";g.font="12px "+css("--font");g.fillText("data at 10, 15, 20 and 30 Gy",w-R-6,Tp+14)}}
+ {const{g,w,h}=setupCanvas($("cap")),L=52,R=12,Tp=10,Bt=38,X=t=>L+t/7*(w-L-R),Y=v=>Tp+(1-v)*(h-Tp-Bt);
+  axes(g,w,h,L,R,Tp,Bt,[0,1,2,3,4,5,6,7].map(t=>[t,String(t)]),[0,0.25,0.5,0.75,1].map(v=>[v,Math.round(v*100)+"%"]),X,Y,"days after the dose","room size");
+  line(g,V.t.map((t,i)=>[X(t),Y(V.qp[i])]),css("--c1"),2.6)}
+ $("vA").textContent=D<=11?"At "+D+" Gy the vessels lose up to "+Math.round((1-qmin)*100)+"% of their capacity, but few cells starve, so both models give almost the same flat survival curve.":"At "+D+" Gy room P shrinks to "+Math.round(qmin*100)+"% within half a day. Starved cells die, so survival keeps falling to day "+V.t[imin].toFixed(1)+" ("+(fx<1.05?"no":"×"+fx.toFixed(fx<10?1:0))+" extra kill), then creeps back up as vessels and cells regrow. The old model has no way to make survival fall after the dose."}
+// ---- panel 2
+const REF=[0.4,10,2.5,1.37,60,2,3,0.5,0.3,0.3,1e9,3,1,0,10,2];
+function sched(d,n,g,D50,mu,vd){const p=REF.slice();p[13]=Math.LN2/mu;p[14]=vd?D50:1e9;const doses=[];for(let k=0;k<n;k++)doses.push([k*g,d]);const end=(n-1)*g,T=end+7,t=[],nv=[],qp=[];let atEnd=null;
+ simulate(p,doses,T,dt,(tt,Pv,Iv,Hv,Pd,Id,Hd,a)=>{const v=Pv+Iv+Hv;t.push(tt-dt);nv.push(v);qp.push(a);if(atEnd===null&&tt-dt>=end-1e-9)atEnd=v});return{t,nv,qp,atEnd,T}}
+function drawS(){const d=+$("d").value,n=+$("n").value,g=+$("g").value,D50=+$("d50").value,mu=+$("mu").value;
+ $("od").textContent=d+" Gy";$("on").textContent=n;$("og").textContent=g+" d";$("od50").textContent=D50+" Gy";$("omu").textContent=mu.toFixed(2)+" d⁻¹";
+ $("g").disabled=n===1;
+ const V=sched(d,n,g,D50,mu,true),N=sched(d,n,g,D50,mu,false),tcp=x=>Math.exp(-0.01*x);
+ const ratio=N.atEnd/V.atEnd;$("nv").textContent=sci(V.atEnd);$("nn").textContent=sci(N.atEnd);$("rt").textContent=ratio>=1.1?"×"+sci(ratio)+" fewer":ratio<=0.9?"×"+sci(1/ratio)+" more":"≈ none";$("qm").textContent=Math.round(Math.min(...V.qp)*100)+"%";
+ const{g:c,w,h}=setupCanvas($("sch")),L=52,R=40,Tp=10,Bt=38,hi=9.2,lo=Math.min(Math.floor(Math.log10(Math.max(Math.min(...V.nv,...N.nv),1e-3)))-0.2,7),X=t=>L+t/V.T*(w-L-R),Y=v=>Tp+(hi-Math.log10(Math.max(v,1e-3)))/(hi-lo)*(h-Tp-Bt);
+ const yt=[];for(let e=Math.ceil(lo);e<=9;e++)if((9-e)%Math.max(1,Math.ceil((9-lo)/6))===0)yt.push([Math.pow(10,e),pow10(e)]);
+ const span=V.T,stp=span>30?5:span>12?2:1,xt=[];for(let t=0;t<=span+1e-9;t+=stp)xt.push([t,String(t)]);
+ axes(c,w,h,L,R,Tp,Bt,xt,yt,X,Y,"days from the first session","viable cells");
+ const Yq=q=>Tp+(1-q)*(h-Tp-Bt);c.fillStyle=css("--muted");c.textAlign="left";c.font="12px "+css("--font");[0,0.5,1].forEach(q=>c.fillText(Math.round(q*100)+"%",w-R+4,Yq(q)+4));
+ const k=Math.max(1,Math.floor(V.t.length/600));const sub=(A,f)=>A.t.filter((_,i)=>i%k==0).map((t,j)=>[X(t),f(A,j*k)]);
+ line(c,sub(V,(A,i)=>Yq(A.qp[i])),css("--c4"),1.6);line(c,sub(N,(A,i)=>Y(A.nv[i])),css("--c3"),2,[6,4]);line(c,sub(V,(A,i)=>Y(A.nv[i])),css("--c1"),2.6);
+
+ $("vS").textContent=n===1?"One session of "+d+" Gy: vessel damage leaves "+sci(V.atEnd)+" viable cells right after the dose; the extra starvation deaths follow over the next days, as the curve shows.":(ratio>1.1?"Vessel damage leaves "+ratio.toFixed(ratio<10?1:0)+"× fewer viable cells by the last session: later sessions land while cells are still starved and the rooms are small.":ratio<0.9?"Vessel damage leaves "+(1/ratio).toFixed(1/ratio<10?1:0)+"× more viable cells: shrunken rooms hold cells in the radiation-resistant hypoxic room, so reoxygenation before the next session is weaker.":"With this schedule vessel damage barely changes the outcome (within 10%).")}
+// ---- panel 3
+const D50S=[10,15,20],MUS=[0.462,0.924,1.848];
+function drawT(){const D50=D50S[+$("td50").value],mu=MUS[+$("tmu").value];$("otd50").textContent=D50+" Gy";$("otmu").textContent=mu+" d⁻¹";
+ const y=DATA.tcp[D50+"_"+mu],y0=DATA.tcp.none,gs=y.map((_,i)=>i+1);
+ const{g,w,h}=setupCanvas($("tcp")),L=52,R=12,Tp=10,Bt=38,lo=0.5,hi=1,X=t=>L+(t-1)/20*(w-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,[1,3,5,7,9,11,13,15,17,19,21].map(t=>[t,String(t)]),[0.5,0.6,0.7,0.8,0.9,1].map(v=>[v,Math.round(v*100)+"%"]),X,Y,"gap between sessions (days)","TCP");
+ line(g,gs.map(t=>[X(t),Y(y0[t-1])]),css("--c3"),2,[6,4]);line(g,gs.map(t=>[X(t),Y(y[t-1])]),css("--c1"),2.6);
+ g.fillStyle=css("--c1");gs.forEach(t=>{g.beginPath();g.arc(X(t),Y(y[t-1]),3,0,7);g.fill()});
+ const bi=y.indexOf(Math.max(...y)),bi0=y0.indexOf(Math.max(...y0));
+ $("vT").textContent="With D₅₀ = "+D50+" Gy and μ = "+mu+" d⁻¹, the best gap is "+(bi+1)+(bi?" days":" day")+" (TCP "+Math.round(y[bi]*100)+"%), against "+(bi0+1)+(bi0?" days":" day")+" ("+Math.round(y0[bi0]*100)+"%) without vessel damage. A 1-day gap gives "+Math.round(y[0]*100)+"% instead of "+Math.round(y0[0]*100)+"%."}
+["D"].forEach(i=>$(i).addEventListener("input",drawA));["d","n","g","d50","mu"].forEach(i=>$(i).addEventListener("input",drawS));["td50","tmu"].forEach(i=>$(i).addEventListener("input",drawT));
+const all=()=>{drawA();drawS();drawT()};all();addEventListener("resize",all);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",all);
+</script>
+</body></html>
