@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Let the data centres wait for the sun — Research Explorer, 10 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#disp{height:340px} canvas#dcl{height:180px} canvas#sweep{height:300px}
+label span{flex:1} label output{white-space:nowrap}
+label.toggle{justify-content:flex-start;margin:4px 0 16px}
+.stats{grid-template-columns:repeat(3,1fr)} @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:16px 0 18px;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.plotwrap{margin-top:18px}
+td.n,th.n{text-align:right} th{text-align:left} .tablewrap{overflow-x:auto}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.blk::before{height:10px;width:12px;border-radius:3px;opacity:.75}
+:root{--solar:#e8a100;--wind:#248a3d;--nuc:#8944ab;--coal:#6e6e73;--gascc:#0062cc;--gasct:#c93400}
+@media(prefers-color-scheme:dark){:root{--solar:#ffd60a;--wind:#30d158;--nuc:#da8fff;--coal:#98989d;--gascc:#64a8ff;--gasct:#ff9f0a}}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">10 Dec 2026 · Energy &amp; Climate</div>
+<h1>Let the data centres wait for the sun</h1>
+<p class="lede">AI data centres are about to add tens of gigawatts of round-the-clock demand to grids that still burn a lot of coal and gas. A Purdue team asked what happens if those data centres move some of their work around within each day, using more power when the sun is up and less in the evening, without doing any less computing. They fed that option into a long-range grid-planning model of the US Midwest (MISO) out to 2046. Below, the paper's shifting rule runs live on a simplified 2046 day so you can watch the gas peak shrink.</p>
+<p class="authors">Dipanjan Ghose, Wangbo Tang, Jun He, Haixiang Sun, David R Johnson, Andrew L Liu, S Sivaranjani</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Data centre growth is a big reason utilities want to build new gas plants, and this study shows that if data centres can move up to half of each hour's power use to other hours of the same day, the Midwest grid would build about 17 GW less gas, add about 19 GW more solar and save about USD 6 billion in system costs to 2046 in its high-growth case. That turns flexible computing into something planners and regulators can count on when they approve new power plants and write supply contracts for large loads, rather than an optional extra for easing a few peak hours.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Data Center Flexibility Mitigates Costs and Emissions Across Coal Policy Pathways: Evidence from the U.S. Midwest</strong></p>
+<p class="cite" style="margin:0">Dipanjan Ghose, Wangbo Tang, Jun He, Haixiang Sun, David R Johnson, Andrew L Liu, S Sivaranjani (Purdue University). arXiv:2612.12400 [eess.SY], submitted 8 December 2026. <a href="https://arxiv.org/abs/2612.12400">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.12400">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> a power grid has to match supply and demand every hour. Solar is cheap but only shines in the middle of the day, so the hardest hours are the evening, when people get home and the sun has gone. Those hours decide how many gas plants get built. Data centres normally draw the same power all day. The authors let each one run up to φ (phi) more or less in any hour, as long as it uses the same total energy over the day. Training runs and batch jobs can wait a few hours, so this is realistic. They then let the SWITCH planning model choose which plants to build and run from 2026 to 2046 in each of three growth scenarios. The more flexible the data centres, the more of the new build goes to solar instead of gas.</p>
+<p>With l<sub>t</sub> the data centre's normal (flat) demand in hour t and u<sub>t</sub> the shift the model chooses (the paper's equations 7 to 9):</p>
+<div class="eq">−φ l<sub>t</sub> ≤ u<sub>t</sub> ≤ φ l<sub>t</sub> &nbsp;&nbsp;&nbsp; Σ<sub>hours of the day</sub> u<sub>t</sub> = 0 &nbsp;&nbsp;&nbsp; demand<sub>t</sub> = b<sub>t</sub> + l<sub>t</sub> + u<sub>t</sub></div>
+<p>When the plants are fixed and every hour's running cost is the same increasing (convex) function of the load left after wind, solar and nuclear, the cheapest choice of u<sub>t</sub> is <em>water-filling</em>: pour the moveable load into the lowest hours until the remaining load is as flat as the ±φ limits allow. This demo uses that rule:</p>
+<div class="eq">u<sub>t</sub> = clip(λ − n<sub>t</sub>, −φ l, +φ l), &nbsp; with λ chosen so that Σ u<sub>t</sub> = 0 &nbsp;&nbsp; (n<sub>t</sub> = demand − solar − wind − nuclear)</div>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · Shift the data centres on a 2046 day</h2>
+<p>A simplified day for the Midwest grid in 2046, scaled to the paper's numbers: background demand runs from 89.9 GW before dawn to a 151 GW evening peak, and data centres add a flat 22, 29 or 38 GW (low, medium or high growth). Coal (16.5 GW) and nuclear (12.7 GW) are the 2046 fleet from the paper. The solar and wind shapes, the fuel prices and the emission rates are my own round numbers, chosen only to illustrate the effect.</p>
+<div class="controls">
+ <div><label for="gr"><span>Data centre growth</span> <output id="ogr"></output></label><input type="range" id="gr" min="0" max="2" step="1" value="2"></div>
+ <div><label for="phi"><span>Flexibility ±φ</span> <output id="ophi"></output></label><input type="range" id="phi" min="0" max="50" step="1" value="50"></div>
+ <div><label for="sol"><span>Solar capacity</span> <output id="osol"></output></label><input type="range" id="sol" min="40" max="220" step="5" value="140"></div>
+ <div><label for="win"><span>Wind capacity</span> <output id="owin"></output></label><input type="range" id="win" min="20" max="140" step="5" value="70"></div>
+</div>
+<label class="toggle"><input type="checkbox" id="cf" checked> Coal is cheaper to run than gas (coal runs first)</label>
+<div class="stats">
+ <div class="stat"><div class="v" id="sPk">–</div><div class="l">peak that gas plants must cover</div></div>
+ <div class="stat"><div class="v" id="sFos">–</div><div class="l">electricity from coal and gas (GWh per day)</div></div>
+ <div class="stat"><div class="v" id="sCo2">–</div><div class="l">CO₂ (thousand tonnes per day)</div></div>
+ <div class="stat"><div class="v" id="sFuel">–</div><div class="l">fuel bill (USD million per day)</div></div>
+ <div class="stat"><div class="v" id="sCur">–</div><div class="l">wind and solar thrown away (GWh per day)</div></div>
+ <div class="stat"><div class="v" id="sRng">–</div><div class="l">daily swing in load left for fuel plants</div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Who supplies each hour (stacked) and total demand</div>
+<canvas id="disp" aria-label="Hourly dispatch stack and demand"></canvas>
+<div class="legend"><span class="blk" style="--k:var(--nuc)">nuclear</span><span class="blk" style="--k:var(--coal)">coal</span><span class="blk" style="--k:var(--wind)">wind</span><span class="blk" style="--k:var(--solar)">solar used</span><span class="blk" style="--k:var(--gascc)">gas, combined cycle</span><span class="blk" style="--k:var(--gasct)">gas, peakers</span><span style="--k:var(--cx)">demand after shifting</span><span class="dash" style="--k:var(--cx)">demand if data centres stay flat</span></div></div>
+<div class="plotwrap"><div class="plot-title">Data centre power use, GW (the band is ±φ around the flat line)</div>
+<canvas id="dcl" aria-label="Data centre load profile"></canvas></div>
+<p class="verdict" id="vA"></p>
+</section>
+
+<section class="card" aria-labelledby="s-h">
+<h2 id="s-h">2 · Sweep the flexibility from 0 to ±50%</h2>
+<p>The same day, re-solved for every flexibility level with your settings from panel 1. Each line is the change against inflexible data centres. The paper's planning model also rebuilds the plant fleet at each level, so its savings are larger than these one-day dispatch savings.</p>
+<div class="plotwrap"><div class="plot-title">Change against φ = 0 (%)</div>
+<canvas id="sweep" aria-label="Percent change versus flexibility"></canvas>
+<div class="legend"><span style="--k:var(--c1)">gas peak to cover</span><span style="--k:var(--c2)">fuel bill</span><span style="--k:var(--c3)">CO₂</span><span class="dash" style="--k:var(--coal)">coal generation</span></div></div>
+<p class="verdict" id="vS"></p>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<p>Results for 2046 at ±50% flexibility compared with inflexible data centres (SWITCH capacity-expansion model of MISO, constant 2018 USD).</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Data centre growth</th><th class="n">Low</th><th class="n">Medium</th><th class="n">High</th></tr></thead>
+<tbody>
+<tr><td>Gas capacity built (GW)</td><td class="n">−10.0</td><td class="n">−13.4</td><td class="n">−16.8</td></tr>
+<tr><td>Solar capacity built (GW)</td><td class="n">+9.5</td><td class="n">+13.4</td><td class="n">+18.7</td></tr>
+<tr><td>Discounted system cost, 2026–2046 (USD billion)</td><td class="n">−3.83</td><td class="n">−4.82</td><td class="n">−5.97</td></tr>
+<tr><td>Annual CO₂ in 2046 (Mt)</td><td class="n">−14.7</td><td class="n">−17.8</td><td class="n">−21.0</td></tr>
+<tr><td>Annual CO₂ in 2046, inflexible case (Mt)</td><td class="n">303.1</td><td class="n">–</td><td class="n">336.3</td></tr>
+</tbody></table></div>
+<ul>
+ <li>Total installed capacity barely changes (+0.2 GW under high growth). Flexibility changes <em>what</em> gets built, not how much.</li>
+ <li>About 81% of the savings come from burning less fuel and another 12% from lower fixed costs of generators, so the value is in running a cleaner fleet, not only in avoiding peak plants. Battery capacity also falls by 2.44 GW (31%), so shifting partly does the job of storage.</li>
+ <li>The representative-day peak falls by 10.6–12.6 GW (5.4–6.0%) and the daily peak-to-trough range narrows by 18–21%, as load moves from late afternoon and evening into the morning and early afternoon.</li>
+ <li>Flexibility is not always cleaner at every step. Under high growth in 2036, ±30% flexibility <em>raised</em> NOx by 1.99 kt because dispatch moved 3.30 TWh onto coal. At ±50%, extra renewables reverse this. Panel 2 shows the same kind of reversal when coal is the cheap fuel.</li>
+ <li>Keeping 2.485 GW of coal plants open by order saves only 0.33–0.37% a year but adds 3.8–4.5% CO₂. The repealed 2024 EPA Section 111 rules would cut 2046 CO₂ by 27.1% for 4.9% more cost. Under either policy, ±50% flexibility still saves about USD 6 billion.</li>
+</ul>
+<p class="note">The paper treats shifting as free and lossless, keeps each day's data centre energy fixed, and uses representative days of 48 hourly timepoints, so real-world savings depend on how much computing can actually wait. The demo above solves only one day's dispatch with a fixed fleet and illustrative prices. It shows the mechanism, not the paper's numbers.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>In <strong>1</strong>, drag ±φ from 0 to 50%. The data centre line dips in the evening and bulges around noon, and the gas-peaker wedge at 6 pm shrinks. The first stat is roughly how much gas capacity the grid no longer needs to build.</li>
+ <li>Push solar to about 200 GW with flexibility at 0. Some solar gets thrown away at midday. Add flexibility and the data centres soak it up.</li>
+ <li>With "coal runs first" ticked, set solar to 180 GW and wind to 80 GW, then watch CO₂ in panel 2. The fuel bill keeps falling, but CO₂ can rise once the shifted load lands on coal instead of spare solar. That is the paper's warning: flexibility helps most when it is paired with clean supply. Untick it and CO₂ falls steadily.</li>
+ <li>For planners and regulators: represent large flexible loads with the ±φ, same-energy-per-day constraint in capacity-expansion studies (it is a few lines in SWITCH or any similar model), and consider writing flexibility commitments into large-load supply agreements or tariffs.</li>
+ <li>For data centre operators: the scheduling target is simple. Run deferrable jobs when the grid's leftover load is lowest, which in a solar-heavy grid means late morning to mid-afternoon.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const B=[104,98,94,91,89.9,91,96,103,110,116,121,125,129,133,137,141,145,149,151,150,145,135,123,112];
+const DC={low:22.1,med:29.1,high:38.1};
+const SOL=B.map((_,h)=>{const x=(h+0.5-6)/13;return x>0&&x<1?0.78*Math.pow(Math.sin(Math.PI*x),1.2):0});
+const WIN=B.map((_,h)=>0.36+0.08*Math.cos(2*Math.PI*(h-2)/24));
+const NUC=12.7,COAL=16.5,CC=104,EF={coal:1.0,cc:0.37,ct:0.55},FC={coal:20,cc:28,ct:45};
+function shift(n,l,phi){const a=phi*l;if(a<=0)return n.map(()=>0);let lo=Math.min(...n)-a,hi=Math.max(...n)+a;
+ const s=L=>n.reduce((t,x)=>t+Math.max(-a,Math.min(a,L-x)),0);for(let k=0;k<80;k++){const m=(lo+hi)/2;if(s(m)>0)hi=m;else lo=m}const L=(lo+hi)/2;return n.map(x=>Math.max(-a,Math.min(a,L-x)))}
+function day(P){const l=DC[P.g],S=SOL.map(c=>c*P.solar),W=WIN.map(c=>c*P.wind),n=B.map((b,t)=>b+l-S[t]-W[t]-NUC),u=shift(n,l,P.phi);
+ const r=n.map((x,t)=>x+u[t]),o={coal:[],cc:[],ct:[],curt:[],sUsed:[],dem:B.map((b,t)=>b+l+u[t]),dem0:B.map(b=>b+l),u,S,W};
+ r.forEach((x,t)=>{let rem=Math.max(x,0);const cur=Math.max(-x,0);o.curt.push(cur);
+  const order=P.coalFirst?[["coal",COAL],["cc",CC],["ct",1e9]]:[["cc",CC],["coal",COAL],["ct",1e9]];const d={};for(const[k,c]of order){d[k]=Math.min(rem,c);rem-=d[k]}
+  o.coal.push(d.coal);o.cc.push(d.cc);o.ct.push(d.ct)});
+ const sum=a=>a.reduce((x,y)=>x+y,0);o.co2=sum(o.coal)*EF.coal+sum(o.cc)*EF.cc+sum(o.ct)*EF.ct;o.fuel=(sum(o.coal)*FC.coal+sum(o.cc)*FC.cc+sum(o.ct)*FC.ct)/1000;
+ o.fossil=sum(o.coal)+sum(o.cc)+sum(o.ct);o.curtE=sum(o.curt);o.gasPk=Math.max(...o.cc.map((c,t)=>c+o.ct[t]));o.coalE=sum(o.coal);o.gasE=sum(o.cc)+sum(o.ct);
+ o.peak=Math.max(...o.dem);o.trough=Math.min(...o.dem);o.peak0=Math.max(...o.dem0);o.trough0=Math.min(...o.dem0);o.resPk=Math.max(...r);return o}
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const[v,lab]of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(lab,L-6,Y(v)+4)}
+ g.textAlign="center";g.fillText(xl,(L+w-R)/2,h-4);g.save();g.translate(12,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}
+// step plot helpers: hour t occupies [t, t+1)
+const stepPts=(a,X,Y)=>{const p=[];a.forEach((v,t)=>{p.push([X(t),Y(v)],[X(t+1),Y(v)])});return p};
+function band(g,lo,hi,X,Y,col){g.fillStyle=col;g.globalAlpha=.72;g.beginPath();const top=stepPts(hi,X,Y),bot=stepPts(lo,X,Y).reverse();[...top,...bot].forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.globalAlpha=1}
+const GR=["low","med","high"],GRN=["Low (+22 GW)","Medium (+29 GW)","High (+38 GW)"];
+const P=()=>({g:GR[+$("gr").value],phi:+$("phi").value/100,solar:+$("sol").value,wind:+$("win").value,coalFirst:$("cf").checked});
+const hours=[0,3,6,9,12,15,18,21,24].map(t=>[t,(t%24<10?"0":"")+(t%24)+":00"]);
+const pct=(a,b)=>b?(a-b)/b*100:0, sg=x=>(x>0.05?"+":x<-0.05?"−":"")+Math.abs(x).toFixed(1)+"%";
+function drawA(){const p=P();$("ogr").textContent=GRN[+$("gr").value];$("ophi").textContent="±"+Math.round(p.phi*100)+"%";$("osol").textContent=p.solar+" GW";$("owin").textContent=p.wind+" GW";
+ const o=day(p),z=day({...p,phi:0});
+ $("sPk").textContent=o.gasPk.toFixed(1)+" GW";$("sFos").textContent=Math.round(o.fossil).toLocaleString("en-AU");$("sCo2").textContent=Math.round(o.co2).toLocaleString("en-AU");$("sFuel").textContent=o.fuel.toFixed(1);$("sCur").textContent=o.curtE.toFixed(1);
+ const res=o.dem.map((d,t)=>d-o.S[t]+o.curt[t]-o.W[t]-NUC),res0=z.dem.map((d,t)=>d-z.S[t]+z.curt[t]-z.W[t]-NUC),rng=Math.max(...res)-Math.min(...res),rng0=Math.max(...res0)-Math.min(...res0);
+ $("sRng").textContent=rng.toFixed(0)+" GW";
+ {const{g,w,h}=setupCanvas($("disp")),L=52,R=24,Tp=10,Bt=38,hi=Math.ceil((Math.max(...o.dem,...o.dem0,NUC+Math.max(...o.W.map((x,t)=>x+o.S[t])))+10)/50)*50,X=t=>L+t/24*(w-L-R),Y=v=>Tp+(hi-v)/hi*(h-Tp-Bt);
+  const yt=[];for(let v=0;v<=hi;v+=50)yt.push([v,String(v)]);axes(g,w,h,L,R,Tp,Bt,hours,yt,X,Y,"hour of the day","GW");
+  let base=B.map(()=>0);const layers=[["--nuc",B.map(()=>NUC)],["--coal",o.coal],["--wind",o.W],["--solar",o.S.map((s,t)=>s-Math.min(s,o.curt[t]))],["--gascc",o.cc],["--gasct",o.ct]];
+  // curtailment is removed from wind+solar; take it from solar first, then wind
+  const sc=o.S.map((s,t)=>Math.min(s,o.curt[t])),wc=o.curt.map((c,t)=>c-sc[t]);layers[2][1]=o.W.map((x,t)=>x-wc[t]);
+  for(const[col,a]of layers){const top=base.map((b,t)=>b+a[t]);band(g,base,top,X,Y,css(col));base=top}
+  line(g,stepPts(o.dem0,X,Y),css("--cx"),1.8,[6,4]);line(g,stepPts(o.dem,X,Y),css("--cx"),2.4)}
+ {const{g,w,h}=setupCanvas($("dcl")),L=52,R=24,Tp=10,Bt=38,l=DC[p.g],hi=Math.ceil(l*1.6/10)*10,X=t=>L+t/24*(w-L-R),Y=v=>Tp+(hi-v)/hi*(h-Tp-Bt);
+  const yt=[];for(let v=0;v<=hi;v+=hi>40?20:10)yt.push([v,String(v)]);axes(g,w,h,L,R,Tp,Bt,hours,yt,X,Y,"hour of the day","GW");
+  g.fillStyle=css("--accent-soft");g.fillRect(X(0),Y(l*(1+p.phi)),X(24)-X(0),Y(l*(1-p.phi))-Y(l*(1+p.phi)));
+  line(g,[[X(0),Y(l)],[X(24),Y(l)]],css("--muted"),1.5,[6,4]);line(g,stepPts(o.u.map(x=>l+x),X,Y),css("--c1"),2.6)}
+ const sh=o.u.reduce((a,x)=>a+Math.max(x,0),0);
+ $("vA").textContent=p.phi===0?"With flat data centres, gas has to cover a "+o.gasPk.toFixed(1)+" GW peak at "+o.cc.map((c,t)=>c+o.ct[t]).indexOf(o.gasPk)+":00"+(o.curtE>0.05?", and "+o.curtE.toFixed(1)+" GWh of wind and solar is thrown away.":"."):
+  "Moving "+sh.toFixed(0)+" GWh of the data centres' "+(DC[p.g]*24).toFixed(0)+" GWh a day cuts the gas peak by "+(z.gasPk-o.gasPk).toFixed(1)+" GW ("+sg(pct(o.gasPk,z.gasPk))+"), changes the fuel bill by "+sg(pct(o.fuel,z.fuel))+" and CO₂ by "+sg(pct(o.co2,z.co2))+(z.curtE-o.curtE>0.05?", and uses "+(z.curtE-o.curtE).toFixed(1)+" GWh of solar that would have been thrown away":"")+". The swing in the load left for fuel plants narrows from "+rng0.toFixed(0)+" to "+rng.toFixed(0)+" GW.";
+ drawS(p,z)}
+function drawS(p,z){const F=[],K=["gasPk","fuel","co2","coalE"],cols=["--c1","--c2","--c3","--coal"],S=K.map(()=>[]);
+ for(let f=0;f<=50;f++){const o=day({...p,phi:f/100});F.push(f);K.forEach((k,i)=>S[i].push(pct(o[k],z[k])))}
+ const all=S.flat(),lo=Math.min(-2,Math.floor(Math.min(...all)/2)*2),hi=Math.max(2,Math.ceil(Math.max(...all)/2)*2);
+ const{g,w,h}=setupCanvas($("sweep")),L=52,R=24,Tp=10,Bt=38,X=f=>L+f/50*(w-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(h-Tp-Bt);
+ const st=(hi-lo)>30?10:(hi-lo)>12?4:2,yt=[];for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)yt.push([v,(v>0?"+":"")+v+"%"]);
+ axes(g,w,h,L,R,Tp,Bt,[0,10,20,30,40,50].map(f=>[f,"±"+f+"%"]),yt,X,Y,"data centre flexibility φ","change");
+ g.strokeStyle=css("--muted");g.lineWidth=1;g.beginPath();g.moveTo(L,Y(0));g.lineTo(w-R,Y(0));g.stroke();
+ const cur=Math.round(p.phi*100);g.strokeStyle=css("--accent");g.setLineDash([3,3]);g.beginPath();g.moveTo(X(cur),Tp);g.lineTo(X(cur),h-Bt);g.stroke();g.setLineDash([]);
+ S.forEach((s,i)=>line(g,F.map((f,j)=>[X(f),Y(s[j])]),css(cols[i]),i===3?1.8:2.6,i===3?[6,4]:[]));
+ const co=S[2],imin=co.indexOf(Math.min(...co));
+ $("vS").textContent="At ±50% the gas peak changes by "+sg(S[0][50])+", the fuel bill by "+sg(S[1][50])+" and CO₂ by "+sg(co[50])+". "+(co[50]>co[imin]+0.2?"CO₂ is lowest at ±"+imin+"% and rises after that, because more shifted load lands on coal (coal output "+sg(S[3][50])+") once there is no spare solar left to soak up.":S[3][50]>0.5?"Coal output rises "+sg(S[3][50])+", which eats into the CO₂ saving.":"CO₂ falls all the way, because the shifted load comes off fossil plants and lands on solar or on cleaner gas.")}
+["gr","phi","sol","win"].forEach(i=>$(i).addEventListener("input",drawA));$("cf").addEventListener("change",drawA);
+drawA();addEventListener("resize",drawA);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawA);
+</script>
+</body></html>
