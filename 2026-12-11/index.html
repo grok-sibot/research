@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Weighing an Arctic methane hotspot with a drone — Research Explorer, 11 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#map{height:430px} canvas#ts{height:280px} canvas#post{height:230px} canvas#conv{height:230px}
+label span{flex:1} label output{white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:10px;background:var(--accent-soft);margin:4px 0 18px}
+.seg button{font:500 15px var(--font);color:var(--text);background:transparent;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--card-solid);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
+.btn{font:600 15px var(--font);color:#fff;background:var(--accent);border:0;border-radius:10px;padding:8px 16px;cursor:pointer;min-height:36px}
+@media(prefers-color-scheme:dark){.btn{color:#000}}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px} .stat .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.verdict{margin:16px 0 0;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.plotwrap{margin-top:18px}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.dot::before{width:7px;height:7px;border-radius:50%}
+.legend span.band::before{height:10px;opacity:.35}
+.tablewrap{overflow-x:auto} td.n,th.n{text-align:right} th{text-align:left}
+:root{--pingo:#c93400;--lake:#0062cc;--path:#1d1d1f}
+@media(prefers-color-scheme:dark){:root{--pingo:#ff9f0a;--lake:#64a8ff;--path:#f5f5f7}}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">11 Dec 2026 · Arctic Environment</div>
+<h1>Weighing an Arctic methane hotspot with a drone</h1>
+<p class="lede">On Svalbard, groundwater pushes methane up through a frozen hill called a pingo and the pond beside it, often in sudden bursts of bubbles. Floating chambers and water samples miss most of that. A team from Oslo and Svalbard flew a methane sniffer on a drone through the air downwind and used a fast Bayesian inversion to work backwards from the faint plume to how much gas each spot releases. Below, the paper's plume equation and its unscented Kalman inversion run live on a flight you design.</p>
+<p class="authors">Johan Fredrik Agerup, Kristoffer Aalstad, Geert Hensgens, Andrew Hodson, Mathias Hudoba de Badyn, Norbert Pirk</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Small Arctic hotspots like pingos and ponds release much of their methane as sudden bubble bursts that floating chambers and water samples miss, so they are badly under-counted in methane budgets. This study shows that a single drone flight plus a fast Bayesian inversion can put a number with honest error bars on such a hotspot and show which flight patterns actually carry information, which makes routine drone surveys of Arctic emission sites practical.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Rapid hierarchical Bayesian estimates of high-Arctic methane hotspots by inverting sparse drone-based atmospheric measurements</strong></p>
+<p class="cite" style="margin:0">Johan Fredrik Agerup, Kristoffer Aalstad, Geert Hensgens, Andrew Hodson, Mathias Hudoba de Badyn, Norbert Pirk (University of Oslo; The University Centre in Svalbard; Western Norway University of Applied Sciences). arXiv:2612.14578 [physics.ao-ph], submitted 9 December 2026. <a href="https://arxiv.org/abs/2612.14578">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.14578">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> methane leaking from a small patch of ground mixes into the wind and spreads out into a plume, like smoke from a candle. If you know how the wind carries and spreads gas, you can measure the plume in a few places and work backwards to how strong the source must be. The catch is that the drone only sees a thin, noisy plume, and the wind and turbulence are not known exactly either. So the authors treat every unknown (the two source strengths, the background methane level, the wind profile and how fast the gas spreads) as uncertain, and solve for all of them together. They use the unscented Kalman inversion, which needs only a handful of model runs per step, so a whole flight can be solved in seconds, and an expectation-maximisation loop that tunes how much to trust the prior and the sensor.</p>
+<p>The plume from a ground-level source of strength R, at downwind distance ξ, crosswind offset υ and height ζ, is the analytic solution of the steady advection–diffusion equation with wind U = aζ<sup>p</sup> and vertical mixing K<sub>ζ</sub> = bζ<sup>n</sup> (the paper's eq. 6 and A6):</p>
+<div class="eq">c = c<sub>0</sub> + Σ<sub>i</sub> R<sub>i</sub> α / (√(2πKξ) a Γ(1−ν)) · (a / bα²ξ)<sup>1−ν</sup> · exp(−υ² / 2Kξ) · exp(−aζ<sup>α</sup> / bα²ξ), &nbsp; α = 2+p−n, ν = (1−n)/α</div>
+<p>The inversion repeatedly nudges the parameter mean m and covariance C using 2N+1 "sigma points" spread around the current guess (the paper's eqs. C1 and C2):</p>
+<div class="eq">m ← m + Ĉ<sup>θx</sup>(Ĉ<sup>xx</sup>)<sup>−1</sup>(x − x̂), &nbsp;&nbsp; C ← C/(1−Δt) − Ĉ<sup>θx</sup>(Ĉ<sup>xx</sup>)<sup>−1</sup>Ĉ<sup>θx T</sup></div>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · Plan a flight and invert it</h2>
+<p>Two hotspots 70 m apart: the vent pool on the pingo (orange) and the bubbling patch in the pond (blue). You set the true emissions and the weather, choose one of the paper's flight patterns, and the demo simulates a noisy methane sensor along the path. Then it runs 30 steps of the unscented Kalman inversion from the same vague prior (median 300 g/h, uncertain by a factor of about 4.5) to estimate both sources, the background level and the crosswind spread.</p>
+<div class="row"><div class="seg" role="group" aria-label="Flight pattern">
+ <button data-fp="h" aria-pressed="true">Horizontal transects</button><button data-fp="v" aria-pressed="false">Vertical curtain</button><button data-fp="r" aria-pressed="false">Random hovering</button><button data-fp="u" aria-pressed="false">Transects upwind</button>
+</div><button class="btn" id="fly">Fly again (new noise)</button></div>
+<div class="controls">
+ <div><label for="r1"><span>True pingo emission</span> <output id="or1"></output></label><input type="range" id="r1" min="10" max="1500" step="10" value="750"></div>
+ <div><label for="r2"><span>True pond emission</span> <output id="or2"></output></label><input type="range" id="r2" min="10" max="1500" step="10" value="450"></div>
+ <div><label for="wd"><span>Wind from</span> <output id="owd"></output></label><input type="range" id="wd" min="0" max="350" step="10" value="130"></div>
+ <div><label for="ws"><span>Wind speed at 10 m</span> <output id="ows"></output></label><input type="range" id="ws" min="1" max="10" step="0.5" value="4"></div>
+ <div><label for="kk"><span>True crosswind spread K</span> <output id="okk"></output></label><input type="range" id="kk" min="0.3" max="3" step="0.1" value="1"></div>
+ <div><label for="alt"><span>Flight height</span> <output id="oalt"></output></label><input type="range" id="alt" min="1" max="20" step="1" value="4"></div>
+ <div><label for="ns"><span>Sensor noise</span> <output id="ons"></output></label><input type="range" id="ns" min="0.005" max="0.2" step="0.005" value="0.08"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sR1">–</div><div class="l">pingo estimate, g/h</div><div class="s" id="sR1b"></div></div>
+ <div class="stat"><div class="v" id="sR2">–</div><div class="l">pond estimate, g/h</div><div class="s" id="sR2b"></div></div>
+ <div class="stat"><div class="v" id="sC0">–</div><div class="l">background, mg/m³</div><div class="s" id="sC0b"></div></div>
+ <div class="stat"><div class="v" id="sK">–</div><div class="l">crosswind spread K, m</div><div class="s" id="sKb"></div></div>
+</div>
+<div class="grid plotwrap">
+ <div><div class="plot-title">Map: methane plume at flight height, and the drone path</div>
+ <canvas id="map" aria-label="Map of the methane plume and flight path"></canvas>
+ <div class="legend"><span class="dot" style="--k:var(--pingo)">pingo vent</span><span class="dot" style="--k:var(--lake)">pond seep</span><span style="--k:var(--path)">drone path</span><span class="band" style="--k:var(--c2)">extra methane</span></div></div>
+ <div><div class="plot-title">What the flight learned (log scale, g/h)</div>
+ <canvas id="post" aria-label="Prior and posterior source rates"></canvas>
+ <div class="legend"><span class="band" style="--k:var(--muted)">prior middle half</span><span class="band" style="--k:var(--pingo)">pingo posterior</span><span class="band" style="--k:var(--lake)">pond posterior</span><span style="--k:var(--cx)">truth</span></div>
+ <p class="note" style="margin:6px 0 0">Shaded bars: middle half of each belief. Thin line: 95% range.</p>
+ <div class="plot-title" style="margin-top:16px">Inversion steps (median estimate, g/h)</div>
+ <canvas id="conv" aria-label="Convergence of the inversion"></canvas>
+ <div class="legend"><span style="--k:var(--pingo)">pingo</span><span style="--k:var(--lake)">pond</span><span class="dash" style="--k:var(--muted)">truth</span></div></div>
+</div>
+<div class="plotwrap"><div class="plot-title">Methane along the flight: measurements and model fit (mg/m³)</div>
+<canvas id="ts" aria-label="Measured and predicted methane along the flight"></canvas>
+<div class="legend"><span class="dot" style="--k:var(--muted)">noisy measurements</span><span class="dash" style="--k:var(--c2)">prior guess</span><span style="--k:var(--c1)">posterior fit</span><span class="band" style="--k:var(--c1)">posterior middle half</span></div></div>
+<p class="verdict" id="verdict"></p>
+<p class="note">Simplifications: the wind direction, wind profile (p = 0.15) and vertical mixing (n = 0.9) are treated as known here, while the paper also infers them from the drone's anemometer. Each hotspot is six point sources sharing its total. Source rates use a log transform instead of the paper's logistic box constraints, and the noise level is fixed instead of tuned by expectation-maximisation. Positions and weather are illustrative, not the Lagoon Pingo site.</p>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<ul>
+ <li>Thirteen DJI Matrice 300 flights over Lagoon Pingo in Adventdalen, Svalbard, carrying an Aeris MIRA Strato methane analyser and a TriSonica anemometer, using four patterns: horizontal transects, vertical transects ("curtains"), random hovering and vertical profiles.</li>
+ <li>The inferred emissions were about 10–1000 g/h from the pond and 100–1000 g/h from the pingo (the conclusions' ranges), orders of magnitude above earlier diffusion-based estimates of about 0.01 g/h. The authors attribute the gap to bubble bursts (ebullition), which the drone catches and floating chambers do not.</li>
+ <li>Upwind flights barely moved the source estimates away from the prior. The algorithm is "transport-aware". The most informative flights were low and downwind, for example flight 7 (random hovering) and flight 12 (vertical transects). Panel 1 reproduces this: try "Transects upwind".</li>
+ <li>The signal fades fast: in their plume model the peak concentration is already about a thousand times weaker 50 m downwind, so flights have to stay close and low.</li>
+ <li>Tuning the hyperparameters with generalised expectation-maximisation roughly halved the predicted concentration uncertainty band compared with plain UKI on flight 12.</li>
+</ul>
+<p class="note">The abstract quotes source rates of "∼1–100 g/h", while the per-flight table and the conclusions give larger values. The ranges above follow the conclusions. Code: <a href="https://doi.org/10.5281/zenodo.24979938">doi:10.5281/zenodo.24979938</a>.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li>Start with <strong>Horizontal transects</strong>. Both orange and blue posterior bars should shrink around the black truth marks, and the blue fit line should follow the bumps in the measurements.</li>
+ <li>Switch to <strong>Transects upwind</strong>. The drone never crosses a plume, the bars stay as wide as the prior, and the inversion learns only the background. That is the paper's main sampling lesson.</li>
+ <li>Raise the <strong>flight height</strong> to 15 m or more. The plume stays below the drone and the estimates get vague. Then try the <strong>Vertical curtain</strong>, which samples many heights and pins down the sources again.</li>
+ <li>Turn the <strong>wind</strong> to about 220° so the pond's plume blows towards the pingo, then pick <strong>Vertical curtain</strong>. The curtain now hangs between the two hotspots, so it measures the pond well but the pingo stays at the prior. Switch to <strong>Random hovering</strong> and the plumes overlap: the two estimates become anti-correlated, because the flight sees the total better than the split.</li>
+ <li>For field teams: fly low and downwind of each hotspot, cover several heights, log wind on board, and invert the data on site with UKI to decide whether another flight is needed before the battery runs out (flights last about 30 minutes).</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const[v,lab]of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(lab,L-6,Y(v)+4)}
+ g.textAlign="center";if(xl)g.fillText(xl,(L+w-R)/2,h-4);if(yl){g.save();g.translate(12,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function gammaFn(z){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(z<0.5)return Math.PI/(Math.sin(Math.PI*z)*gammaFn(1-z));z-=1;let x=c[0];for(let i=1;i<g+2;i++)x+=c[i]/(z+i);const t=z+g+0.5;return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x}
+
+// ---- site and plume model (paper eq. 6 / A6) ----
+const DOM={x0:-10,x1:184,y0:-10,y1:226};
+const P_WIND=0.15,N_K=0.9,ALPHA=2+P_WIND-N_K,NU=(1-N_K)/ALPHA,GAM=gammaFn(1-NU);
+const CTR=[[120,150],[70,100]]; // pingo, pond
+const SRC=CTR.map(([cx,cy],k)=>Array.from({length:6},(_,i)=>{const a=i*Math.PI/3+k*0.4,r=i%2?2.6:1.4;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]}));
+let S={};
+function windVec(){const t=S.wd*Math.PI/180;return{dx:-Math.sin(t),dy:-Math.cos(t)}} // blowing toward
+function plumeOne(R,K,xi,ups,z){if(xi<1)return 0;const a=S.a,b=S.b,q=a/(b*ALPHA*ALPHA*xi);
+ return R*ALPHA/(Math.sqrt(2*Math.PI*K*xi)*a*GAM)*Math.pow(q,1-NU)*Math.exp(-ups*ups/(2*K*xi))*Math.exp(-q*Math.pow(Math.max(z,0.05),ALPHA))}
+function conc(th,px,py,pz){const{dx,dy}=windVec();let c=th.c0;
+ for(let k=0;k<2;k++){const Rk=th.R[k]/6*1000/3600; // g/h shared over 6 points -> mg/s
+  for(const[sx,sy]of SRC[k]){const ex=px-sx,ey=py-sy,xi=ex*dx+ey*dy,up=-ex*dy+ey*dx;c+=plumeOne(Rk,th.K,xi,up,pz)}}
+ return c}
+
+// ---- flight patterns ----
+function flight(fp,seed){const r=rng(seed*7919+13),{dx,dy}=windVec(),cx=95,cy=125,pts=[];
+ const px=-dy,py=dx;const ln=(d,z,n)=>{for(let i=0;i<n;i++){const s=-80+160*i/(n-1);pts.push([cx+d*dx+s*px,cy+d*dy+s*py,z])}};
+ if(fp==="h"){[12,25,40,60].forEach((d,j)=>{const st=pts.length;ln(d,S.alt,80);if(j%2){const seg=pts.splice(st).reverse();pts.push(...seg)}})}
+ else if(fp==="u"){[-50,-65,-80,-95].forEach((d,j)=>{const st=pts.length;ln(d,S.alt,80);if(j%2){const seg=pts.splice(st).reverse();pts.push(...seg)}})}
+ else if(fp==="v"){[1.5,3,5,8,12,16].forEach((z,j)=>{const st=pts.length;ln(25,z,55);if(j%2){const seg=pts.splice(st).reverse();pts.push(...seg)}})}
+ else{for(let h=0;h<40;h++){const x=DOM.x0+15+r()*(DOM.x1-DOM.x0-30),y=DOM.y0+15+r()*(DOM.y1-DOM.y0-30),z=1.5+r()*(S.alt+4);for(let i=0;i<8;i++)pts.push([x+gauss(r)*0.6,y+gauss(r)*0.6,z])}}
+ return pts}
+
+// ---- unscented Kalman inversion (paper eqs. C1, C2) ----
+// theta = [ln R_pingo, ln R_pond, c0, ln K]
+const PRI_M=[Math.log(300),Math.log(300),1.30,Math.log(1.5)],PRI_SD=[1.5,1.5,0.05,0.6],DT=0.5,NIT=30;
+const toTh=t=>({R:[Math.exp(t[0]),Math.exp(t[1])],c0:t[2],K:Math.exp(t[3])});
+function fwd(t,pts){const th=toTh(t);return pts.map(p=>conc(th,p[0],p[1],p[2]))}
+function chol(A){const n=A.length,L=A.map(r=>r.map(()=>0));for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];L[i][j]=i===j?Math.sqrt(Math.max(s,1e-14)):s/L[j][j]}return L}
+function solve(A,B){const n=A.length,m=B[0].length,M=A.map((r,i)=>[...r,...B[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+  for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<n+m;k++)M[r][k]-=f*M[c][k]}}
+ return M.map((r,i)=>r.slice(n).map(v=>v/M[i][i]))}
+function uki(pts,y,sig){const N=4,P=2*N,a=Math.max(1/8,1/(2*N)),sc=1/Math.sqrt(2*a),Mo=y.length,Lx=Mo+N;
+ let m=PRI_M.slice(),C=PRI_SD.map((s,i)=>PRI_SD.map((_,j)=>i===j?s*s:0));
+ const x=[...y,...PRI_M],D=[...y.map(()=>sig*sig/DT),...PRI_SD.map(s=>s*s/DT)];const hist=[m.slice()];
+ for(let it=0;it<NIT;it++){
+  const Ch=C.map(r=>r.map(v=>v/(1-DT))),L=chol(Ch);
+  const th=[m];for(let j=0;j<N;j++)th.push(m.map((v,i)=>v+sc*L[i][j]));for(let j=0;j<N;j++)th.push(m.map((v,i)=>v-sc*L[i][j]));
+  const F=th.map(t=>[...fwd(t,pts),...t]),F0=F[0];
+  const Z=[],Th=[];for(let j=1;j<=P;j++){Z.push(F[j].map((v,i)=>Math.sqrt(a)*(v-F0[i])));Th.push(th[j].map((v,i)=>Math.sqrt(a)*(v-m[i])))}
+  // Woodbury: Cxx = Z Z^T + D ; W = Cxx^-1 Z = D^-1 Z (I - S^-1 G), S = I + G, G = Z^T D^-1 Z
+  const G=Z.map(zi=>Z.map(zj=>{let s=0;for(let k=0;k<Lx;k++)s+=zi[k]*zj[k]/D[k];return s}));
+  const Sm=G.map((r,i)=>r.map((v,j)=>v+(i===j?1:0))),SiG=solve(Sm,G);
+  const T=SiG.map((r,i)=>r.map((v,j)=>(i===j?1:0)-v)); // P x P
+  const W=Z.map((_,j)=>{const col=new Float64Array(Lx);for(let i=0;i<P;i++){const f=T[i][j];if(f)for(let k=0;k<Lx;k++)col[k]+=Z[i][k]/D[k]*f}return col});
+  const innov=x.map((v,k)=>v-F0[k]);
+  const wi=W.map(c=>{let s=0;for(let k=0;k<Lx;k++)s+=c[k]*innov[k];return s});
+  const wz=W.map(c=>Z.map(z=>{let s=0;for(let k=0;k<Lx;k++)s+=c[k]*z[k];return s}));
+  const mN=m.map((v,i)=>v+Th.reduce((s,t,j)=>s+t[i]*wi[j],0));
+  const KCt=Array.from({length:N},(_,r)=>Array.from({length:N},(_,c)=>{let s=0;for(let j=0;j<P;j++)for(let l=0;l<P;l++)s+=Th[j][r]*wz[j][l]*Th[l][c];return s}));
+  C=Ch.map((row,i)=>row.map((v,j)=>v-0.5*(KCt[i][j]+KCt[j][i])));m=mN;hist.push(m.slice())}
+ return{m,C,hist}}
+
+// ---- UI ----
+let fp="h",seed=1,last=null;
+const fmt=(v,d=0)=>v.toLocaleString("en-AU",{maximumFractionDigits:d,minimumFractionDigits:d});
+function read(){S={r1:+$("r1").value,r2:+$("r2").value,wd:+$("wd").value,ws:+$("ws").value,kk:+$("kk").value,alt:+$("alt").value,ns:+$("ns").value};
+ S.a=S.ws/Math.pow(10,P_WIND);S.b=0.05*S.ws;
+ $("or1").textContent=S.r1+" g/h";$("or2").textContent=S.r2+" g/h";$("owd").textContent=S.wd+"°";$("ows").textContent=S.ws.toFixed(1)+" m/s";
+ $("okk").textContent=S.kk.toFixed(1)+" m";$("oalt").textContent=S.alt+" m";$("ons").textContent=S.ns.toFixed(3)+" mg/m³"}
+function run(){read();const truth={R:[S.r1,S.r2],c0:1.33,K:S.kk},pts=flight(fp,seed),r=rng(seed*104729+fp.charCodeAt(0));
+ const clean=pts.map(p=>conc(truth,p[0],p[1],p[2])),y=clean.map(v=>v+S.ns*gauss(r));
+ const t0=performance.now(),res=uki(pts,y,S.ns),ms=performance.now()-t0;last={pts,y,truth,res,ms};draw()}
+function q(m,s,z){return Math.exp(m+z*s)}
+function draw(){if(!last)return;const{pts,y,truth,res}=last,{m,C}=res,sd=C.map((r,i)=>Math.sqrt(Math.max(r[i],0)));
+ const Q=0.6745;
+ ["R1","R2"].forEach((k,i)=>{$("s"+k).textContent=fmt(Math.exp(m[i]));$("s"+k+"b").textContent="middle half "+fmt(q(m[i],sd[i],-Q))+"–"+fmt(q(m[i],sd[i],Q))+" · true "+truth.R[i]});
+ $("sC0").textContent=fmt(m[2],3);$("sC0b").textContent="± "+fmt(sd[2]*Q,3)+" · true 1.330";
+ $("sK").textContent=fmt(Math.exp(m[3]),2);$("sKb").textContent="middle half "+fmt(q(m[3],sd[3],-Q),2)+"–"+fmt(q(m[3],sd[3],Q),2)+" · true "+fmt(truth.K,1);
+ drawMap();drawPost();drawConv();drawTs();
+ const shrink=[0,1].map(i=>sd[i]/PRI_SD[i]),nm=["pingo","pond"];
+ const parts=[0,1].map(i=>{const lo=q(m[i],sd[i],-1.96),hi=q(m[i],sd[i],1.96),hit=truth.R[i]>=lo&&truth.R[i]<=hi;
+  return shrink[i]>0.7?`the ${nm[i]} estimate barely moved from the prior (its spread is still ${Math.round(shrink[i]*100)}% of the prior's), so this flight carries almost no information about it`:
+  `the ${nm[i]} uncertainty shrank to ${Math.round(shrink[i]*100)}% of the prior's and the truth ${hit?"lies inside":"falls outside"} the 95% interval (${fmt(lo)}–${fmt(hi)} g/h)`});
+ const rho=C[0][1]/(sd[0]*sd[1]);
+ $("verdict").textContent=`${pts.length} samples, solved in ${Math.max(1,Math.round(last.ms))} ms. For this flight ${parts[0]}; ${parts[1]}.`+(rho<-0.5?` The two estimates are strongly anti-correlated (ρ = ${rho.toFixed(2)}): the flight sees the total but cannot tell the sources apart.`:"")}
+function mix(c1,c2,t){const p=h=>{h=h.replace("#","");return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))},A=p(c1),B=p(c2);return A.map((v,i)=>Math.round(v+(B[i]-v)*t))}
+function drawMap(){const c=$("map"),{g,w,h}=setupCanvas(c),{pts,truth}=last;
+ const sx=(w-20)/(DOM.x1-DOM.x0),sy=(h-20)/(DOM.y1-DOM.y0),s=Math.min(sx,sy),ox=(w-s*(DOM.x1-DOM.x0))/2,oy=(h-s*(DOM.y1-DOM.y0))/2;
+ const X=x=>ox+(x-DOM.x0)*s,Y=y=>h-oy-(y-DOM.y0)*s;
+ const nx=96,ny=Math.round(nx*(DOM.y1-DOM.y0)/(DOM.x1-DOM.x0)),img=new ImageData(nx,ny),z=fp==="v"?3:S.alt,bg=css("--card-solid"),hot=css("--c2");
+ const vals=[];let mx=0;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=DOM.x0+(i+.5)/nx*(DOM.x1-DOM.x0),yy=DOM.y1-(j+.5)/ny*(DOM.y1-DOM.y0),v=conc(truth,x,yy,z)-truth.c0;vals.push(v);if(v>mx)mx=v}
+ const ref=Math.max(mx,0.02);vals.forEach((v,k)=>{const t=Math.pow(Math.min(v/ref,1),0.45),col=mix(bg.length===7?bg:"#ffffff",hot.length===7?hot:"#c93400",t*0.9);img.data.set([...col,255],k*4)});
+ const off=document.createElement("canvas");off.width=nx;off.height=ny;off.getContext("2d").putImageData(img,0,0);
+ g.imageSmoothingEnabled=true;g.drawImage(off,X(DOM.x0),Y(DOM.y1),(DOM.x1-DOM.x0)*s,(DOM.y1-DOM.y0)*s);
+ g.strokeStyle=css("--line");g.strokeRect(X(DOM.x0),Y(DOM.y1),(DOM.x1-DOM.x0)*s,(DOM.y1-DOM.y0)*s);
+ // pond outline and pingo
+ g.strokeStyle=css("--lake");g.lineWidth=1.2;g.setLineDash([4,3]);g.beginPath();g.ellipse(X(62),Y(96),26*s,18*s,0.3,0,2*Math.PI);g.stroke();
+ g.strokeStyle=css("--pingo");g.beginPath();g.arc(X(122),Y(152),22*s,0,2*Math.PI);g.stroke();g.setLineDash([]);
+ g.save();g.beginPath();g.rect(X(DOM.x0),Y(DOM.y1),(DOM.x1-DOM.x0)*s,(DOM.y1-DOM.y0)*s);g.clip();
+ g.globalAlpha=0.85;line(g,pts.map(p=>[X(p[0]),Y(p[1])]),css("--path"),1.1);g.globalAlpha=1;
+ if(fp==="r"){g.fillStyle=css("--path");for(let i=0;i<pts.length;i+=8){g.beginPath();g.arc(X(pts[i][0]),Y(pts[i][1]),2.5,0,2*Math.PI);g.fill()}}
+ g.restore();
+ [["--pingo",0],["--lake",1]].forEach(([v,k])=>{g.fillStyle=css(v);g.strokeStyle=css("--card-solid");g.lineWidth=2;g.beginPath();g.arc(X(CTR[k][0]),Y(CTR[k][1]),6,0,2*Math.PI);g.fill();g.stroke()});
+ // wind arrow
+ const{dx,dy}=windVec(),ax=X(DOM.x0)+34,ay=Y(DOM.y1)+34;g.strokeStyle=css("--cx");g.fillStyle=css("--cx");g.lineWidth=2;
+ g.beginPath();g.moveTo(ax-dx*18,ay+dy*18);g.lineTo(ax+dx*18,ay-dy*18);g.stroke();
+ const hx=ax+dx*18,hy=ay-dy*18,an=Math.atan2(-dy,dx);g.beginPath();g.moveTo(hx,hy);g.lineTo(hx-9*Math.cos(an-0.45),hy-9*Math.sin(an-0.45));g.lineTo(hx-9*Math.cos(an+0.45),hy-9*Math.sin(an+0.45));g.closePath();g.fill();
+ g.font="12px "+css("--font");g.fillStyle=css("--muted");g.textAlign="left";g.fillText("wind",ax-16,ay+32);
+ g.fillText("plume at "+(fp==="v"?"3":S.alt)+" m · peak +"+fmt(mx,2)+" mg/m³",X(DOM.x0)+8,Y(DOM.y0)-8);
+ g.textAlign="right";g.fillText("50 m",X(DOM.x1)-8,Y(DOM.y0)-20);line(g,[[X(DOM.x1)-8-50*s,Y(DOM.y0)-14],[X(DOM.x1)-8,Y(DOM.y0)-14]],css("--muted"),2)}
+function drawPost(){const c=$("post"),{g,w,h}=setupCanvas(c),{m,C}=last.res,L=70,R=20,Tp=12,Bt=30,lo=Math.log(10),hi=Math.log(10000);
+ const X=v=>L+(Math.log(v)-lo)/(hi-lo)*(w-L-R),Q=0.6745;
+ axes(g,w,h,L,R,Tp,Bt,[10,30,100,300,1000,3000,10000].map(v=>[v,v>=1000?v/1000+"k":""+v]),[],X,()=>0,"",null);
+ const rows=[["pingo","--pingo",0],["pond","--lake",1]],bh=(h-Tp-Bt)/2;
+ rows.forEach(([nm,col,i],r)=>{const yc=Tp+bh*(r+0.5),sd=Math.sqrt(C[i][i]);
+  g.fillStyle=css("--muted");g.globalAlpha=0.22;g.fillRect(X(q(PRI_M[i],PRI_SD[i],-Q)),yc-20,X(q(PRI_M[i],PRI_SD[i],Q))-X(q(PRI_M[i],PRI_SD[i],-Q)),40);
+  g.globalAlpha=0.45;g.fillStyle=css(col);const a=Math.max(X(q(m[i],sd,-Q)),L),b=Math.min(X(q(m[i],sd,Q)),w-R);g.fillRect(a,yc-11,Math.max(b-a,2),22);g.globalAlpha=1;
+  g.strokeStyle=css(col);g.lineWidth=1.5;g.beginPath();g.moveTo(Math.max(X(q(m[i],sd,-1.96)),L),yc);g.lineTo(Math.min(X(q(m[i],sd,1.96)),w-R),yc);g.stroke();
+  const xm=X(Math.exp(m[i]));if(xm>=L&&xm<=w-R){g.fillStyle=css(col);g.fillRect(xm-1.5,yc-14,3,28)}
+  const xt=X(last.truth.R[i]);g.strokeStyle=css("--cx");g.lineWidth=2.5;g.beginPath();g.moveTo(xt,yc-22);g.lineTo(xt,yc+22);g.stroke();
+  g.fillStyle=css("--text");g.font="600 13px "+css("--font");g.textAlign="right";g.fillText(nm,L-8,yc+4)})}
+function drawConv(){const c=$("conv"),{g,w,h}=setupCanvas(c),H=last.res.hist,L=52,R=16,Tp=10,Bt=30;
+ const all=[...H.flatMap(t=>[t[0],t[1]]),Math.log(last.truth.R[0]),Math.log(last.truth.R[1])],lo=Math.log(Math.max(5,Math.exp(Math.min(...all))*0.7)),hi=Math.log(Math.exp(Math.max(...all))*1.4);
+ const X=i=>L+i/NIT*(w-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(h-Tp-Bt);
+ const ticks=[10,20,50,100,200,500,1000,2000,5000,10000].filter(v=>Math.log(v)>=lo&&Math.log(v)<=hi).map(v=>[Math.log(v),v>=1000?v/1000+"k":""+v]);
+ axes(g,w,h,L,R,Tp,Bt,[0,10,20,30].map(i=>[i,""+i]),ticks,X,Y,"UKI step",null);
+ [["--pingo",0],["--lake",1]].forEach(([col,i])=>{line(g,[[L,Y(Math.log(last.truth.R[i]))],[w-R,Y(Math.log(last.truth.R[i]))]],css(col),1.2,[5,4]);line(g,H.map((t,k)=>[X(k),Y(t[i])]),css(col),2.4)})}
+function drawTs(){const c=$("ts"),{g,w,h}=setupCanvas(c),{pts,y,res}=last,n=y.length,L=56,R=16,Tp=10,Bt=34;
+ const fit=fwd(res.m,pts),prior=fwd(PRI_M,pts),r=rng(99),Lc=chol(res.C),K=120,samp=[];
+ for(let s=0;s<K;s++){const zz=[0,1,2,3].map(()=>gauss(r)),t=res.m.map((v,i)=>v+Lc[i].reduce((a,l,j)=>a+l*zz[j],0));samp.push(fwd(t,pts))}
+ const qlo=[],qhi=[];for(let i=0;i<n;i++){const col=samp.map(s=>s[i]).sort((a,b)=>a-b);qlo.push(col[Math.floor(K*0.25)]);qhi.push(col[Math.floor(K*0.75)])}
+ const vals=[...y,...fit],lo=Math.min(...vals)-0.02,hi=Math.max(...vals,...prior)+0.02;
+ const X=i=>L+i/(n-1)*(w-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(h-Tp-Bt);
+ const st=(hi-lo)>1?0.2:(hi-lo)>0.4?0.1:(hi-lo)>0.15?0.05:0.02,yt=[];for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)yt.push([v,v.toFixed(2)]);
+ const xs=n>300?100:50,xt=[];for(let i=0;i<n;i+=xs)xt.push([i,i+" s"]);
+ axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,"flight time (1 sample per second)",null);
+ g.fillStyle=css("--c1");g.globalAlpha=0.22;g.beginPath();qhi.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));for(let i=n-1;i>=0;i--)g.lineTo(X(i),Y(qlo[i]));g.closePath();g.fill();g.globalAlpha=1;
+ g.fillStyle=css("--muted");g.globalAlpha=0.6;y.forEach((v,i)=>{g.beginPath();g.arc(X(i),Y(v),1.6,0,2*Math.PI);g.fill()});g.globalAlpha=1;
+ line(g,prior.map((v,i)=>[X(i),Y(v)]),css("--c2"),1.4,[5,4]);line(g,fit.map((v,i)=>[X(i),Y(v)]),css("--c1"),2)}
+document.querySelectorAll("[data-fp]").forEach(b=>b.addEventListener("click",()=>{fp=b.dataset.fp;document.querySelectorAll("[data-fp]").forEach(o=>o.setAttribute("aria-pressed",o===b));run()}));
+$("fly").addEventListener("click",()=>{seed++;run()});
+["r1","r2","wd","ws","kk","alt","ns"].forEach(i=>$(i).addEventListener("input",run));
+run();addEventListener("resize",draw);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+</script>
+</body></html>
