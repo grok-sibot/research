@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Letting AI guesses shrink a small trial's error bars — Research Explorer, 12 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#surv{height:380px} canvas#hist{height:260px} canvas#gain{height:260px}
+label span{flex:1} label output{white-space:nowrap}
+.btn{font:600 15px var(--font);color:#fff;background:var(--accent);border:0;border-radius:10px;padding:8px 16px;cursor:pointer;min-height:36px}
+.btn:disabled{opacity:.5;cursor:default}
+@media(prefers-color-scheme:dark){.btn{color:#000}}
+.btn.sec{background:var(--accent-soft);color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:16px 0 0;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.band::before{height:10px;opacity:.35}
+.tablewrap{overflow-x:auto}
+.prog{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">12 Dec 2026 · AI &amp; Medicine</div>
+<h1>Letting AI guesses shrink a small trial's error bars</h1>
+<p class="lede">A clinical trial that follows patients until a heart attack or a cancer relapse often ends with too few patients and too few events to give a sharp answer. Researchers often also have records for thousands of similar people outside the trial, plus an AI model that can guess each person's risk. This paper shows how to add those guesses to the classic Kaplan–Meier survival curve so the error bars get tighter, while the trial data corrects the AI's mistakes. Below, the estimator runs live on a simulated trial you set up.</p>
+<p class="authors">Rebecca Farina, Allen Goodman, Nikita Makarov, Clara Fannjiang</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Many clinical trials end with too few patients and too few observed events to say clearly how long people stay free of a heart attack or cancer progression, and recruiting more patients costs years and a lot of money. This estimator lets researchers add AI predictions for many non-trial patients to tighten a trial's survival curve, while the trial's own data corrects the prediction errors, so the answer stays unbiased and its error bars stay honest even when the AI is poor.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>A reliable AI-powered Kaplan-Meier estimator</strong></p>
+<p class="cite" style="margin:0">Rebecca Farina (Carnegie Mellon University), Allen Goodman (OpenAI), Nikita Makarov (Reversal), Clara Fannjiang (Prescient Design, Genentech). arXiv:2612.17321 [stat.ML], submitted 10 December 2026. <a href="https://arxiv.org/abs/2612.17321">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.17321">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> the Kaplan–Meier curve shows the fraction of patients still free of an event at each point in time. It copes with patients who leave the study or are still well when it ends (these are called <em>censored</em> patients), but with only a few dozen patients its error bars are wide. An AI model can predict a survival curve for anyone from their records, images or lab values, but the predictions are never perfect, and simply averaging them can give a confidently wrong answer. The trick is <em>prediction-powered inference</em>: average the AI's curves over a large group of non-trial people, then correct that average by the gap between the AI's curves and the real Kaplan–Meier curve inside the trial. The AI's errors cancel out in expectation, so the result is as unbiased as plain Kaplan–Meier. When the AI's guesses track what really happens, a lot of noise cancels too, which gives narrower error bars.</p>
+<p>With trial data (Y<sub>i</sub>, Δ<sub>i</sub>) for n patients, predicted survival curves Ŝ<sub>X<sub>i</sub></sub>(t) for the same patients and Ŝ<sub>X′<sub>i</sub></sub>(t) for N non-trial people, the power-tuned estimator is (the paper's eq. 10):</p>
+<div class="eq">Ŝ<sup>PP,λ</sup>(t) = Ŝ<sup>KM</sup>(t) + λ · ( (1/N) Σ<sub>i</sub> Ŝ<sub>X′<sub>i</sub></sub>(t) − (1/n) Σ<sub>i</sub> Ŝ<sub>X<sub>i</sub></sub>(t) )</div>
+<p>Its variance uses each trial patient's Kaplan–Meier influence function φ̂<sub>i</sub>(t), which measures how much that patient moves the curve (eqs. 7 and 8, with p = n/N):</p>
+<div class="eq">φ̂<sub>i</sub>(t) = −Ŝ<sup>KM</sup>(t) Σ<sub>t<sub>j</sub>≤t</sub> [dN<sub>i</sub>(t<sub>j</sub>) − 1[Y<sub>i</sub>≥t<sub>j</sub>] d(t<sub>j</sub>)/Y(t<sub>j</sub>)] / (Ŝ<sup>KM</sup>(t<sub>j</sub>) Ĝ<sup>KM</sup>(t<sub>j</sub>−)), &nbsp;&nbsp; σ̂²(t) = p λ² Var(Ŝ<sub>X′</sub>) + Var(φ̂<sub>i</sub> − λŜ<sub>X<sub>i</sub></sub>)</div>
+<p>The weight λ is chosen once, from the data, to minimise the variance integrated over time, and is clipped to [0, 1] (eq. 11). If λ = 0, the estimator is plain Kaplan–Meier, so a useless AI can't make things worse:</p>
+<div class="eq">λ̂ = ∫ Cov(φ̂<sub>i</sub>(t), Ŝ<sub>X<sub>i</sub></sub>(t)) dt / ( (1 + n/N) ∫ Var(Ŝ<sub>X′<sub>i</sub></sub>(t)) dt )</div>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · Run a small trial with an AI helper</h2>
+<p>Each simulated person has a hidden risk score x. Their time to the event follows a proportional-hazards model, h(t | x) = h<sub>0</sub>e<sup>βx</sup>, with h<sub>0</sub> = 0.06 per month. Some patients drop out at random, and the trial stops at 24 months. The AI only sees a noisy copy of x. You set how well it correlates with the true risk, and how badly calibrated it is (×2 means it thinks everyone's risk is twice as high). The grey line is the true population curve. Compare the blue AI-powered curve and its band with plain Kaplan–Meier (orange), and with naively trusting the AI (dashed purple).</p>
+<div class="row" style="margin:4px 0 14px"><button class="btn" id="redo">New trial (new patients)</button></div>
+<div class="controls">
+ <div><label for="n"><span>Trial patients, n</span> <output id="on"></output></label><input type="range" id="n" min="20" max="300" step="10" value="50"></div>
+ <div><label for="N"><span>Non-trial people with records, N</span> <output id="oN"></output></label><input type="range" id="N" min="200" max="10000" step="200" value="5000"></div>
+ <div><label for="beta"><span>How much records explain risk, β</span> <output id="obeta"></output></label><input type="range" id="beta" min="0" max="2" step="0.05" value="1.2"></div>
+ <div><label for="rho"><span>AI accuracy (correlation with true risk)</span> <output id="orho"></output></label><input type="range" id="rho" min="0" max="1" step="0.05" value="0.9"></div>
+ <div><label for="cal"><span>AI calibration error</span> <output id="ocal"></output></label><input type="range" id="cal" min="-1" max="1" step="0.05" value="0.4"></div>
+ <div><label for="drop"><span>Dropout per month</span> <output id="odrop"></output></label><input type="range" id="drop" min="0" max="0.08" step="0.005" value="0.02"></div>
+</div>
+<div class="plot-title">Fraction of patients still event-free</div>
+<canvas id="surv" role="img" aria-label="Survival curves: truth, Kaplan-Meier, AI-powered Kaplan-Meier and AI-only, with 95% confidence bands"></canvas>
+<div class="legend"><span style="--k:var(--cx)">True population curve</span><span style="--k:var(--c2)">Kaplan–Meier (trial only)</span><span class="band" style="--k:var(--c2)">its 95% band</span><span style="--k:var(--c1)">AI-powered Kaplan–Meier</span><span class="band" style="--k:var(--c1)">its 95% band</span><span class="dash" style="--k:var(--c4)">AI only (average of guesses)</span></div>
+<div class="stats" style="margin-top:18px">
+ <div class="stat"><div class="v" id="sLam">–</div><div class="l">power-tuning weight λ̂</div></div>
+ <div class="stat"><div class="v" id="sEq">–</div><div class="l">KM-equivalent trial size</div></div>
+ <div class="stat"><div class="v" id="sW">–</div><div class="l">band width vs Kaplan–Meier (time-averaged)</div></div>
+ <div class="stat"><div class="v" id="sB">–</div><div class="l">AI-only error at month 12</div></div>
+</div>
+<p class="verdict" id="verdict"></p>
+<p class="note">Kaplan–Meier band: Greenwood's formula. AI-powered band: ±1.96·σ̂/√n from eq. 8 with the chosen λ̂. The displayed AI-powered curve is clipped to [0, 1] and made non-increasing, as in the paper's Appendix B. In this demo the AI is assumed to be trained elsewhere. If it is trained on the same trial, the paper uses cross-fitting (its XPP-KM variant).</p>
+</section>
+
+<section class="card" aria-labelledby="t-h">
+<h2 id="t-h">2 · Repeat the trial 300 times</h2>
+<p>One trial can be lucky. This reruns the trial 300 times with the settings above and looks at one time point: the true median, where half the population has had the event. A trustworthy method has its 95% band cover the truth about 95% of the time. The useful one also has the narrowest band.</p>
+<div class="row" style="margin:4px 0 14px"><button class="btn" id="go">Run 300 trials</button><span class="prog" id="prog"></span></div>
+<div class="plot-title" id="histT">Spread of estimates at the true median</div>
+<canvas id="hist" role="img" aria-label="Histogram of estimates from repeated trials for each method"></canvas>
+<div class="legend"><span style="--k:var(--cx)">truth</span><span style="--k:var(--c2)">Kaplan–Meier</span><span style="--k:var(--c1)">AI-powered KM</span><span style="--k:var(--c4)">AI only</span></div>
+<div class="tablewrap"><table id="tab" style="margin-top:14px"><thead><tr><th>Method</th><th>Average estimate</th><th>Bias</th><th>Spread (SD)</th><th>Average band width</th><th>Band covers truth</th></tr></thead><tbody><tr><td colspan="6" class="note" style="text-align:left">Press “Run 300 trials”.</td></tr></tbody></table></div>
+<p class="verdict" id="tverdict" hidden></p>
+</section>
+
+<section class="card" aria-labelledby="g-h">
+<h2 id="g-h">3 · Better predictions mean more patients for free</h2>
+<p>The paper links the gain to one number, ρ̂²: the squared correlation, integrated over time, between the AI's predicted curves and the Kaplan–Meier influence function. When N is much larger than n and λ is unclipped, the variance drops by a factor of (1 − ρ²), so plain Kaplan–Meier would need about n / (1 − ρ²) patients to match. The dot shows your current trial.</p>
+<canvas id="gain" role="img" aria-label="KM-equivalent sample size versus prediction quality"></canvas>
+<div class="legend"><span style="--k:var(--c1)">theory, n / (1 − ρ²)</span><span style="--k:var(--c2)">your trial (ρ̂², estimated KM-equivalent n)</span></div>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<ul>
+ <li>The estimator is uniformly consistent and asymptotically normal <em>whatever</em> predictor is used, which is the same guarantee plain Kaplan–Meier has. The predictor only changes how tight the intervals are, never whether they are valid.</li>
+ <li>Across 34 real tabular survival datasets and seven predictors (Cox models, random survival forests, gradient-boosted trees, DeepSurv, DeepHit and the tabular foundation models SurvPFN and SurvivalPFN), with n = 25 to 100 trial patients, the KM-equivalent sample size was mostly at least n and reached about 1.25n.</li>
+ <li>The gain tracks prediction quality ρ̂². It depends more on the dataset than on the model. TRACE, where heart-function measurements strongly predict death after a heart attack, gains a lot. Mostly demographic datasets gain little, but power-tuning keeps them no worse than Kaplan–Meier.</li>
+ <li>The same idea gives AI-powered estimates of the median event time and the restricted mean survival time. For the mean survival time, the Kaplan–Meier-based estimator needed up to roughly 30 extra trial patients to match. It also works with vision foundation-model embeddings of cancer histopathology slides (TCGA) and chest X-rays (MIMIC-CXR).</li>
+</ul>
+<p class="note">Simulation settings on this page (hazard model, AI noise and calibration) are illustrative choices for the demo, not values from the paper.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li><strong>Collect three things:</strong> the trial's follow-up times and event/censor flags; covariates (records, images, labs) for the trial patients and for a larger group from the same population, such as a registry or historical trial; and any survival predictor that outputs a curve Ŝ<sub>X</sub>(t) per person.</li>
+ <li><strong>Make sure the groups match:</strong> the non-trial group must come from the same population as the trial patients. The guarantee rests on the two prediction averages having the same expected value.</li>
+ <li><strong>Avoid leakage:</strong> if the predictor is trained on the trial itself, use the paper's cross-fitting (XPP-KM). Each fold gets predictions from a model that never saw it.</li>
+ <li><strong>Compute:</strong> Kaplan–Meier, the per-patient influence functions φ̂<sub>i</sub>(t) (eq. 7), λ̂ (eq. 11, clipped to [0, 1]), the corrected curve (eq. 10) and its variance (eq. 8). Then report ±1.96·σ̂/√n. Panel 1's source code does exactly this in about 40 lines.</li>
+ <li><strong>Report the gain honestly:</strong> show the KM-equivalent sample size next to the plain Kaplan–Meier result, so readers can see how much the AI contributed.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const[v,lab]of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(lab,L-6,Y(v)+4)}
+ g.textAlign="center";if(xl)g.fillText(xl,(L+w-R)/2,h-4);if(yl){g.save();g.translate(13,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+const mean=a=>{let s=0;for(const v of a)s+=v;return s/a.length};
+const vr=a=>{const m=mean(a);let s=0;for(const v of a)s+=(v-m)*(v-m);return s/a.length};
+function cov(a,b){const ma=mean(a),mb=mean(b);let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-ma)*(b[i]-mb);return s/a.length}
+
+const H0=0.06,TEND=24;
+let S={};
+function read(){S={n:+$("n").value,N:+$("N").value,beta:+$("beta").value,rho:+$("rho").value,cal:+$("cal").value,drop:+$("drop").value};
+ $("on").textContent=S.n;$("oN").textContent=S.N.toLocaleString("en-AU");$("obeta").textContent=S.beta.toFixed(2);$("orho").textContent=S.rho.toFixed(2);
+ const m=Math.pow(2,S.cal);$("ocal").textContent=Math.abs(S.cal)<0.001?"none":(m>1?"×"+m.toFixed(2)+" risk":"×"+m.toFixed(2)+" risk");
+ $("odrop").textContent=(S.drop*100).toFixed(1)+"%"}
+
+// true population survival S(t) = E_x[exp(-h0 e^{βx} t)], x ~ N(0,1)
+function trueS(t){let s=0,w=0;for(let k=-300;k<=300;k++){const x=k/50,d=Math.exp(-x*x/2);s+=d*Math.exp(-H0*Math.exp(S.beta*x)*t);w+=d}return s/w}
+function trueMedian(){if(trueS(TEND)>0.5)return TEND;let a=0,b=TEND;for(let i=0;i<50;i++){const m=(a+b)/2;trueS(m)>0.5?a=m:b=m}return(a+b)/2}
+
+// one person: hidden x, AI predicted hazard
+function person(r){const x=gauss(r),xh=S.rho*x+Math.sqrt(1-S.rho*S.rho)*gauss(r);
+ return{x,hh:Math.pow(2,S.cal)*H0*Math.exp(S.beta*S.rho*xh)}} // AI uses its best linear guess of x, E[x given xh] = rho*xh
+function simulate(seed){const r=rng(seed),lab=[],un=[];
+ for(let i=0;i<S.n;i++){const p=person(r),T=-Math.log(1-r())/(H0*Math.exp(S.beta*p.x)),C=S.drop>0?Math.min(TEND,-Math.log(1-r())/S.drop):TEND;
+  lab.push({Y:Math.min(T,C),D:T<=C?1:0,hh:p.hh})}
+ for(let i=0;i<S.N;i++)un.push(person(r).hh);
+ return{lab,un}}
+
+// ---- the estimator (paper eqs. 7, 8, 10, 11) on a time grid ----
+function estimate(d,grid){const lab=d.lab.slice().sort((a,b)=>a.Y-b.Y),n=lab.length,N=d.un.length,G=grid.length;
+ // KM, censoring KM, Greenwood, event-time weights
+ const ev=[];let Sk=1,Gk=1,gw=0,i=0;
+ while(i<n){const u=lab[i].Y,Yat=n-i;let dd=0,cc=0;while(i<n&&lab[i].Y===u){lab[i].D?dd++:cc++;i++}
+  if(dd>0){const Gm=Gk;Sk*=1-dd/Yat;if(Yat-dd>0)gw+=dd/(Yat*(Yat-dd));const den=Sk*Gm;ev.push({t:u,d:dd,Y:Yat,S:Sk,den,gw,w:den>1e-12?dd/Yat/den:0,inv:den>1e-12?1/den:0})}
+  if(cc>0&&Yat-dd>0)Gk*=1-cc/(Yat-dd)}
+ // cumulative W at event times
+ let cw=0;for(const e of ev){cw+=e.w;e.W=cw}
+ const idx=t=>{let a=0,b=ev.length;while(a<b){const m=(a+b)>>1;ev[m].t<=t?a=m+1:b=m}return a-1}; // last event index with t_j<=t
+ const km=new Float64Array(G),gwv=new Float64Array(G);
+ for(let k=0;k<G;k++){const j=idx(grid[k]);km[k]=j<0?1:ev[j].S;gwv[k]=j<0?0:ev[j].S*ev[j].S*ev[j].gw}
+ // influence functions phi_i(t) and predictions on labeled
+ const phi=[],pl=[],invAt=lab.map(p=>{if(!p.D)return 0;const j=idx(p.Y);return j>=0&&ev[j].t===p.Y?ev[j].inv:0});
+ const jY=lab.map(p=>idx(p.Y));
+ for(let k=0;k<G;k++){const t=grid[k],jt=idx(t),ph=new Float64Array(n),pr=new Float64Array(n);
+  for(let q=0;q<n;q++){const p=lab[q],jm=Math.min(jt,jY[q]),W=jm<0?0:ev[jm].W,t1=p.D&&p.Y<=t?invAt[q]:0;ph[q]=-km[k]*(t1-W);pr[q]=Math.exp(-p.hh*t)}
+  phi.push(ph);pl.push(pr)}
+ // predictions on unlabeled
+ const mu=new Float64Array(G),vu=new Float64Array(G);
+ for(let k=0;k<G;k++){const t=grid[k];let s=0,s2=0;for(let q=0;q<N;q++){const v=Math.exp(-d.un[q]*t);s+=v;s2+=v*v}mu[k]=s/N;vu[k]=Math.max(0,s2/N-mu[k]*mu[k])}
+ // power-tuned lambda (eq. 11)
+ let num=0,den=0,vphi=0;const cv=new Float64Array(G),vl=new Float64Array(G),ml=new Float64Array(G);
+ for(let k=0;k<G;k++){cv[k]=cov(phi[k],pl[k]);vl[k]=vr(pl[k]);ml[k]=mean(pl[k]);num+=cv[k];den+=vu[k];vphi+=vr(phi[k])}
+ const lamRaw=den>0?num/((1+n/N)*den):0,lam=Math.min(1,Math.max(0,lamRaw));
+ let vlt=0;for(let k=0;k<G;k++)vlt+=vl[k];
+ const rho2=vphi>0&&vlt>0?Math.min(0.999,num*num/(vphi*vlt)):0;
+ const pp=new Float64Array(G),vpp=new Float64Array(G),vkm=new Float64Array(G),ai=new Float64Array(G);
+ for(let k=0;k<G;k++){pp[k]=km[k]+lam*(mu[k]-ml[k]);
+  const r=phi[k].map((v,q)=>v-lam*pl[k][q]);vpp[k]=((n/N)*lam*lam*vu[k]+vr(r))/n;vkm[k]=gwv[k];ai[k]=mu[k]}
+ return{km,pp,ai,vpp,vkm,vu,lam,lamRaw,rho2,n,N}}
+function monotone(a){const o=new Float64Array(a.length);let m=1;for(let k=0;k<a.length;k++){m=Math.min(m,Math.max(0,Math.min(1,a[k])));o[k]=m}return o}
+
+// ---- panel 1 ----
+const GRID=Array.from({length:121},(_,k)=>TEND*k/120);
+let seed=3,last=null;
+function run(){read();const d=simulate(seed);const e=estimate(d,GRID);const tr=GRID.map(trueS);last={e,tr};
+ let sk=0,sp=0,wk=0,wp=0;for(let k=1;k<GRID.length;k++){sk+=e.vkm[k];sp+=e.vpp[k];wk+=Math.sqrt(e.vkm[k]);wp+=Math.sqrt(e.vpp[k])}
+ const neq=sp>0?S.n*sk/sp:S.n,ratio=wk>0?wp/wk:1,k12=60,bias=e.ai[k12]-tr[k12];last.neq=neq;
+ $("sLam").textContent=e.lam.toFixed(2)+(e.lamRaw!==e.lam?" (clipped)":"");
+ $("sEq").textContent=Math.round(neq)+" vs "+S.n;
+ $("sW").textContent=(ratio*100).toFixed(0)+"%";
+ $("sB").textContent=(bias>=0?"+":"−")+Math.abs(bias*100).toFixed(1)+" pts";
+ const g=neq/S.n;
+ $("verdict").textContent=e.lam<0.05?"The AI's guesses barely track what happened in the trial, so λ̂ ≈ 0 and the estimator falls back to plain Kaplan–Meier. Nothing gained, nothing lost.":
+  `With these guesses, the AI-powered curve is as precise as plain Kaplan–Meier would be with about ${Math.round(neq)} trial patients instead of ${S.n} (×${g.toFixed(2)}).`+(Math.abs(bias)>0.03?` Trusting the AI alone would be off by ${Math.abs(bias*100).toFixed(0)} percentage points at month 12, and its band is far too narrow to show it.`:"");
+ drawSurv();drawGain()}
+function drawSurv(){if(!last)return;const c=$("surv"),{g,w,h}=setupCanvas(c),{e,tr}=last,L=48,R=24,Tp=10,Bt=36;
+ const X=t=>L+t/TEND*(w-L-R),Y=v=>Tp+(1-v)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,[0,6,12,18,24].map(v=>[v,v+" mo"]),[0,.25,.5,.75,1].map(v=>[v,Math.round(v*100)+"%"]),X,Y,"months since joining the trial",null);
+ const band=(m,v,col)=>{g.fillStyle=col;g.globalAlpha=.16;g.beginPath();GRID.forEach((t,k)=>{const y=Y(Math.min(1,m[k]+1.96*Math.sqrt(v[k])));k?g.lineTo(X(t),y):g.moveTo(X(t),y)});
+  for(let k=GRID.length-1;k>=0;k--)g.lineTo(X(GRID[k]),Y(Math.max(0,m[k]-1.96*Math.sqrt(v[k]))));g.closePath();g.fill();g.globalAlpha=1};
+ const pp=monotone(e.pp);
+ band(e.km,e.vkm,css("--c2"));band(pp,e.vpp,css("--c1"));
+ const step=a=>{const p=[];GRID.forEach((t,k)=>{if(k)p.push([X(t),Y(a[k-1])]);p.push([X(t),Y(a[k])])});return p};
+ line(g,GRID.map((t,k)=>[X(t),Y(tr[k])]),css("--cx"),1.6);
+ line(g,step(e.km),css("--c2"),2);line(g,step(pp),css("--c1"),2.4);
+ line(g,GRID.map((t,k)=>[X(t),Y(e.ai[k])]),css("--c4"),2,[6,4])}
+
+// ---- panel 3 ----
+function drawGain(){const c=$("gain"),{g,w,h}=setupCanvas(c),L=52,R=14,Tp=10,Bt=36,ymax=6;
+ const X=v=>L+v*(w-L-R),Y=v=>Tp+(ymax-v)/(ymax-1)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,[0,.2,.4,.6,.8,1].map(v=>[v,v.toFixed(1)]),[1,2,3,4,5,6].map(v=>[v,"×"+v]),X,Y,"prediction quality ρ̂² (0 = useless, 1 = perfect)","KM-equivalent n ÷ n");
+ const pts=[];for(let r=0;r<=0.835;r+=0.005)pts.push([X(r),Y(1/(1-r))]);line(g,pts,css("--c1"),2.2);
+ if(last){const r2=last.e.rho2,gy=Math.min(ymax,last.neq/S.n);g.fillStyle=css("--c2");g.beginPath();g.arc(X(r2),Y(gy),6,0,2*Math.PI);g.fill();
+  g.font="13px "+css("--font");g.fillStyle=css("--text");g.textAlign=r2>0.7?"right":"left";g.fillText(`ρ̂² = ${r2.toFixed(2)}, ×${(last.neq/S.n).toFixed(2)}`,X(r2)+(r2>0.7?-10:10),Y(gy)+20)}}
+
+// ---- panel 2: repeated trials ----
+let trials=null,busy=false;
+function runTrials(){if(busy)return;busy=true;$("go").disabled=true;read();
+ const tm=trueMedian(),st=trueS(tm),R=300,grid=Array.from({length:25},(_,k)=>TEND*k/24),kk=grid.length;
+ const g2=grid.concat([tm]).sort((a,b)=>a-b),ki=g2.indexOf(tm);
+ const out={km:[],pp:[],ai:[],ckm:0,cpp:0,cai:0,wkm:0,wpp:0,wai:0,tm,st};let r=0;
+ function chunk(){const t0=performance.now();
+  while(r<R&&performance.now()-t0<40){const d=simulate(100000+r*31+seed*7),e=estimate(d,g2);
+   const vals=[[e.km[ki],e.vkm[ki],"km"],[e.pp[ki],e.vpp[ki],"pp"],[e.ai[ki],e.vu[ki]/e.N,"ai"]];
+   for(const[v,va,key]of vals){const hw=1.96*Math.sqrt(va);out[key].push(v);out["w"+key]+=2*hw;if(Math.abs(v-st)<=hw)out["c"+key]++}r++}
+  $("prog").textContent=`${r} / ${R} trials`;
+  if(r<R)requestAnimationFrame(chunk);else{trials=out;busy=false;$("go").disabled=false;$("prog").textContent=`${R} trials done`;showTrials()}}
+ requestAnimationFrame(chunk)}
+function showTrials(){const o=trials,R=o.km.length;
+ $("histT").textContent=`Spread of estimates at the true median (month ${o.tm.toFixed(1)}, true value ${(o.st*100).toFixed(0)}%)`;
+ const rows=[["Kaplan–Meier (trial only)","km"],["AI-powered Kaplan–Meier","pp"],["AI only (average of guesses)","ai"]];
+ const sd=a=>Math.sqrt(vr(a)),pct=v=>(v*100).toFixed(1)+"%";
+ $("tab").tBodies[0].innerHTML=rows.map(([nm,k])=>{const m=mean(o[k]),cvr=o["c"+k]/R,bad=cvr<0.9;return `<tr><td>${nm}</td><td>${pct(m)}</td><td>${(m-o.st>=0?"+":"−")+Math.abs((m-o.st)*100).toFixed(1)} pts</td><td>${(sd(o[k])*100).toFixed(1)} pts</td><td>${(o["w"+k]/R*100).toFixed(1)} pts</td><td${bad?' class="warn"':""}>${pct(cvr)}</td></tr>`}).join("");
+ const eq=S.n*vr(o.km)/vr(o.pp);
+ const tv=$("tverdict");tv.hidden=false;
+ tv.textContent=`Across ${R} repeats, the AI-powered estimate varied ${eq>=S.n?"less":"more"} than plain Kaplan–Meier, worth about ${Math.round(eq)} trial patients instead of ${S.n}. Its band covered the truth ${pct(o.cpp/R)} of the time. The AI-only band covered it ${pct(o.cai/R)} of the time${o.cai/R<0.9?", because it is precise but aimed at the wrong value":""}.`;
+ drawHist()}
+function drawHist(){const c=$("hist"),{g,w,h}=setupCanvas(c),L=48,R=14,Tp=10,Bt=36;
+ if(!trials){g.font="15px "+css("--font");g.fillStyle=css("--muted");g.textAlign="center";g.fillText("Press “Run 300 trials” to fill this chart",w/2,h/2);return}
+ const o=trials,all=[...o.km,...o.pp,...o.ai,o.st];let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo)*0.05+0.01;lo=Math.max(0,lo-pad);hi=Math.min(1,hi+pad);
+ const B=40,bw=(hi-lo)/B,hs=["km","pp","ai"].map(k=>{const b=new Array(B).fill(0);for(const v of o[k])b[Math.min(B-1,Math.max(0,Math.floor((v-lo)/bw)))]++;return b});
+ const ym=Math.max(...hs.flat())*1.08,X=v=>L+(v-lo)/(hi-lo)*(w-L-R),Y=v=>Tp+(1-v/ym)*(h-Tp-Bt);
+ const stp=(hi-lo)>0.4?0.1:(hi-lo)>0.2?0.05:0.02,xt=[];for(let v=Math.ceil(lo/stp)*stp;v<=hi+1e-9;v+=stp)xt.push([v,Math.round(v*100)+"%"]);
+ const ys=ym>120?40:ym>60?20:ym>24?10:5,yt=[];for(let v=0;v<ym;v+=ys)yt.push([v,String(v)]);
+ axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,"estimated fraction event-free at the true median","trials");
+ [["--c2",0],["--c1",1],["--c4",2]].forEach(([cv,j])=>{const col=css(cv),p=[[X(lo),Y(0)]];hs[j].forEach((v,b)=>{p.push([X(lo+b*bw),Y(v)]);p.push([X(lo+(b+1)*bw),Y(v)])});p.push([X(hi),Y(0)]);
+  g.fillStyle=col;g.globalAlpha=.12;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();g.globalAlpha=1;line(g,p,col,2)});
+ line(g,[[X(o.st),Tp],[X(o.st),h-Bt]],css("--cx"),2,[4,3])}
+
+function drawAll(){drawSurv();drawGain();drawHist()}
+["n","N","beta","rho","cal","drop"].forEach(i=>$(i).addEventListener("input",()=>{run();if(trials){trials=null;$("prog").textContent="Settings changed, so run the trials again";$("tverdict").hidden=true;$("tab").tBodies[0].innerHTML='<tr><td colspan="6" class="note" style="text-align:left">Press “Run 300 trials”.</td></tr>';drawHist()}}));
+$("redo").addEventListener("click",()=>{seed++;run()});
+$("go").addEventListener("click",runTrials);
+run();drawHist();addEventListener("resize",drawAll);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawAll);
+</script>
+</body></html>
