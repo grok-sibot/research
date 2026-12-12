@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Measuring what wandering ions cost a perovskite solar cell — Research Explorer, 13 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#jt{height:340px} canvas#sg{height:260px} canvas#jv{height:340px}
+label span{flex:1} label output{white-space:nowrap}
+.btn{font:600 15px var(--font);color:#fff;background:var(--accent);border:0;border-radius:10px;padding:8px 16px;cursor:pointer;min-height:36px}
+@media(prefers-color-scheme:dark){.btn{color:#000}}
+.btn.sec{background:var(--accent-soft);color:var(--accent)}
+.btn[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:16px 0 0;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.legend span.dot::before{width:10px;height:10px;border-radius:50%}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">13 Dec 2026 · Solar Materials</div>
+<h1>Measuring what wandering ions cost a perovskite solar cell</h1>
+<p class="lede">Perovskite solar cells are cheap to make and nearly as efficient as silicon, but charged atoms (ions) drift around inside them. People often blame these ions for lost power, yet nobody could say how much power they really take away, because you can't build the same cell without its ions. This paper shows how to find the one voltage at which the ions are spread out evenly, so you can measure the cell as if it had no ions and compare. Below, the method runs live on a model cell that you can change.</p>
+<p class="authors">Miguel Torre Cachafeiro, Sharun P. Shaji, Huagui Lai, Fuxiang Ji, Matthias Diethelm, Wolfgang Tress</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Perovskite solar cells could make solar power cheaper and lighter, but the ions that drift inside them get blamed for lost efficiency, and until now no one could measure how much they really cost. This paper gives labs a simple electrical test that finds the voltage at which the ions sit evenly, so they can measure how much efficiency the ions take away or add, and then fix the right layer of the cell.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Quantification of ionic losses in perovskite solar cells by experimentally determining the "ion-free" voltage</strong></p>
+<p class="cite" style="margin:0">Miguel Torre Cachafeiro and Sharun P. Shaji (equal contribution), Huagui Lai, Fuxiang Ji (ZHAW Institute of Computational Physics), Matthias Diethelm (Fluxim AG), Wolfgang Tress (ZHAW and University of Zurich). arXiv:2612.16765 [cond-mat.mtrl-sci], submitted 10 December 2026. <a href="https://arxiv.org/abs/2612.16765">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.16765">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> a perovskite cell is a thin crystal layer (about half a micrometre) sandwiched between two thin <em>transport layers</em> that pull out electrons and holes. Iodide ions and vacancies inside the crystal slowly drift. Wherever a voltage was last held, they pile up at the edges and partly cancel the internal electric field. To know what the ions cost, you'd like to compare the real cell with the same cell without ions. The paper's stand-in is the <em>ion-free voltage</em> V<sub>IF</sub>: the holding voltage at which the net ionic charge is smallest, so the ions are spread evenly. Hold the cell at V<sub>IF</sub>, then measure its current–voltage curve within microseconds, before the ions move, and you get an "as if ion-free" efficiency.</p>
+<p>To find V<sub>IF</sub>, the authors use a transient ion current (TIC) test, also called bias-assisted charge extraction. Hold the cell in the dark at a voltage V<sub>pre</sub>, switch to 0 V, and record the first current spike J<sub>initial</sub>, which comes from ions starting to drift in the field across the perovskite (eqs. 1–2):</p>
+<div class="eq">σ<sub>ion</sub> = J<sub>initial</sub> / F<sub>bulk,initial</sub>, &nbsp;&nbsp;&nbsp; σ<sub>app</sub>(V<sub>pre</sub>) = d<sub>PSK</sub> · ∂J<sub>initial</sub> / ∂V<sub>pre</sub></div>
+<p>Below V<sub>IF</sub>, J<sub>initial</sub> grows in a straight line with V<sub>pre</sub>, because part of the voltage is lost across the transport layers. Above V<sub>IF</sub>, the ions flip which side they pile up on. Charges then also build up in the transport layers, so J<sub>initial</sub> rises more steeply. That kink marks V<sub>IF</sub>. The paper reads it off as V<sub>50%</sub>, where σ<sub>app</sub> reaches half of its rise above the low-voltage baseline, or as the crossing point of two straight-line fits. The ionic loss is then</p>
+<div class="eq">ΔPCE<sub>ion</sub> = PCE<sub>QSS</sub> − PCE<sub>V<sub>pre</sub> = V<sub>IF</sub></sub></div>
+<p>where QSS is the normal, stabilised (quasi-steady-state) measurement. A negative value means the ions cost efficiency, and a positive value means they help.</p>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · Find the ion-free voltage from the current spike</h2>
+<p>This is a simplified electrostatic stand-in for the paper's drift-diffusion simulations. Below V<sub>IF</sub>, the share of V<sub>pre</sub> that drops across the perovskite is set by a capacitor divider: perovskite (500 nm, ε = 30) in series with two transport layers (ε = 4). Thicker transport layers mean a smaller share. Above V<sub>IF</sub>, the slope steepens by an amount that grows with the injection barrier ΔE<sub>TL</sub>. Then the page adds measurement noise and does what an experimenter would: it estimates σ<sub>app</sub> by local slope fits, finds V<sub>50%</sub>, and fits the two straight lines.</p>
+<div class="controls">
+ <div><label for="vif"><span>True ion-free voltage V<sub>IF</sub></span> <output id="ovif"></output></label><input type="range" id="vif" min="0.4" max="1.3" step="0.01" value="1.00"></div>
+ <div><label for="dtl"><span>Transport-layer thickness d<sub>TL</sub></span> <output id="odtl"></output></label><input type="range" id="dtl" min="5" max="50" step="1" value="30"></div>
+ <div><label for="de"><span>Injection barrier ΔE<sub>TL</sub></span> <output id="ode"></output></label><input type="range" id="de" min="0.02" max="0.25" step="0.01" value="0.10"></div>
+ <div><label for="noise"><span>Measurement noise</span> <output id="onoise"></output></label><input type="range" id="noise" min="0" max="10" step="0.5" value="2"></div>
+ <div><label for="step"><span>V<sub>pre</sub> step between measurements</span> <output id="ostep"></output></label><input type="range" id="step" min="10" max="100" step="5" value="25"></div>
+</div>
+<div class="row" style="margin:-4px 0 14px"><button class="btn sec" id="redo">New noise</button></div>
+<div class="plot-title">Initial ion current after switching to 0 V</div>
+<canvas id="jt" role="img" aria-label="Initial transient ion current versus preconditioning voltage, with baseline and rising line fits"></canvas>
+<div class="legend"><span class="dot" style="--k:var(--c1)">measured J<sub>initial</sub></span><span style="--k:var(--cx)">model (no noise)</span><span class="dash" style="--k:var(--c3)">two straight-line fits</span><span style="--k:var(--c2)">true V<sub>IF</sub></span><span class="dash" style="--k:var(--c4)">estimate V<sub>50%</sub></span></div>
+<div class="plot-title" style="margin-top:18px">Apparent ionic conductivity σ<sub>app</sub> = d<sub>PSK</sub> · slope</div>
+<canvas id="sg" role="img" aria-label="Apparent ionic conductivity versus preconditioning voltage with the half-maximum marked"></canvas>
+<div class="legend"><span class="dot" style="--k:var(--c1)">σ<sub>app</sub> from local slope fits</span><span style="--k:var(--cx)">true σ<sub>ion</sub></span><span class="dash" style="--k:var(--muted)">baseline and half-max level</span></div>
+<div class="stats" style="margin-top:18px">
+ <div class="stat"><div class="v" id="sT">–</div><div class="l">true V<sub>IF</sub></div></div>
+ <div class="stat"><div class="v" id="s50">–</div><div class="l">V<sub>50%</sub> estimate (error)</div></div>
+ <div class="stat"><div class="v" id="sX">–</div><div class="l">line-crossing estimate (error)</div></div>
+ <div class="stat"><div class="v" id="sA">–</div><div class="l">σ<sub>app</sub> baseline ÷ true σ<sub>ion</sub></div></div>
+</div>
+<p class="verdict" id="verdict"></p>
+<p class="note">True ionic conductivity σ<sub>ion</sub> = 2×10⁻⁸ S/cm and V<sub>pre</sub> runs from −0.2 to 1.5 V. Noise is Gaussian, in µA/cm². The paper's 182 randomised drift-diffusion simulations put V<sub>50%</sub> within about 100 mV of the true V<sub>IF</sub> in most cases. This toy model is built so that the kink sits at V<sub>IF</sub>, so any error you see here comes from noise, step size and the shape of the kink.</p>
+</section>
+
+<section class="card" aria-labelledby="b-h">
+<h2 id="b-h">2 · Ionic loss or gain: compare with the ion-free curve</h2>
+<p>Next, hold the cell at V<sub>IF</sub> under light and take a fast pulsed current–voltage curve. That's the "ion-free" reference. Compare it with the normal stabilised (QSS) curve. The paper found that ions usually <em>lower</em> the short-circuit current J<sub>SC</sub> but <em>raise</em> the open-circuit voltage V<sub>OC</sub>, by screening the field, so the net effect can go either way. Both curves here use a one-diode model, J(V) = J<sub>SC</sub> − J<sub>0</sub>(e<sup>V/(n·kT/q)</sup> − 1), with n = 1.5 and a small series resistance.</p>
+<div class="row" style="margin:4px 0 14px" role="group" aria-label="Example devices">
+ <button class="btn sec" data-p="ref">Like the reference cell</button>
+ <button class="btn sec" data-p="nosam">Like “without SAM”</button>
+ <button class="btn sec" data-p="nobcp">Like “without BCP”</button>
+</div>
+<div class="controls">
+ <div><label for="jsc"><span>Ion-free J<sub>SC</sub></span> <output id="ojsc"></output></label><input type="range" id="jsc" min="15" max="26" step="0.1" value="24"></div>
+ <div><label for="voc"><span>Ion-free V<sub>OC</sub></span> <output id="ovoc"></output></label><input type="range" id="voc" min="0.8" max="1.2" step="0.005" value="1.12"></div>
+ <div><label for="dj"><span>Ions' effect on J<sub>SC</sub></span> <output id="odj"></output></label><input type="range" id="dj" min="-30" max="5" step="0.5" value="-1"></div>
+ <div><label for="dv"><span>Ions' effect on V<sub>OC</sub></span> <output id="odv"></output></label><input type="range" id="dv" min="-40" max="80" step="1" value="10"></div>
+</div>
+<div class="plot-title">Current density vs voltage under 1 sun</div>
+<canvas id="jv" role="img" aria-label="Current-voltage curves for the ion-free reference and the stabilised cell, with maximum power points"></canvas>
+<div class="legend"><span style="--k:var(--c1)">pulsed, held at V<sub>IF</sub> (ion-free reference)</span><span style="--k:var(--c2)">stabilised (QSS), ions in place</span><span class="dot" style="--k:var(--cx)">maximum power points</span></div>
+<div class="stats" style="margin-top:18px">
+ <div class="stat"><div class="v" id="pI">–</div><div class="l">PCE, held at V<sub>IF</sub></div></div>
+ <div class="stat"><div class="v" id="pQ">–</div><div class="l">PCE, stabilised (QSS)</div></div>
+ <div class="stat"><div class="v" id="pD">–</div><div class="l">ΔPCE<sub>ion</sub> = QSS − V<sub>IF</sub></div></div>
+ <div class="stat"><div class="v" id="pF">–</div><div class="l">fill factor (V<sub>IF</sub> → QSS)</div></div>
+</div>
+<p class="verdict" id="pverdict"></p>
+<p class="note">The preset buttons copy the <em>direction</em> of what the paper reports: almost no ionic loss in the reference cells, a large J<sub>SC</sub>-driven loss without the SAM, and a small V<sub>OC</sub>-driven gain without the BCP. The exact numbers are illustrative, not read from the paper's figures.</p>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<ul>
+ <li>V<sub>IF</sub> is neither the built-in voltage V<sub>BI</sub> nor the illuminated V<sub>OC</sub> applied in the dark, which are the usual stand-ins in the literature. Part of the voltage drops across the transport layers.</li>
+ <li>In drift-diffusion simulations, J<sub>initial</sub>(V<sub>pre</sub>) has a clear slope change at V<sub>IF</sub>. The change is stronger with thicker or lower-permittivity transport layers and with larger injection barriers. Across 182 randomised simulations, V<sub>50%</sub> and the two-line crossing both landed within about 100 mV of the true V<sub>IF</sub> for most samples.</li>
+ <li>Unlike an earlier method based on the slope of pulsed J–V curves at V<sub>OC</sub>, this one doesn't rely on ions changing surface recombination, so it should also work on well-passivated cells.</li>
+ <li>On real p-i-n cells (ITO / 4PADCB SAM / Cs-FA-MA perovskite / C60 / BCP / Cu), the reference had the highest V<sub>IF</sub>. Removing the SAM lowered it slightly, removing the BCP lowered it further, and removing both lowered it sharply. So these thin interlayers, not the bare electrodes, set most of the built-in field.</li>
+ <li>The ionic PCE change was negligible for the reference cells and a large loss (mainly J<sub>SC</sub>) without the SAM. Without the BCP it was a small <em>gain</em> (mainly V<sub>OC</sub>). Mobile ions aren't automatically harmful.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li><strong>Sweep the preconditioning voltage:</strong> in the dark, hold the cell at each V<sub>pre</sub> long enough for the ions to settle (the paper used 100 ms), switch to 0 V and record the first point of the current transient. Step V<sub>pre</sub> from below 0 V to above V<sub>OC</sub>. Sweep in both directions to check for hysteresis.</li>
+ <li><strong>Find V<sub>IF</sub>:</strong> take the local slope of J<sub>initial</sub> versus V<sub>pre</sub> (σ<sub>app</sub>, eq. 2), find its low-voltage baseline and peak, and read off where it first crosses halfway (V<sub>50%</sub>). Cross-check with the two-line crossing. Panel 1's source does both in a few lines.</li>
+ <li><strong>Measure the ion-free efficiency:</strong> under light, hold the cell at V<sub>IF</sub> for the same time, then take a pulsed J–V curve that is fast enough that the ions can't move.</li>
+ <li><strong>Report the ionic loss or gain:</strong> subtract to get PCE<sub>QSS</sub> − PCE<sub>V<sub>IF</sub></sub>, and split it into J<sub>SC</sub>, V<sub>OC</sub> and fill-factor changes to see which effect wins.</li>
+ <li><strong>Compare contacts:</strong> since V<sub>IF</sub> tracks the energy alignment of the contacts, comparing it across interlayer changes (SAMs, buffer layers) shows how each layer shapes the built-in field, without depending on recombination.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function dot(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
+function axes(g,w,h,L,R,Tp,Bt,xt,yt,X,Y,xl,yl){g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+ g.textAlign="center";for(const[v,lab]of xt){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(lab,X(v),h-Bt+16)}
+ g.textAlign="right";for(const[v,lab]of yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(lab,L-6,Y(v)+4)}
+ g.textAlign="center";if(xl)g.fillText(xl,(L+w-R)/2,h-4);if(yl){g.save();g.translate(13,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText(yl,0,0);g.restore()}}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function fit(xs,ys){const n=xs.length;let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){sx+=xs[i];sy+=ys[i];sxx+=xs[i]*xs[i];sxy+=xs[i]*ys[i]}const b=(n*sxy-sx*sy)/(n*sxx-sx*sx);return{b,a:(sy-b*sx)/n}}
+const ticks=(lo,hi,n)=>{const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<1.5?1:m<3.5?2:m<7.5?5:10)*p,o=[];for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-6;v+=st)o.push(+v.toFixed(10));return o};
+
+/* ---------- Panel 1: TIC model ---------- */
+const DPSK=500e-7,EPSK=30,ETL=4,SIG=2e-8,VMIN=-0.2,VMAX=1.5; // cm, -, -, S/cm, V
+let seed=7,P={},M={};
+function readP(){P={vif:+$("vif").value,dtl:+$("dtl").value,de:+$("de").value,noise:+$("noise").value,step:+$("step").value/1000};
+ $("ovif").textContent=P.vif.toFixed(2)+" V";$("odtl").textContent=P.dtl+" nm";$("ode").textContent=Math.round(P.de*1000)+" meV";
+ $("onoise").textContent=P.noise.toFixed(1)+" µA/cm²";$("ostep").textContent=Math.round(P.step*1000)+" mV"}
+// fraction of Vpre across the perovskite (slope of V_PSK vs Vpre)
+function slopeFn(){const rp=500/EPSK,rt=2*P.dtl/ETL,a=rp/(rp+rt),gch=1-Math.exp(-P.de/0.08),b=a+(1.25-a)*gch,s=0.025+0.05*Math.exp(-P.de/0.08);
+ return{a,b,s,f:v=>{const x=v-P.vif,sg=1/(1+Math.exp(-x/s)),roll=x>0?Math.exp(-x*x/(2*0.3*0.3)):1;return a+(b-a)*sg*roll}}}
+// V_PSK(Vpre) = ∫_0^Vpre slope dV ; J_initial = σ_ion V_PSK / d_PSK (eq. 1, in mA/cm²)
+function vpsk(f,v){const n=Math.max(20,Math.ceil(Math.abs(v)/0.002)),h=v/n;let s=0;for(let i=0;i<n;i++)s+=f((i+0.5)*h);return s*h}
+const Jmodel=(f,v)=>SIG*vpsk(f,v)/DPSK*1000;
+function analyse(){readP();const S=slopeFn(),r=rng(seed),V=[],J=[];
+ for(let v=VMIN;v<=VMAX+1e-9;v+=P.step){V.push(v);J.push(Jmodel(S.f,v)+gauss(r)*P.noise/1000)}
+ // σ_app by local linear fit over ±k points (window ≈ ±60 mV, at least ±1 point)
+ const k=Math.max(1,Math.round(0.06/P.step)),sa=[];
+ for(let i=0;i<V.length;i++){const lo=Math.max(0,i-k),hi=Math.min(V.length-1,i+k);const fr=fit(V.slice(lo,hi+1),J.slice(lo,hi+1));sa.push(fr.b/1000*DPSK)} // S/cm
+ const base=(()=>{const b=sa.filter((_,i)=>V[i]<=0.2).slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]})();
+ let ip=0;for(let i=0;i<sa.length;i++)if(sa[i]>sa[ip])ip=i;const peak=sa[ip],half=base+0.5*(peak-base);
+ let v50=null;for(let i=ip;i>0;i--){if(sa[i-1]<half&&sa[i]>=half){v50=V[i-1]+(half-sa[i-1])/(sa[i]-sa[i-1])*(V[i]-V[i-1]);break}}
+ // two straight lines: baseline below V50 − 0.15 V, rising part between V50 and V50 + 0.2 V
+ let cross=null,L1=null,L2=null;
+ if(v50!==null){const i1=V.map((v,i)=>i).filter(i=>V[i]<v50-0.15),i2=V.map((v,i)=>i).filter(i=>V[i]>=v50&&V[i]<=v50+0.2);
+  if(i1.length>=2&&i2.length>=2){L1=fit(i1.map(i=>V[i]),i1.map(i=>J[i]));L2=fit(i2.map(i=>V[i]),i2.map(i=>J[i]));if(Math.abs(L2.b-L1.b)>1e-12)cross=(L1.a-L2.a)/(L2.b-L1.b)}}
+ M={S,V,J,sa,base,peak,half,v50,cross,L1,L2};
+ const mv=x=>(x>=0?"+":"−")+Math.abs(Math.round(x*1000))+" mV";
+ $("sT").textContent=P.vif.toFixed(2)+" V";
+ $("s50").textContent=v50===null?"not found":v50.toFixed(2)+" V ("+mv(v50-P.vif)+")";
+ $("sX").textContent=cross===null||cross<VMIN||cross>VMAX?"not found":cross.toFixed(2)+" V ("+mv(cross-P.vif)+")";
+ $("sA").textContent=(base/SIG).toFixed(2);
+ const e=v50===null?null:Math.abs(v50-P.vif);
+ $("verdict").textContent=e===null?"The kink is buried in the noise, so no reliable V₅₀% can be found. Lower the noise, use thicker transport layers or pick a larger injection barrier.":
+  e<=0.05?`V₅₀% lands within ${Math.round(e*1000)} mV of the true ion-free voltage. Hold the cell at ${v50.toFixed(2)} V before a fast J–V scan to get the ion-free reference.`:
+  e<=0.1?`V₅₀% is ${Math.round(e*1000)} mV off, about the 100 mV accuracy the paper reports for most simulated cells. A finer voltage step or less noise would tighten it.`:
+  `V₅₀% is ${Math.round(e*1000)} mV off. The slope change is too weak or too noisy here. With thin transport layers (high capacitance) and small barriers the paper also finds the kink hard to see.`;
+ drawJT();drawSG()}
+function drawJT(){const c=$("jt"),{g,w,h}=setupCanvas(c),L=56,R=16,Tp=14,Bt=34,{V,J,S}=M;
+ const fine=[];for(let v=VMIN;v<=VMAX+1e-9;v+=0.01)fine.push([v,Jmodel(S.f,v)]);
+ const ys=[...J,...fine.map(p=>p[1])];let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo)*0.06;lo-=pad;hi+=pad;
+ const X=v=>L+(v-VMIN)/(VMAX-VMIN)*(w-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,ticks(VMIN,VMAX,8).map(v=>[v,v.toFixed(1)]),ticks(lo,hi,6).map(v=>[v,String(+v.toFixed(3))]),X,Y,"preconditioning voltage Vpre (V)","J_initial (mA/cm²)");
+ g.save();g.beginPath();g.rect(L,Tp,w-L-R,h-Tp-Bt);g.clip();
+ line(g,fine.map(([v,j])=>[X(v),Y(j)]),css("--cx"),1.5);
+ if(M.L1&&M.L2){for(const Lf of[M.L1,M.L2])line(g,[[X(VMIN),Y(Lf.a+Lf.b*VMIN)],[X(VMAX),Y(Lf.a+Lf.b*VMAX)]],css("--c3"),1.8,[6,4])}
+ line(g,[[X(P.vif),Tp],[X(P.vif),h-Bt]],css("--c2"),2);
+ if(M.v50!==null)line(g,[[X(M.v50),Tp],[X(M.v50),h-Bt]],css("--c4"),2,[5,4]);
+ const col=css("--c1");V.forEach((v,i)=>dot(g,X(v),Y(J[i]),3,col));g.restore()}
+function drawSG(){const c=$("sg"),{g,w,h}=setupCanvas(c),L=56,R=16,Tp=14,Bt=34,{V,sa}=M,u=1e-8;
+ let lo=Math.min(0,...sa)/u,hi=Math.max(SIG*1.1,...sa)/u;const pad=(hi-lo)*0.06;lo-=pad;hi+=pad;
+ const X=v=>L+(v-VMIN)/(VMAX-VMIN)*(w-L-R),Y=v=>Tp+(hi-v)/(hi-lo)*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,ticks(VMIN,VMAX,8).map(v=>[v,v.toFixed(1)]),ticks(lo,hi,5).map(v=>[v,String(+v.toFixed(2))]),X,Y,"preconditioning voltage Vpre (V)","σ (10⁻⁸ S/cm)");
+ g.save();g.beginPath();g.rect(L,Tp,w-L-R,h-Tp-Bt);g.clip();
+ line(g,[[L,Y(SIG/u)],[w-R,Y(SIG/u)]],css("--cx"),1.5);
+ line(g,[[L,Y(M.base/u)],[w-R,Y(M.base/u)]],css("--muted"),1.4,[5,4]);line(g,[[L,Y(M.half/u)],[w-R,Y(M.half/u)]],css("--muted"),1.4,[2,4]);
+ line(g,[[X(P.vif),Tp],[X(P.vif),h-Bt]],css("--c2"),2);if(M.v50!==null)line(g,[[X(M.v50),Tp],[X(M.v50),h-Bt]],css("--c4"),2,[5,4]);
+ line(g,V.map((v,i)=>[X(v),Y(sa[i]/u)]),css("--c1"),1.5);const col=css("--c1");V.forEach((v,i)=>dot(g,X(v),Y(sa[i]/u),2.6,col));g.restore()}
+["vif","dtl","de","noise","step"].forEach(i=>$(i).addEventListener("input",analyse));
+$("redo").addEventListener("click",()=>{seed++;analyse()});
+
+/* ---------- Panel 2: ionic PCE change ---------- */
+const VT=0.025852,NID=1.5,RS=1.5; // V, ideality, Ω·cm²
+let Q={},C={};
+function readQ(){Q={jsc:+$("jsc").value,voc:+$("voc").value,dj:+$("dj").value/100,dv:+$("dv").value/1000};
+ $("ojsc").textContent=Q.jsc.toFixed(1)+" mA/cm²";$("ovoc").textContent=Q.voc.toFixed(3)+" V";
+ $("odj").textContent=(Q.dj>=0?"+":"−")+Math.abs(Q.dj*100).toFixed(1)+"%";$("odv").textContent=(Q.dv>=0?"+":"−")+Math.abs(Math.round(Q.dv*1000))+" mV"}
+// one-diode with series resistance: J = Jsc − J0(exp((V+J·Rs)/(n·Vt)) − 1), solved by bisection (mA/cm²)
+function curve(jsc,voc){const J0=jsc/(Math.exp(voc/(NID*VT))-1),pts=[];let best={p:0};
+ for(let v=0;v<=voc+1e-9;v+=voc/300){let a=-5,b=jsc;for(let k=0;k<60;k++){const m=(a+b)/2,res=jsc-J0*(Math.exp((v+m*1e-3*RS)/(NID*VT))-1)-m;res>0?a=m:b=m}
+  const j=(a+b)/2;pts.push([v,j]);if(v*j>best.p)best={p:v*j,v,j}}
+ return{pts,best,ff:best.p/(jsc*voc),pce:best.p}} // mW/cm² = % at 100 mW/cm²
+function pce(){readQ();const I=curve(Q.jsc,Q.voc),S=curve(Q.jsc*(1+Q.dj),Q.voc+Q.dv);C={I,S};
+ const d=S.pce-I.pce;$("pI").textContent=I.pce.toFixed(1)+"%";$("pQ").textContent=S.pce.toFixed(1)+"%";
+ $("pD").textContent=(d>=0?"+":"−")+Math.abs(d).toFixed(2)+" pts";$("pF").textContent=(I.ff*100).toFixed(0)+"% → "+(S.ff*100).toFixed(0)+"%";
+ $("pverdict").textContent=Math.abs(d)<0.3?`Ions barely matter here (${d>=0?"+":"−"}${Math.abs(d).toFixed(2)} points). Like the paper's reference cells, the mobile ions are not what limits efficiency, so effort is better spent elsewhere.`:
+  d<0?`Ions cost ${Math.abs(d).toFixed(1)} efficiency points, mostly through ${Q.dj<0&&(Q.dv>=0||Math.abs(Q.dj)*Q.voc>Math.abs(Q.dv))?"lost current":"lost voltage"}. Suppressing ion migration or fixing the contact would win this back.`:
+  `Ions actually help, by +${d.toFixed(1)} points. Their field screening lifts the open-circuit voltage more than they cost in current, so removing the ions would make this cell worse.`;
+ drawJV()}
+function drawJV(){const c=$("jv"),{g,w,h}=setupCanvas(c),L=56,R=16,Tp=14,Bt=34,vmax=1.3,jmax=28;
+ const X=v=>L+v/vmax*(w-L-R),Y=j=>Tp+(jmax-j)/jmax*(h-Tp-Bt);
+ axes(g,w,h,L,R,Tp,Bt,ticks(0,vmax,7).map(v=>[v,v.toFixed(1)]),ticks(0,jmax,7).map(v=>[v,String(v)]),X,Y,"voltage (V)","current density (mA/cm²)");
+ [[C.I,"--c1"],[C.S,"--c2"]].forEach(([k,cv])=>{const col=css(cv);g.fillStyle=col;g.globalAlpha=.1;g.fillRect(X(0),Y(k.best.j),X(k.best.v)-X(0),Y(0)-Y(k.best.j));g.globalAlpha=1;
+  line(g,k.pts.map(([v,j])=>[X(v),Y(j)]),col,2.4)});
+ [C.I,C.S].forEach(k=>dot(g,X(k.best.v),Y(k.best.j),5,css("--cx")))}
+const PRESETS={ref:{jsc:24.0,voc:1.12,dj:-1,dv:12},nosam:{jsc:22.0,voc:0.98,dj:-22,dv:15},nobcp:{jsc:23.5,voc:1.06,dj:-2,dv:45}};
+document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{const p=PRESETS[b.dataset.p];for(const k in p)$(k).value=p[k];
+ document.querySelectorAll("[data-p]").forEach(x=>x.setAttribute("aria-pressed",x===b));pce()}));
+["jsc","voc","dj","dv"].forEach(i=>$(i).addEventListener("input",()=>{document.querySelectorAll("[data-p]").forEach(x=>x.setAttribute("aria-pressed","false"));pce()}));
+document.querySelectorAll("[data-p]").forEach(x=>x.setAttribute("aria-pressed","false"));
+
+function drawAll(){drawJT();drawSG();drawJV()}
+analyse();pce();addEventListener("resize",drawAll);matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawAll);
+</script>
+</body></html>
