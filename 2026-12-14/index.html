@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Which scans does a radiation-drug patient really need? — Research Explorer, 14 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#tac{height:340px} canvas#unc{height:330px}
+label span{flex:1} label output{white-space:nowrap}
+.btn{font:600 15px var(--font);color:#fff;background:var(--accent);border:0;border-radius:10px;padding:8px 16px;cursor:pointer;min-height:36px}
+@media(prefers-color-scheme:dark){.btn{color:#000}}
+.btn.sec{background:var(--accent-soft);color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:16px 0 0;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.proto{overflow-x:auto;margin:6px 0 18px}
+.proto table{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px}
+.proto th{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:0 2px}
+.proto th.r{text-align:left;font-size:14px;color:var(--text);white-space:nowrap;padding-right:6px}
+.proto td{padding:0;text-align:center}
+.cell{width:100%;min-width:34px;height:34px;border-radius:9px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font:600 13px var(--font);color:var(--muted)}
+.cell[aria-pressed=true]{background:var(--k);border-color:var(--k);color:#fff}
+@media(prefers-color-scheme:dark){.cell[aria-pressed=true]{color:#000}}
+.cell.dense{border-style:dashed}
+.toggle{justify-content:flex-start;font-weight:500}
+.cell:disabled{opacity:.25;cursor:not-allowed}
+.legend span.dot::before{width:10px;height:10px;border-radius:50%}
+.legend span.band::before{height:10px;opacity:.35}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">14 Dec 2026 · Medicine</div>
+<h1>Which scans does a radiation-drug patient really need?</h1>
+<p class="lede">In radiopharmaceutical therapy, a drug carries a radioactive atom straight to cancer cells. To set a safe dose, clinics give a small test dose first, then scan the patient and take blood over several days, fit a model to those numbers, and predict how much radiation the kidneys, bone marrow and tumours will get. This paper asks a question that is rarely checked: do those measurements actually pin down the doses? Its tool, <em>information matching</em>, answers before the patient is scanned. Below, it runs live on a small model patient.</p>
+<p class="authors">Jackson Pond, Christian N. K. Anderson, Tahir Yusufaly, Mark K. Transtrum</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Cancer drugs that carry radiation straight to tumours are planned from a few scans and blood tests spread over several days, yet nobody usually checks whether those measurements are enough to predict the dose to the kidneys, bone marrow and tumour. This paper gives clinics a quick calculation, done before the patient is scanned, that shows which scans and blood draws a protocol needs, and how precise each one must be, to reach a chosen dose accuracy.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Information Matching for Optimal Experiment Design of Pre-Therapeutic Scans</strong></p>
+<p class="cite" style="margin:0">Jackson Pond (Cross-Stream Bioanalytics; now Brigham Young University), Christian N. K. Anderson (Cross-Stream Bioanalytics and Cross-Stream Consulting), Tahir Yusufaly (Johns Hopkins University), Mark K. Transtrum (Cross-Stream Bioanalytics and Cross-Stream Consulting). arXiv:2612.15706 [physics.med-ph], submitted 9 December 2026. <a href="https://arxiv.org/abs/2612.15706">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.15706">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> the dose model has many knobs (parameters), such as how many receptors each organ has and how fast the drug washes out. Patient data never pin down every knob. That's fine, because the doses depend strongly on only a few <em>combinations</em> of knobs. Models like this are called <em>sloppy</em>. Classic experiment design (A-, D- and E-optimality) tries to shrink the uncertainty in all the knobs, so it spends measurements on combinations that barely affect the dose. Information matching turns this around. It starts from how precise the dose predictions must be and works backwards to the information the data must supply.</p>
+<p>Each candidate measurement <em>m</em> (one blood draw, or one organ in one scan, at one time) carries rank-one Fisher information <span style="white-space:nowrap"><b>I</b><sub>m</sub> = ∇f<sub>m</sub><sup>T</sup>∇f<sub>m</sub></span>, where ∇f<sub>m</sub> is how the predicted measurement changes with each parameter. Measured with precision w<sub>m</sub> = 1/σ<sub>m</sub><sup>2</sup>, a protocol supplies <b>I</b> = Σ w<sub>m</sub> <b>I</b><sub>m</sub> (eqs. 1–2). The doses (time-integrated activities, TIAs) need at least <b>J</b> = ∇g<sup>T</sup> Σ<sup>−1</sup> ∇g, where ∇g is how the doses change with each parameter and Σ is the target covariance (eq. 3; the paper writes these matrices in script letters). The design is the cheapest set of precisions that covers it (eq. 4):</p>
+<div class="eq">minimise Σ<sub>m</sub> w<sub>m</sub> &nbsp; subject to &nbsp; w<sub>m</sub> ≥ 0, &nbsp; Σ<sub>m</sub> w<sub>m</sub> <b>I</b><sub>m</sub> ⪰ <b>J</b></div>
+<p>To check a protocol, compare <b>I</b> with <b>J</b> direction by direction. The generalised eigenvalues λ give achieved ÷ target precision, and any λ &lt; 1 marks a <em>lacking direction</em>, where the dose standard deviation is 1/√λ times the target. The inequality holds however the model is parameterised, which the alphabet criteria can't claim.</p>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">Design a scan protocol</h2>
+<p>This is a <strong>simplified stand-in</strong> for the paper's whole-body model (a re-implementation of Kletting et al.'s <sup>111</sup>In/<sup>90</sup>Y-DOTATATE model, with 9–13 fitted parameters). Here, blood activity falls as two exponentials. The kidney and one tumour take up drug in proportion to the blood level, then wash it out. That gives 7 parameters: fast-phase share a, blood rates k<sub>1</sub> and k<sub>2</sub>, and uptake u and washout k for each organ. The doses to predict are the kidney and tumour TIAs for <sup>90</sup>Y (half-life 64.1 h), from <sup>111</sup>In test data (half-life 67.3 h). Everything below is computed live: Jacobians by finite differences, then <b>I</b>, <b>J</b> and λ. The parameter values are illustrative, not fitted to a real patient. The grid starts with the paper's description of the clinical schedule: 9 serum draws (5 min to 3 days) and planar scans at 2 h, 4 h, 1 d, 2 d and 3 d. Tap a cell to add or remove that measurement.</p>
+<div class="row" style="margin:4px 0 14px" role="group" aria-label="Protocol presets">
+ <button class="btn sec" id="bK">Clinical schedule (Kletting)</button>
+ <button class="btn" id="bIM">Information matching (greedy)</button>
+ <button class="btn sec" id="bA">A-optimal, same number</button>
+ <button class="btn sec" id="bC">Clear</button>
+</div>
+<div class="proto"><table id="grid" aria-label="Protocol grid: measurements by type and time"></table></div>
+<label class="toggle"><input type="checkbox" id="dense"> Allow a denser schedule (extra times at 6 h, 12 h, 4 d, 5 d, 7 d, shown dashed)</label>
+<div class="controls" style="margin-top:16px">
+ <div><label for="cvI"><span>Scan precision (1σ per organ reading)</span> <output id="ocvI"></output></label><input type="range" id="cvI" min="2" max="40" step="1" value="10"></div>
+ <div><label for="cvS"><span>Blood-draw precision (1σ)</span> <output id="ocvS"></output></label><input type="range" id="cvS" min="2" max="40" step="1" value="10"></div>
+ <div><label for="tgt"><span>Target dose uncertainty (1σ)</span> <output id="otgt"></output></label><input type="range" id="tgt" min="4" max="30" step="1" value="10"></div>
+ <div><label for="hK"><span>Kidney washout half-life</span> <output id="ohK"></output></label><input type="range" id="hK" min="20" max="250" step="5" value="70"></div>
+ <div><label for="hT"><span>Tumour washout half-life</span> <output id="ohT"></output></label><input type="range" id="hT" min="30" max="400" step="10" value="150"></div>
+ <div><label for="uT"><span>Tumour uptake (relative)</span> <output id="ouT"></output></label><input type="range" id="uT" min="0.2" max="3" step="0.1" value="1"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sN">–</div><div class="l">measurements in protocol</div></div>
+ <div class="stat"><div class="v" id="sK">–</div><div class="l">kidney dose uncertainty (1σ)</div></div>
+ <div class="stat"><div class="v" id="sT">–</div><div class="l">tumour dose uncertainty (1σ)</div></div>
+ <div class="stat"><div class="v" id="sL">–</div><div class="l">λ<sub>min</sub> (≥ 1 meets target)</div></div>
+</div>
+<p class="verdict" id="verdict" aria-live="polite"></p>
+<div class="plot-title" style="margin-top:22px">Activity over time, with the protocol's measurements</div>
+<canvas id="tac" role="img" aria-label="Blood, kidney and tumour activity curves on log axes, with selected measurements and 10–90% prediction bands"></canvas>
+<div class="legend"><span style="--k:var(--c4)">blood (serum)</span><span style="--k:var(--c1)">kidney</span><span style="--k:var(--c2)">tumour</span><span class="band" style="--k:var(--c2)">10–90% band of curves the data allow</span><span class="dot" style="--k:var(--cx)">measurements</span></div>
+<div class="plot-title" style="margin-top:22px">How well the protocol pins down each knob versus each dose</div>
+<canvas id="unc" role="img" aria-label="Bar chart of 1-sigma uncertainty for each model parameter and each dose, log scale, with the target line"></canvas>
+<div class="legend"><span style="--k:var(--muted)">model parameters (log scale)</span><span style="--k:var(--c3)">doses that meet the target</span><span style="--k:var(--c2)">doses that miss it</span><span class="dash" style="--k:var(--accent)">target</span></div>
+<p class="note">The fit is linearised: uncertainties come from the Cramér–Rao bound <b>I</b><sup>−1</sup>, with readings carrying a constant relative error. A weak prior (each parameter known to within about a factor of 20, i.e. 1σ = 3 in log units) keeps <b>I</b> invertible when few measurements are chosen. The greedy button keeps adding the measurement that most raises λ<sub>min</sub> until λ<sub>min</sub> ≥ 1. That is a simple stand-in for the paper's convex optimisation, which also tunes each measurement's precision. The A-optimal button picks the same number of measurements greedily to minimise tr <b>I</b><sup>−1</sup> (average parameter uncertainty), mirroring the paper's greedy comparison in Supplement S5.1.</p>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<ul>
+ <li>The authors used eleven published datasets from eight patients with meningioma or neuroendocrine tumours, each with up to 39 data points, and designed for a nominal 10% uncertainty in the kidney, red-marrow and tumour TIAs.</li>
+ <li>Even with every measurement at its best realistic precision, the published clinical protocol could not reach that target, although it fitted every patient's data well. The lacking directions pointed mainly at tumour blood perfusion and, in patients with metastases, at metastatic volume. There the least precise direction had λ ≈ 4–5×10<sup>−5</sup>, a dose standard deviation about 140–160 times the target.</li>
+ <li>A denser scan and blood-draw schedule closed the gap for patients without metastases, but no schedule they tested constrained the dose to metastases that are never imaged directly.</li>
+ <li>Budget-matched A- and E-optimal designs shrank the average parameter uncertainty more, yet left the least precise dose direction with a standard deviation roughly 7–9 times the target (λ<sub>min</sub> = 0.013–0.024).</li>
+ <li>When the designs were checked at each patient's fitted parameters, they met the target or slipped modestly, to about 12–13% instead of 10%. So designing for about 8% would have been enough. In one real failure, almost no information about unimaged metastases let the fit drift to zero metastatic volume.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li><strong>Check the clinical schedule:</strong> press <em>Clinical schedule</em> and move the scan-precision slider. At 10% per reading, this toy tumour's dose just misses a 10% target, because its slow washout runs past the last scan at 3 days. That echoes the paper's finding that the schedule fits the data well yet can't support the target.</li>
+ <li><strong>Let information matching design it:</strong> tick <em>Allow a denser schedule</em>, then press <em>Information matching</em>. It finds a handful of measurements that reach the target. Then press <em>A-optimal, same number</em>: those picks shrink average parameter uncertainty but leave the doses far less precise.</li>
+ <li><strong>Read the bar chart:</strong> grey bars show that some parameters stay loose even when both doses are tight. That is sloppiness, and it's why chasing every parameter wastes scans.</li>
+ <li><strong>Change the patient:</strong> lengthen the tumour washout half-life or lower its uptake, and watch which late scans become essential.</li>
+ <li><strong>In a clinic:</strong> compute <b>I</b><sub>m</sub> and <b>J</b> from your dosimetry model at representative parameters before the first scan, solve eq. 4 to choose times, organs and required precisions, and aim slightly tighter than you need (the paper suggests about 8% for a 10% goal). After fitting, recompute λ at the patient's own parameters to check the design held.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function dot(g,x,y,r,col,stroke){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1.5;g.stroke()}}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+
+/* ---------- Toy biokinetic model ---------- */
+const LIN=Math.log(2)/67.3, LY=Math.log(2)/64.1; // 111In and 90Y physical decay, 1/h
+const PN=["a (fast share)","k₁ (blood, fast)","k₂ (blood, slow)","u (kidney)","k (kidney)","u (tumour)","k (tumour)"];
+const toTh=p=>[Math.log(p.a/(1-p.a)),Math.log(p.k1),Math.log(p.k2),Math.log(p.uK),Math.log(p.kK),Math.log(p.uT),Math.log(p.kT)];
+const fromTh=t=>({a:1/(1+Math.exp(-t[0])),k1:Math.exp(t[1]),k2:Math.exp(t[2]),uK:Math.exp(t[3]),kK:Math.exp(t[4]),uT:Math.exp(t[5]),kT:Math.exp(t[6])});
+const blood=(p,t)=>100*(p.a*Math.exp(-p.k1*t)+(1-p.a)*Math.exp(-p.k2*t)); // % injected activity (biological)
+function organ(p,u,k,t){const c=[p.a,1-p.a],kk=[p.k1,p.k2];let s=0;for(let j=0;j<2;j++){const d=k-kk[j];s+=Math.abs(d)<1e-9?u*c[j]*t*Math.exp(-k*t):u*c[j]/d*(Math.exp(-kk[j]*t)-Math.exp(-k*t))}return 100*s}
+const bio=(p,ty,t)=>ty===0?blood(p,t):ty===1?organ(p,p.uK,p.kK,t):organ(p,p.uT,p.kT,t);
+const meas=(p,ty,t)=>bio(p,ty,t)*Math.exp(-LIN*t); // what the 111In test dose shows
+function tia(p,u,k){const c=[p.a,1-p.a],kk=[p.k1,p.k2];let s=0;for(let j=0;j<2;j++)s+=u*c[j]/((kk[j]+LY)*(k+LY));return 100*s} // 90Y TIA, %IA·h
+const qoi=p=>[tia(p,p.uK,p.kK),tia(p,p.uT,p.kT)];
+function grad(f,th){const h=1e-5,g=[];for(let i=0;i<th.length;i++){const a=th.slice(),b=th.slice();a[i]+=h;b[i]-=h;g.push((f(a)-f(b))/(2*h))}return g}
+function chol(A){const n=A.length,L=A.map(r=>r.map(()=>0));for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];if(i===j){if(s<=0)return null;L[i][i]=Math.sqrt(s)}else L[i][j]=s/L[j][j]}return L}
+function inv(A){const n=A.length,L=chol(A),X=A.map(r=>r.map(()=>0));for(let c=0;c<n;c++){const y=[];for(let i=0;i<n;i++){let s=i===c?1:0;for(let k=0;k<i;k++)s-=L[i][k]*y[k];y.push(s/L[i][i])}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=L[k][i]*x[k];x[i]=s/L[i][i]}for(let i=0;i<n;i++)X[i][c]=x[i]}return X}
+
+/* ---------- Candidate measurements ---------- */
+const TIMES=[[1/12,"5m"],[.25,"15m"],[.5,"30m"],[1,"1h"],[2,"2h"],[4,"4h"],[6,"6h"],[12,"12h"],[24,"1d"],[48,"2d"],[72,"3d"],[96,"4d"],[120,"5d"],[168,"7d"]];
+const DENSE=new Set([6,12,96,120,168]);
+const ROWS=[["Blood draw","--c4"],["Kidney (scan)","--c1"],["Tumour (scan)","--c2"]];
+const CAND=[];ROWS.forEach((_,ty)=>TIMES.forEach(([t,lab])=>{if(ty>0&&t<2)return;CAND.push({ty,t,lab,dense:DENSE.has(t),on:false})}));
+const KLET=c=>!c.dense; // clinical schedule = all non-dense candidates (9 serum + 5 scans × 2 organs here)
+const PRIOR=1/9;
+let P={},TH=[],JF=[],JG=[];
+
+function buildGrid(){const tb=$("grid");let h="<thead><tr><th></th>"+TIMES.map(([,l])=>`<th scope="col">${l}</th>`).join("")+"</tr></thead><tbody>";
+ ROWS.forEach(([name,col],ty)=>{h+=`<tr><th scope="row" class="r">${name}</th>`;TIMES.forEach(([t,lab])=>{const i=CAND.findIndex(c=>c.ty===ty&&c.t===t);
+  h+=i<0?"<td></td>":`<td><button class="cell${CAND[i].dense?" dense":""}" data-i="${i}" style="--k:var(${col})" aria-pressed="false" aria-label="${name} at ${lab}">${lab}</button></td>`});h+="</tr>"});
+ tb.innerHTML=h+"</tbody>";
+ tb.querySelectorAll(".cell").forEach(b=>b.addEventListener("click",()=>{const c=CAND[+b.dataset.i];c.on=!c.on;update()}))}
+function syncGrid(){const d=$("dense").checked;document.querySelectorAll(".cell").forEach(b=>{const c=CAND[+b.dataset.i];if(c.dense&&!d)c.on=false;b.disabled=c.dense&&!d;b.setAttribute("aria-pressed",c.on)})}
+
+function readP(){P={cvI:+$("cvI").value/100,cvS:+$("cvS").value/100,tgt:+$("tgt").value/100,hK:+$("hK").value,hT:+$("hT").value,uT:+$("uT").value};
+ $("ocvI").textContent=Math.round(P.cvI*100)+"%";$("ocvS").textContent=Math.round(P.cvS*100)+"%";$("otgt").textContent=Math.round(P.tgt*100)+"%";
+ $("ohK").textContent=P.hK+" h";$("ohT").textContent=P.hT+" h";$("ouT").textContent="×"+P.uT.toFixed(1);
+ const p={a:0.7,k1:2.0,k2:0.05,uK:0.005,kK:Math.log(2)/P.hK,uT:0.004*P.uT,kT:Math.log(2)/P.hT};
+ TH=toTh(p);
+ // data-query Jacobians (log measurement vs log parameters) and prediction Jacobians (log TIA)
+ JF=CAND.map(c=>grad(x=>Math.log(meas(fromTh(x),c.ty,c.t)),TH));
+ JG=[0,1].map(q=>grad(x=>Math.log(qoi(fromTh(x))[q]),TH))}
+
+function evalSet(sel){const n=7,I=[...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>i===j?PRIOR:0));
+ for(const m of sel){const w=1/(CAND[m].ty===0?P.cvS:P.cvI)**2,J=JF[m];for(let i=0;i<n;i++)for(let j=0;j<n;j++)I[i][j]+=w*J[i]*J[j]}
+ const Ci=inv(I);
+ // whitened QoI covariance S^{-1/2} Jg I^{-1} Jg^T S^{-1/2}; generalised eigenvalues λ = 1/eig
+ const Q=[0,1].map(a=>[0,1].map(b=>{let s=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++)s+=JG[a][i]*Ci[i][j]*JG[b][j];return s}));
+ const W=Q.map(r=>r.map(v=>v/P.tgt**2)),tr=W[0][0]+W[1][1],det=W[0][0]*W[1][1]-W[0][1]**2,disc=Math.sqrt(Math.max(0,tr*tr/4-det));
+ return{I,Ci,lmin:1/(tr/2+disc),lmax:1/Math.max(1e-300,tr/2-disc),sK:Math.sqrt(Q[0][0]),sT:Math.sqrt(Q[1][1]),trI:Ci.reduce((s,r,i)=>s+r[i],0),par:Ci.map((r,i)=>Math.sqrt(r[i]))}}
+
+const pool=()=>CAND.map((c,i)=>i).filter(i=>!CAND[i].dense||$("dense").checked);
+function greedy(crit,maxN){const sel=[],P0=pool();while(sel.length<maxN){let best=-1,bv=crit==="im"?-Infinity:Infinity;
+  for(const m of P0){if(sel.includes(m))continue;const e=evalSet([...sel,m]),v=crit==="im"?e.lmin:e.trI;if(crit==="im"?v>bv:v<bv){bv=v;best=m}}
+  if(best<0)break;sel.push(best);if(crit==="im"&&bv>=1)break}return sel}
+const setSel=s=>CAND.forEach((c,i)=>c.on=s.includes(i));
+
+let last=null;
+function update(){readP();syncGrid();const sel=CAND.map((c,i)=>i).filter(i=>CAND[i].on),e=evalSet(sel);last={sel,e};
+ const pct=v=>v>=10?"±≥1000%":v>=1?"±"+Math.round(v*100)+"%":"±"+(v*100).toFixed(1)+"%";
+ $("sN").textContent=sel.length;$("sK").textContent=pct(e.sK);$("sT").textContent=pct(e.sT);
+ $("sL").textContent=e.lmin>=100?e.lmin.toExponential(1):e.lmin<0.01?e.lmin.toExponential(1):e.lmin.toFixed(2);
+ [["sK",e.sK],["sT",e.sT]].forEach(([id,v])=>$(id).style.color=v<=P.tgt*1.0001?"var(--c3)":"var(--c2)");
+ $("sL").style.color=e.lmin>=0.9999?"var(--c3)":"var(--c2)";
+ const T=Math.round(P.tgt*100);let v;
+ if(!sel.length)v="No measurements chosen: only the weak prior is left, so the doses are barely known.";
+ else if(e.lmin>=0.9999)v=`Meets the ${T}% target in every dose direction with ${sel.length} measurement${sel.length>1?"s":""} (λ_min = ${e.lmin.toFixed(2)}). The worst dose combination is known to within ${(T/Math.sqrt(e.lmin)).toFixed(1)}%.`;
+ else v=`Misses the ${T}% target: the least precise dose direction has λ = ${e.lmin<0.01?e.lmin.toExponential(1):e.lmin.toFixed(3)}, so its standard deviation is ${(1/Math.sqrt(e.lmin)).toFixed(1)}× the target (about ${Math.min(9999,T/Math.sqrt(e.lmin)).toFixed(0)}%). Add measurements, make them more precise, or relax the target.`;
+ $("verdict").textContent=v.replace("λ_min","λmin");
+ drawTAC(sel,e);drawUnc(e)}
+
+/* ---------- Plots ---------- */
+const TMIN=1/20,TMAX=240,YMIN=0.01,YMAX=150;
+function drawTAC(sel,e){const c=$("tac"),{g,w,h}=setupCanvas(c),L=56,R=14,Tp=12,Bt=34;
+ const X=t=>L+(Math.log(t/TMIN)/Math.log(TMAX/TMIN))*(w-L-R),Y=v=>Tp+(1-Math.log(Math.max(v,YMIN*0.5)/YMIN)/Math.log(YMAX/YMIN))*(h-Tp-Bt);
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.textAlign="center";
+ for(const[t,l]of[[0.083,"5 min"],[0.5,"30 min"],[2,"2 h"],[6,"6 h"],[24,"1 d"],[72,"3 d"],[168,"7 d"]]){g.beginPath();g.moveTo(X(t),Tp);g.lineTo(X(t),h-Bt);g.stroke();g.fillText(l,X(t),h-Bt+16)}
+ g.textAlign="right";for(const v of[0.01,0.1,1,10,100]){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(v+"%",L-6,Y(v)+4)}
+ g.textAlign="center";g.fillText("time after injection (log scale)",(L+w-R)/2,h-2);
+ g.save();g.translate(13,(Tp+h-Bt)/2);g.rotate(-Math.PI/2);g.fillText("% of injected activity (111In, log)",0,0);g.restore();
+ const ts=[];for(let i=0;i<=90;i++)ts.push(TMIN*Math.pow(TMAX/TMIN,i/90));
+ const cols=[css("--c4"),css("--c1"),css("--c2")],p0=fromTh(TH);
+ // posterior bands by sampling N(θ, I⁻¹)
+ const Lc=chol(e.Ci),r=rng(11),NS=80,samp=[];
+ for(let s=0;s<NS;s++){const z=TH.map(()=>gauss(r)),th=TH.map((v,i)=>{let a=v;for(let k=0;k<=i;k++)a+=Lc[i][k]*z[k];return a});samp.push(fromTh(th))}
+ g.save();g.beginPath();g.rect(L,Tp,w-L-R,h-Tp-Bt);g.clip();
+ for(let ty=0;ty<3;ty++){const lo=[],hi=[];for(const t of ts){const v=samp.map(p=>meas(p,ty,t)).filter(Number.isFinite).sort((a,b)=>a-b);lo.push(v[Math.floor(.1*v.length)]);hi.push(v[Math.floor(.9*v.length)])}
+  g.fillStyle=cols[ty];g.globalAlpha=.16;g.beginPath();ts.forEach((t,i)=>i?g.lineTo(X(t),Y(hi[i])):g.moveTo(X(t),Y(hi[i])));for(let i=ts.length-1;i>=0;i--)g.lineTo(X(ts[i]),Y(lo[i]));g.closePath();g.fill();g.globalAlpha=1}
+ for(let ty=0;ty<3;ty++)line(g,ts.map(t=>[X(t),Y(meas(p0,ty,t))]),cols[ty],2.4);
+ for(const m of sel){const c=CAND[m];dot(g,X(c.t),Y(meas(p0,c.ty,c.t)),5,cols[c.ty],css("--card-solid"))}
+ g.restore()}
+
+function drawUnc(e){const c=$("unc"),{g,w,h}=setupCanvas(c),L=128,R=18,Tp=10,Bt=34;
+ const items=PN.map((n,i)=>({lab:n,v:e.par[i],q:false})).concat([{lab:"kidney dose",v:e.sK,q:true},{lab:"tumour dose",v:e.sT,q:true}]);
+ const LO=0.01,HI=10,X=v=>L+Math.log(Math.min(Math.max(v,LO),HI)/LO)/Math.log(HI/LO)*(w-L-R),rowH=(h-Tp-Bt)/items.length;
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.textAlign="center";
+ for(const[v,l]of[[0.01,"1%"],[0.03,"3%"],[0.1,"10%"],[0.3,"30%"],[1,"100%"],[3,"300%"],[10,"1000%"]]){g.beginPath();g.moveTo(X(v),Tp);g.lineTo(X(v),h-Bt);g.stroke();g.fillText(l,X(v),h-Bt+16)}
+ g.fillText("1σ uncertainty (relative; log scale)",(L+w-R)/2,h-2);
+ items.forEach((it,i)=>{const y=Tp+i*rowH+rowH*.18,bh=rowH*.64;
+  g.fillStyle=it.q?(it.v<=P.tgt*1.0001?css("--c3"):css("--c2")):css("--muted");g.globalAlpha=it.q?1:.55;
+  g.beginPath();g.roundRect?g.roundRect(L,y,Math.max(2,X(it.v)-L),bh,4):g.rect(L,y,Math.max(2,X(it.v)-L),bh);g.fill();g.globalAlpha=1;
+  g.fillStyle=css("--text");g.textAlign="right";g.font=(it.q?"600 ":"")+"13px "+css("--font");g.fillText(it.lab,L-8,y+bh/2+4)});
+ const xt=X(P.tgt);line(g,[[xt,Tp],[xt,h-Bt]],css("--accent"),2,[5,4]);
+ g.fillStyle=css("--accent");g.textAlign="left";g.font="600 12px "+css("--font");g.fillText("target",xt+5,Tp+12)}
+
+/* ---------- Wire up ---------- */
+buildGrid();
+CAND.forEach(c=>c.on=KLET(c));
+["cvI","cvS","tgt","hK","hT","uT"].forEach(id=>$(id).addEventListener("input",update));
+$("dense").addEventListener("change",update);
+$("bK").addEventListener("click",()=>{CAND.forEach(c=>c.on=KLET(c));update()});
+$("bIM").addEventListener("click",()=>{readP();setSel(greedy("im",CAND.length));update()});
+$("bA").addEventListener("click",()=>{readP();const n=Math.max(1,greedy("im",CAND.length).length);setSel(greedy("a",n));update()});
+$("bC").addEventListener("click",()=>{CAND.forEach(c=>c.on=false);update()});
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(update,120)});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+update();
+</script>
+</body></html>
