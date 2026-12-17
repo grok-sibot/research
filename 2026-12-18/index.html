@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Is that AI model really better, or just lucky? — Research Explorer, 18 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#gplot{height:320px} canvas#scat{height:340px} canvas#qplot{height:320px} canvas#pool{height:300px}
+label span{flex:1} label output{white-space:nowrap}
+.btn{font:600 15px var(--font);color:#fff;background:var(--accent);border:0;border-radius:10px;padding:8px 16px;cursor:pointer;min-height:36px}
+@media(prefers-color-scheme:dark){.btn{color:#000}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{grid-template-columns:repeat(4,1fr)} @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:16px 0 0;font-size:16px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.legend span.dot::before{width:10px;height:10px;border-radius:50%}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+td.num,th.num{text-align:right}
+</style></head><body><main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">18 Dec 2026 · AI</div>
+<h1>Is that AI model really better, or just lucky?</h1>
+<p class="lede">An LLM <em>router</em> sends each request to whichever model it expects to do best, or most cheaply. To build one you test every model on every task a few times, note which won, and learn the pattern. This paper shows that a few test runs make even identical models look like specialists, that some winners cost more to find than they are worth, and that knowing the winners still doesn't mean a router can spot them in new requests. The first two of those effects run live below, using the paper's own equations.</p>
+<p class="authors">Lucas Fievet</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Teams are building and buying routers that send each request to whichever AI model looks best or cheapest for it, but the evidence behind those choices usually comes from just a few test runs per task. This paper shows how much of that apparent advantage is luck, gives simple corrections and evaluation budgets that separate real strengths from noise, and finds that none of four text-based routers beat simply picking one good model on unseen tasks.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Why LLM Routing Is Hard</strong> <span style="color:var(--muted)">(subtitle in the PDF: From Apparent Specialization to Learnable Advantage)</span></p>
+<p class="cite" style="margin:0">Lucas Fievet (ETH Zürich alumnus; independent working paper). arXiv:2612.26120 [cs.LG], submitted 16 December 2026. <a href="https://arxiv.org/abs/2612.26120">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.26120">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> suppose two AI models each solve a task half the time. Run each one ten times and one will usually score higher by chance, say 6 out of 10 against 4. If you "route" each task to whichever scored higher, your spreadsheet promises much better results than either model can deliver. The paper calls this the <em>routing mirage</em>. For M identical models with true success rate p and r tries each, with K<sub>m</sub> ~ Bin(r, p) and F the binomial CDF, the expected illusion is exactly (Appendix A.1)</p>
+<div class="eq">G<sub>noise</sub>(r, M, p) = (1/r) Σ<sub>k=0</sub><sup>r−1</sup> [1 − F(k)<sup>M</sup>] − p &nbsp;&nbsp; ≈ &nbsp;&nbsp; √( p(1−p) / (π r) ) &nbsp; for two models (eq. 10)</div>
+<p>To see whether two models genuinely differ, the paper corrects the squared gap between them for this noise. Its <em>specialization energy</em> estimator (eq. 11) is unbiased with two or more fixed repeats:</p>
+<div class="eq">Ŝ² = Σ<sub>i</sub> w<sub>i</sub> [ Δ̂<sub>i</sub>² − p̂<sub>iA</sub>(1−p̂<sub>iA</sub>)/(n<sub>iA</sub>−1) − p̂<sub>iB</sub>(1−p̂<sub>iB</sub>)/(n<sub>iB</sub>−1) ]</div>
+<p>Finding the true winner of a task with gap Δ<sub>i</sub> succeeds with probability q<sub>i</sub> ≈ Φ(z<sub>i</sub>), where z<sub>i</sub> = |Δ<sub>i</sub>| / √(v<sub>iA</sub>/n<sub>iA</sub> + v<sub>iB</sub>/n<sub>iB</sub>) and v = p(1−p) (eq. 12). But what a wrong pick costs is the gap itself, so the quantity to minimise is the expected routing regret (eq. 15)</p>
+<div class="eq">E[L] = Σ<sub>i</sub> w<sub>i</sub> |Δ<sub>i</sub>| (1 − q<sub>i</sub>)</div>
+<p>Near-ties are expensive to resolve but cheap to get wrong, so evaluation budgets should go where the stakes are high.</p>
+</section>
+
+<section class="card" aria-labelledby="a-h">
+<h2 id="a-h">1 · The routing mirage</h2>
+<p>Every model here is <strong>identical</strong>: on every task, each one succeeds with the same probability p. Any routing gain you see is pure luck. The top chart is the paper's exact formula. The bottom one runs a fake benchmark of N tasks, then re-tests the chosen models on fresh attempts, the way the paper scores routing on disjoint runs.</p>
+<div class="controls">
+ <div><label for="p"><span>True success rate of every model (p)</span> <output id="op"></output></label><input type="range" id="p" min="5" max="95" step="1" value="50"></div>
+ <div><label for="r"><span>Test runs per model per task (r)</span> <output id="or"></output></label><input type="range" id="r" min="2" max="200" step="1" value="10"></div>
+ <div><label for="M"><span>Models in the pool (M)</span> <output id="oM"></output></label><input type="range" id="M" min="2" max="8" step="1" value="2"></div>
+ <div><label for="N"><span>Tasks in the benchmark (N)</span> <output id="oN"></output></label><input type="range" id="N" min="10" max="500" step="10" value="100"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sG">–</div><div class="l">expected illusory gain (exact)</div></div>
+ <div class="stat"><div class="v" id="sA">–</div><div class="l">two-model approximation, eq. 10</div></div>
+ <div class="stat"><div class="v" id="sO">–</div><div class="l">simulated "oracle" on its own test data</div></div>
+ <div class="stat"><div class="v" id="sF">–</div><div class="l">same choices re-tested on fresh runs</div></div>
+</div>
+<p class="verdict" id="vA" aria-live="polite"></p>
+<div class="plot-title" style="margin-top:22px">Illusory routing gain versus test runs, for identical models</div>
+<canvas id="gplot" role="img" aria-label="Expected illusory routing gain in percentage points against number of test runs on a log axis, for 2, 4 and 8 models, with the current setting marked"></canvas>
+<div class="legend"><span style="--k:var(--c1)">2 models</span><span style="--k:var(--c2)">4 models</span><span style="--k:var(--c3)">8 models</span><span class="dash" style="--k:var(--muted)">√(p(1−p)/πr) approximation</span><span class="dot" style="--k:var(--cx)">your setting (M)</span></div>
+<div class="row" style="margin:22px 0 0;justify-content:space-between"><div class="plot-title" style="margin:0">Simulated benchmark: models 1 and 2, one dot per task</div><button class="btn" id="rerun">Run a new benchmark</button></div>
+<canvas id="scat" style="margin-top:10px" role="img" aria-label="Scatter plot of measured success rate of model 1 against model 2 for each simulated task; dots off the diagonal look like specialists but are noise"></canvas>
+<div class="legend"><span class="dot" style="--k:var(--c1)">model 1 looked better</span><span class="dot" style="--k:var(--c2)">model 2 looked better</span><span class="dot" style="--k:var(--muted)">tie</span><span class="dash" style="--k:var(--muted)">no difference</span></div>
+<table style="margin-top:16px;width:100%">
+ <thead><tr><th>Specialization energy (models 1 vs 2)</th><th class="num">Value (pp²)</th></tr></thead>
+ <tbody>
+  <tr><td>Naive: mean squared gap Σ w<sub>i</sub> Δ̂<sub>i</sub>²</td><td class="num" id="eRaw">–</td></tr>
+  <tr><td>Noise-corrected, eq. 11</td><td class="num" id="eCor">–</td></tr>
+  <tr><td>True value (identical models)</td><td class="num">0</td></tr>
+ </tbody>
+</table>
+<p class="note">Exact curves use the binomial sum from Appendix A.1. The simulation uses a seeded random generator; "fresh runs" are r new attempts of each task's chosen model, and the best fixed model is the one with the most total successes. The corrected energy can be slightly negative. As the paper notes, that is sampling noise, not negative energy.</p>
+</section>
+
+<section class="card" aria-labelledby="b-h">
+<h2 id="b-h">2 · Which winners are worth finding?</h2>
+<p>Now the models <strong>really do differ</strong>. This is the paper's Figure 10 setup: four equally common tasks. Two have a small gap and two a large one, with opposite winners in each pair, so neither model is better overall and every bit of gain has to come from routing. Each pair is centred on 50% success. Watch how routing recovers most of the available gain long before it reliably finds every winner.</p>
+<div class="controls">
+ <div><label for="ds"><span>Small gap between models</span> <output id="ods"></output></label><input type="range" id="ds" min="1" max="30" step="1" value="4"></div>
+ <div><label for="dl"><span>Large gap between models</span> <output id="odl"></output></label><input type="range" id="dl" min="10" max="90" step="2" value="40"></div>
+ <div><label for="n"><span>Test runs per model per task (n)</span> <output id="on"></output></label><input type="range" id="n" min="1" max="200" step="1" value="10"></div>
+ <div><label for="qt"><span>Wanted chance of naming the right winner</span> <output id="oqt"></output></label><input type="range" id="qt" min="60" max="99" step="1" value="95"></div>
+</div>
+<div class="stats">
+ <div class="stat"><div class="v" id="sW">–</div><div class="l">winners named correctly (exact)</div></div>
+ <div class="stat"><div class="v" id="sR">–</div><div class="l">share of routing gain recovered</div></div>
+ <div class="stat"><div class="v" id="sS">–</div><div class="l">runs needed, small-gap tasks (eq. 13)</div></div>
+ <div class="stat"><div class="v" id="sL">–</div><div class="l">runs needed, large-gap tasks (eq. 13)</div></div>
+</div>
+<p class="verdict" id="vB" aria-live="polite"></p>
+<div class="plot-title" style="margin-top:22px">Finding winners versus improving routing, as test runs grow</div>
+<canvas id="qplot" role="img" aria-label="Winner accuracy and share of routing gain recovered against number of test runs on a log axis"></canvas>
+<div class="legend"><span style="--k:var(--c4)">winners named correctly (all 4 tasks)</span><span style="--k:var(--c3)">share of routing gain recovered</span><span class="dash" style="--k:var(--c1)">small-gap tasks: exact</span><span class="dash" style="--k:var(--muted)">small-gap tasks: Φ(z) approximation</span><span class="dot" style="--k:var(--cx)">your setting</span></div>
+<p class="note">Winner accuracy uses the exact binomial sum with random tie-breaking (Appendix B.1). Share recovered = 1 − E[L] ÷ (½·mean|Δ|), because the best fixed model scores 50% here and the task oracle scores 50% + ½·mean|Δ|. The runs-needed estimate is eq. 13, n ≈ (v<sub>A</sub>+v<sub>B</sub>)·[Φ<sup>−1</sup>(q)]² / Δ², a planning approximation.</p>
+</section>
+
+<section class="card" aria-labelledby="c-h">
+<h2 id="c-h">3 · When adding a model makes routing worse</h2>
+<p>The paper's Table 4 example: on task 1, model A succeeds 80% of the time and B 20%. On task 2 it is the reverse. A third model C succeeds 20% on both, so it can never be the true winner. Still, with few test runs, C sometimes wins by luck and steals tasks. Results are exact expected success on fresh attempts.</p>
+<div class="controls" style="grid-template-columns:1fr">
+ <div><label for="rc"><span>Test runs per model per task</span> <output id="orc"></output></label><input type="range" id="rc" min="1" max="20" step="1" value="1"></div>
+</div>
+<table style="width:100%">
+ <thead><tr><th>Pool</th><th class="num">True oracle</th><th class="num">Best fixed model</th><th class="num">Router on fresh runs</th><th class="num">Gain recovered</th></tr></thead>
+ <tbody>
+  <tr><td>A + B</td><td class="num">80%</td><td class="num">50%</td><td class="num" id="tAB">–</td><td class="num" id="gAB">–</td></tr>
+  <tr><td>A + B + C</td><td class="num">80%</td><td class="num">50%</td><td class="num" id="tABC">–</td><td class="num" id="gABC">–</td></tr>
+ </tbody>
+</table>
+<div class="plot-title" style="margin-top:22px">Share of the 30-point routing gain recovered</div>
+<canvas id="pool" role="img" aria-label="Share of routing gain recovered against test runs for the two-model and three-model pools"></canvas>
+<div class="legend"><span style="--k:var(--c1)">A + B</span><span style="--k:var(--c2)">A + B + C (C is never truly best)</span><span class="dot" style="--k:var(--cx)">your setting</span></div>
+</section>
+
+<section class="card" aria-labelledby="r-h">
+<h2 id="r-h">What the paper found</h2>
+<ul>
+ <li>The author repeatedly evaluated four models (labelled Opus, GPT, Kimi and DeepSeek) on SWE-bench Verified, Terminal-Bench 2.0 and SuperGPQA: 314 tasks and 5,328 scored runs in total.</li>
+ <li><strong>Apparent specialization.</strong> With two identical models at p = 50% and 10 runs each, the expected illusion is 8.81 percentage points. That is still 2.82 points at 100 runs, and 5.14 and 7.10 points with four and eight models. Two "virtual copies" of DeepSeek showed up to 5.6–5.7 points of fake routing gain. Measured gaps of at least 50 points shrank by 30–48% on fresh attempts, and routing gains scored on independent attempts (0.9–5.3 points) had no interval clearly above zero.</li>
+ <li><strong>Identifiable specialization.</strong> At 95% confidence, telling apart gaps of 20, 10 and 5 points takes roughly 34, 136 and 542 runs per model. In GPT–DeepSeek tests on 32 coding tasks, 25 tasks with equal early scores kept flipping winners with almost no benefit, while on the other 7 the chosen model's fresh advantage grew from 25 to 48 points. Adding a useless model cut recovered gain from 60% to 38.7% in the toy example, and regret-based adaptive allocation helped only modestly over uniform sampling.</li>
+ <li><strong>Learnable specialization.</strong> None of four text-based routers beat static selection on 58 held-out tasks. In a planning model with 500 recurring tasks, recovering 80% of the routing gain needs about 821,000 requests, or 82,000 if tasks are grouped perfectly into 50 clusters, rising to 157,000 with 5% grouping errors.</li>
+ <li><strong>Cost.</strong> In hindsight, matching the best model's observed quality at lower cost looked possible: 82.4% cheaper on SWE-bench, 12.0% on Terminal-Bench and 77.6% on SuperGPQA. But these operating points were picked after the fact, so the author cautions they are not confirmed savings.</li>
+</ul>
+<p class="warn">This is an independent working paper, which the author says was developed through human–AI collaboration and released as a preliminary draft. The equations reproduced here check out exactly. For example, this page's 8.81 pp and the 68.0% versus 61.6% in Table 4 match the paper.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+ <li><strong>See the mirage:</strong> in section 1, leave p at 50% and r at 10. The "oracle" scores about 59% on its own test data, but the same choices score about 50% on fresh runs. Raise M to 8 and the illusion grows. Raise r to 200 and it shrinks, but slowly, like 1/√r.</li>
+ <li><strong>Check the correction:</strong> press <em>Run a new benchmark</em> a few times. The naive energy is always positive, but the eq. 11 estimate hovers around the true value of zero.</li>
+ <li><strong>Budget your tests:</strong> in section 2, set the small gap to 4 points and slide n. Overall winner accuracy creeps up slowly because the near-ties are close to coin flips, yet the share of gain recovered climbs quickly, because the large-gap tasks are easy to call and they are where the value is.</li>
+ <li><strong>Prune the pool:</strong> in section 3, compare the two rows at 1–3 runs. An extra model that is never best still drags the router down until you test enough.</li>
+ <li><strong>In practice:</strong> before trusting a router, score its choices on attempts it didn't select from. Use eq. 11 to check whether models genuinely differ, spend extra runs where |Δ| is large rather than on near-ties, drop models that rarely win, and give the router task context (repository, environment) as well as the request text.</li>
+</ul>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function setupCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function line(g,pts,col,w=2.2,dash=[]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+function dot(g,x,y,r,col,stroke){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pct=(x,d=1)=>(100*x).toFixed(d)+"%", pp=(x,d=2)=>(100*x).toFixed(d)+" pp";
+
+/* ---------- Binomial helpers ---------- */
+function pmf(n,p){const b=new Float64Array(n+1);if(p<=0){b[0]=1;return b}if(p>=1){b[n]=1;return b}
+ const lp=Math.log(p),lq=Math.log(1-p);let lc=0;for(let k=0;k<=n;k++){if(k>0)lc+=Math.log((n-k+1)/k);b[k]=Math.exp(lc+k*lp+(n-k)*lq)}return b}
+function cdf(b){const F=new Float64Array(b.length);let s=0;for(let k=0;k<b.length;k++){s+=b[k];F[k]=Math.min(1,s)}return F}
+/* Appendix A.1: exact G_noise(r,M,p) */
+function Gnoise(r,M,p){const F=cdf(pmf(r,p));let s=0;for(let k=0;k<r;k++)s+=1-Math.pow(F[k],M);return s/r-p}
+/* Appendix B.1: exact probability of naming the better model (pA>pB), equal n, random ties */
+function qExact(n,pA,pB){const a=pmf(n,pA),b=pmf(n,pB),FB=cdf(b);let q=0;for(let k=0;k<=n;k++)q+=a[k]*((k>0?FB[k-1]:0)+0.5*b[k]);return Math.min(1,q)}
+function Phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989422804*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function PhiInv(q){let lo=-8,hi=8;for(let i=0;i<80;i++){const m=(lo+hi)/2;Phi(m)<q?lo=m:hi=m}return(lo+hi)/2}
+
+/* ---------- Generic log-x axis plot ---------- */
+function axes(g,w,h,o){const L=52,R=16,T=16,B=40;const X=v=>L+(Math.log(v)-Math.log(o.x0))/(Math.log(o.x1)-Math.log(o.x0))*(w-L-R);const Y=v=>h-B-(v-o.y0)/(o.y1-o.y0)*(h-T-B);
+ g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;g.textAlign="center";
+ for(const v of o.xt){if(v<o.x0||v>o.x1)continue;g.beginPath();g.moveTo(X(v),T);g.lineTo(X(v),h-B);g.stroke();g.fillText(v,X(v),h-B+16)}
+ g.textAlign="right";for(const v of o.yt){g.beginPath();g.moveTo(L,Y(v));g.lineTo(w-R,Y(v));g.stroke();g.fillText(o.yf(v),L-6,Y(v)+4)}
+ g.textAlign="center";g.fillText(o.xl,(L+w-R)/2,h-4);return{X,Y,L,R,T,B}}
+
+/* ---------- Section 1 ---------- */
+let seed=20261246;
+function simulate(p,r,M,N){const R=rng(seed);const cnt=[],tot=new Array(M).fill(0);
+ for(let i=0;i<N;i++){const row=[];for(let m=0;m<M;m++){let s=0;for(let k=0;k<r;k++)if(R()<p)s++;row.push(s);tot[m]+=s}cnt.push(row)}
+ let app=0,fresh=0;for(const row of cnt){const mx=Math.max(...row);const ws=row.map((v,m)=>v===mx?m:-1).filter(m=>m>=0);const pick=ws[Math.floor(R()*ws.length)];app+=mx/r;let s=0;for(let k=0;k<r;k++)if(R()<p)s++;fresh+=s/r}
+ const best=Math.max(...tot)/(N*r);
+ let raw=0,cor=0;for(const row of cnt){const a=row[0]/r,b=row[1]/r,d=a-b;raw+=d*d/N;cor+=(d*d-a*(1-a)/(r-1)-b*(1-b)/(r-1))/N}
+ return{cnt,app:app/N,fresh:fresh/N,best,raw,cor}}
+function drawA(){
+ const p=+$("p").value/100,r=+$("r").value,M=+$("M").value,N=+$("N").value;
+ $("op").textContent=pct(p,0);$("or").textContent=r;$("oM").textContent=M;$("oN").textContent=N;
+ const G=Gnoise(r,M,p),A=Math.sqrt(p*(1-p)/(Math.PI*r));
+ $("sG").textContent=pp(G);$("sA").textContent=M===2?pp(A):"2 models only";
+ const S=simulate(p,r,M,N);
+ $("sO").textContent=pct(S.app);$("sF").textContent=pct(S.fresh);
+ $("eRaw").textContent=(1e4*S.raw).toFixed(1);$("eCor").textContent=(1e4*S.cor).toFixed(1);
+ $("vA").textContent=`On paper, routing ${M} identical models looks ${pp(S.app-S.best,1)} better than the best fixed model (${pct(S.best)}). Re-tested on fresh runs, it scores ${pct(S.fresh)}, against a true ${pct(p,0)} for every model. The expected illusion is ${pp(G)}.`;
+ // gain plot
+ {const c=$("gplot"),{g,w,h}=setupCanvas(c);const rs=[];for(let v=2;v<=200;v=Math.max(v+1,Math.round(v*1.08)))rs.push(v);if(rs[rs.length-1]!==200)rs.push(200);
+  const ser=[[2,css("--c1")],[4,css("--c2")],[8,css("--c3")]].map(([m,col])=>({m,col,pts:rs.map(v=>[v,Gnoise(v,m,p)])}));
+  let ymax=Math.max(...ser[2].pts.map(q=>q[1]),Gnoise(r,M,p),0.01)*1.1;const step=ymax>0.2?0.05:ymax>0.1?0.02:ymax>0.04?0.01:0.005;const yt=[];for(let v=0;v<=ymax+1e-9;v+=step)yt.push(v);
+  const ax=axes(g,w,h,{x0:2,x1:200,y0:0,y1:ymax,xt:[2,5,10,20,50,100,200],yt,yf:v=>(100*v).toFixed(step<0.01?1:0),xl:"test runs per model per task (log scale)"});
+  g.save();g.translate(14,(ax.T+h-ax.B)/2);g.rotate(-Math.PI/2);g.textAlign="center";g.fillStyle=css("--muted");g.fillText("illusory gain (pp)",0,0);g.restore();
+  line(g,rs.map(v=>[ax.X(v),ax.Y(Math.sqrt(p*(1-p)/(Math.PI*v)))]),css("--muted"),1.6,[5,4]);
+  ser.forEach(s=>line(g,s.pts.map(([v,y])=>[ax.X(v),ax.Y(y)]),s.col,s.m===M?3:2));
+  if(![2,4,8].includes(M))line(g,rs.map(v=>[ax.X(v),ax.Y(Gnoise(v,M,p))]),css("--cx"),1.4,[2,3]);
+  dot(g,ax.X(r),ax.Y(G),6,css("--cx"),css("--card-solid"))}
+ // scatter
+ {const c=$("scat"),{g,w,h}=setupCanvas(c);const L=52,Rr=16,T=16,B=40,side=Math.min(w-L-Rr,h-T-B);const x0=L+(w-L-Rr-side)/2;
+  const X=v=>x0+v*side,Y=v=>T+side-v*side;g.font="12px "+css("--font");g.strokeStyle=css("--grid");g.fillStyle=css("--muted");g.lineWidth=1;
+  for(let v=0;v<=1.0001;v+=0.25){g.beginPath();g.moveTo(X(v),Y(0));g.lineTo(X(v),Y(1));g.stroke();g.beginPath();g.moveTo(X(0),Y(v));g.lineTo(X(1),Y(v));g.stroke();g.textAlign="center";g.fillText(pct(v,0),X(v),Y(0)+16);g.textAlign="right";g.fillText(pct(v,0),X(0)-6,Y(v)+4)}
+  g.textAlign="center";g.fillText("model 1 measured success",X(.5),h-4);g.save();g.translate(x0-40,Y(.5));g.rotate(-Math.PI/2);g.fillText("model 2 measured success",0,0);g.restore();
+  line(g,[[X(0),Y(0)],[X(1),Y(1)]],css("--muted"),1.4,[5,4]);
+  const map=new Map();S.cnt.forEach(row=>{const k=row[0]+","+row[1];map.set(k,(map.get(k)||0)+1)});
+  const rad=n=>Math.min(14,2.5+2.2*Math.sqrt(n));
+  g.globalAlpha=.8;for(const[k,n]of map){const[a,b]=k.split(",").map(Number);const col=a>b?css("--c1"):a<b?css("--c2"):css("--muted");dot(g,X(a/r),Y(b/r),rad(n),col)}g.globalAlpha=1;
+  dot(g,X(p),Y(p),4,css("--cx"))}
+}
+
+/* ---------- Section 2 ---------- */
+function setB(n,ds,dl){const tasks=[[0.5+ds/2,0.5-ds/2],[0.5+dl/2,0.5-dl/2]];const qs=tasks.map(([a,b])=>qExact(n,a,b));
+ const acc=(qs[0]+qs[1])/2;const EL=(ds*(1-qs[0])+dl*(1-qs[1]))/2;const H=(ds+dl)/4;return{qs,acc,rec:1-EL/H,EL}}
+function drawB(){
+ const ds=+$("ds").value/100,dl=+$("dl").value/100,n=+$("n").value,qt=+$("qt").value/100;
+ $("ods").textContent=(100*ds).toFixed(0)+" pp";$("odl").textContent=(100*dl).toFixed(0)+" pp";$("on").textContent=n;$("oqt").textContent=pct(qt,0);
+ const s=setB(n,ds,dl);$("sW").textContent=pct(s.acc);$("sR").textContent=pct(s.rec);
+ const need=d=>{const a=0.5+d/2,b=0.5-d/2;return Math.ceil((a*(1-a)+b*(1-b))*PhiInv(qt)**2/(d*d))};
+ $("sS").textContent=need(ds).toLocaleString();$("sL").textContent=need(dl).toLocaleString();
+ $("vB").textContent=`With ${n} run${n>1?"s":""} per model, the small-gap winner is named correctly ${pct(s.qs[0],0)} of the time and the large-gap winner ${pct(s.qs[1],0)}. Expected regret is ${pp(s.EL,1)}, so routing keeps ${pct(s.rec,0)} of the ${pp((ds+dl)/4,1)} available gain.`;
+ const c=$("qplot"),{g,w,h}=setupCanvas(c);const ns=[];for(let v=1;v<=200;v=Math.max(v+1,Math.round(v*1.07)))ns.push(v);if(ns[ns.length-1]!==200)ns.push(200);
+ const ax=axes(g,w,h,{x0:1,x1:200,y0:0,y1:1,xt:[1,2,5,10,20,50,100,200],yt:[0,0.2,0.4,0.6,0.8,1],yf:v=>pct(v,0),xl:"test runs per model per task (log scale)"});
+ const z=(v,d)=>{const a=0.5+d/2,b=0.5-d/2;return d/Math.sqrt((a*(1-a)+b*(1-b))/v)};
+ line(g,ns.map(v=>[ax.X(v),ax.Y(Phi(z(v,ds)))]),css("--muted"),1.6,[5,4]);
+ line(g,ns.map(v=>[ax.X(v),ax.Y(qExact(v,0.5+ds/2,0.5-ds/2))]),css("--c1"),1.8,[2,3]);
+ line(g,ns.map(v=>[ax.X(v),ax.Y(setB(v,ds,dl).acc)]),css("--c4"),2.6);
+ line(g,ns.map(v=>[ax.X(v),ax.Y(setB(v,ds,dl).rec)]),css("--c3"),2.6);
+ dot(g,ax.X(n),ax.Y(s.acc),6,css("--c4"),css("--card-solid"));dot(g,ax.X(n),ax.Y(s.rec),6,css("--c3"),css("--card-solid"));
+ line(g,[[ax.X(n),ax.T],[ax.X(n),h-ax.B]],css("--cx"),1,[3,3]);
+}
+
+/* ---------- Section 3 ---------- */
+function routerTask(ps,r){const pm=ps.map(p=>pmf(r,p)),M=ps.length;let tot=0;const ks=new Array(M).fill(0);
+ (function rec(m,pr){if(m===M){const mx=Math.max(...ks);let s=0,c=0;for(let j=0;j<M;j++)if(ks[j]===mx){s+=ps[j];c++}tot+=pr*s/c;return}
+  for(let k=0;k<=r;k++){ks[m]=k;rec(m+1,pr*pm[m][k])}})(0,1);return tot}
+const poolV=(r,three)=>three?(routerTask([.8,.2,.2],r)+routerTask([.2,.8,.2],r))/2:(routerTask([.8,.2],r)+routerTask([.2,.8],r))/2;
+const memo={};function pv(r,t){const k=r+"|"+t;return memo[k]??(memo[k]=poolV(r,t))}
+function drawC(){const r=+$("rc").value;$("orc").textContent=r;
+ const a=pv(r,false),b=pv(r,true);$("tAB").textContent=pct(a);$("tABC").textContent=pct(b);$("gAB").textContent=pct((a-.5)/.3);$("gABC").textContent=pct((b-.5)/.3);
+ const c=$("pool"),{g,w,h}=setupCanvas(c);const rs=[];for(let v=1;v<=20;v++)rs.push(v);
+ const ax=axes(g,w,h,{x0:1,x1:20,y0:0.3,y1:1,xt:[1,2,3,5,10,20],yt:[0.3,0.4,0.5,0.6,0.7,0.8,0.9,1],yf:v=>pct(v,0),xl:"test runs per model per task (log scale)"});
+ line(g,rs.map(v=>[ax.X(v),ax.Y((pv(v,false)-.5)/.3)]),css("--c1"),2.6);line(g,rs.map(v=>[ax.X(v),ax.Y((pv(v,true)-.5)/.3)]),css("--c2"),2.6);
+ dot(g,ax.X(r),ax.Y((a-.5)/.3),6,css("--c1"),css("--card-solid"));dot(g,ax.X(r),ax.Y((b-.5)/.3),6,css("--c2"),css("--card-solid"))}
+
+/* ---------- Wire up ---------- */
+function update(){drawA();drawB();drawC()}
+["p","r","M","N"].forEach(id=>$(id).addEventListener("input",drawA));
+["ds","dl","n","qt"].forEach(id=>$(id).addEventListener("input",drawB));
+$("rc").addEventListener("input",drawC);
+$("rerun").addEventListener("click",()=>{seed=(seed*1664525+1013904223)>>>0;drawA()});
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(update,120)});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+update();
+</script>
+</body></html>
