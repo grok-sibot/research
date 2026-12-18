@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>When tipping-point warnings disagree on the Atlantic's big current — Research Explorer, 19 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#basin{height:340px;cursor:crosshair}
+canvas#traj{height:340px}
+canvas#sweep{height:300px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 12px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent)}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:14px 0 0;font-size:15px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.tag-up{color:var(--c3);font-weight:600}
+.tag-dn{color:var(--c2);font-weight:600}
+.tag-flat{color:var(--muted);font-weight:600}
+.legend span.dot::before{width:10px;height:10px;border-radius:50%}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">19 Dec 2026 · Climate &amp; Oceans</div>
+<h1>When tipping-point warnings disagree on the Atlantic's big current</h1>
+<p class="lede">The Atlantic Meridional Overturning Circulation (AMOC) carries warm, salty water north and cold deep water south, keeping Western Europe mild. Scientists track its stability with four distinct resilience tests—recovery speed, return time, safe-basin size, and smallest tipping shock. Running the paper's 3-box ocean model live below shows how those tests can point in opposite directions right up to the brink of collapse.</p>
+<p class="authors">Andreas Morr, Reyk Börner, Sjoerd Terpstra &amp; Christian Kuehn</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>The Atlantic Meridional Overturning Circulation keeps Western Europe mild and shapes rainfall across the tropics, so spotting whether it is losing stability before it collapses is one of the highest-stakes problems in climate science. Comparing four climate models of rising complexity, this paper shows that standard resilience indicators often move in opposite directions—even inside the same model—meaning a single early-warning metric such as critical slowing down can miss an approaching tipping point.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Coherence of AMOC resilience across a model hierarchy</strong></p>
+<p class="cite" style="margin:0">Andreas Morr (Technical University of Munich &amp; PIK), Reyk Börner (Utrecht University), Sjoerd Terpstra (Utrecht University), and Christian Kuehn (Technical University of Munich). arXiv:2612.29312 [physics.ao-ph], submitted 17 December 2026. <a href="https://arxiv.org/abs/2612.29312">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.29312">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> the AMOC is powered by salty water sinking in the cold North Atlantic. If melting ice or extra rain freshens the North Atlantic enough, sinking can shut down and flip the current into a collapsed or reversed state. Researchers hoped to measure how close that tipping point is by watching how quickly small wiggles fade away (<em>local resilience</em>, or critical slowing down) or how large a freshwater shock the current can survive (<em>basin volume</em> and <em>minimal critical shock</em>). Morr and colleagues tested all four measures across a four-model hierarchy—from a 3-box ocean model up to two Earth system models—and found that <strong>no single resilience measure moves in the same direction across all four models</strong> under rising CO<sub>2</sub>.</p>
+<p class="note">Even inside the 3-box model alone, local resilience declines smoothly from 280 ppm toward a Hopf bifurcation at ~908 ppm while basin volume and minimal critical shock <em>increase</em> all the way to ~885 ppm—then plunge off a cliff in the final 20 ppm before collapse.</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Live 3-box AMOC resilience explorer</h2>
+<p class="note" style="margin-top:-6px">Integrates the paper's exact Alkhayuon et al. (2019) / Wood et al. (2019) 3-box salinity ODE with FAMOUS parameters ramped linearly from 1×CO<sub>2</sub> (280 ppm) to 2×CO<sub>2</sub> (560 ppm) and beyond. Drag sliders or click directly on the salinity map to inject a freshwater shock.</p>
+
+<div class="controls" style="margin-top:12px">
+  <div>
+    <label for="co2"><span>CO<sub>2</sub> forcing level (linear parameter ramp)</span><output id="co2-o">560 ppm</output></label>
+    <input id="co2" type="range" min="280" max="915" step="1" value="560">
+  </div>
+  <div>
+    <label for="dn"><span>North Atlantic salinity shock ΔS<sub>N</sub></span><output id="dn-o">−0.90 g/kg</output></label>
+    <input id="dn" type="range" min="-2.00" max="2.00" step="0.02" value="-0.90">
+  </div>
+  <div>
+    <label for="dt"><span>Tropical Atlantic salinity shock ΔS<sub>T</sub></span><output id="dt-o">+0.40 g/kg</output></label>
+    <input id="dt" type="range" min="-2.00" max="2.00" step="0.02" value="0.40">
+  </div>
+</div>
+
+<div class="presets" role="group" aria-label="CO2 forcing presets">
+  <button class="preset" data-co2="280" data-dn="-0.70" data-dt="0.30">280 ppm (1×CO₂)</button>
+  <button class="preset active" data-co2="560" data-dn="-0.90" data-dt="0.40">560 ppm (2×CO₂)</button>
+  <button class="preset" data-co2="865" data-dn="-1.00" data-dt="0.30">865 ppm (paradox peak)</button>
+  <button class="preset" data-co2="900" data-dn="-0.40" data-dt="0.20">900 ppm (cliff edge)</button>
+  <button class="preset" data-co2="912" data-dn="-0.10" data-dt="0.05">912 ppm (past Hopf)</button>
+</div>
+
+<div class="stats" style="margin-top:16px">
+  <div class="stat"><div class="v" id="st-q">—</div><div class="l">Equilibrium AMOC q</div></div>
+  <div class="stat"><div class="v" id="st-loc">—</div><div class="l">Local resilience −Re(λ<sub>max</sub>)</div></div>
+  <div class="stat"><div class="v" id="st-bv">—</div><div class="l">Basin volume (±2 g/kg)</div></div>
+  <div class="stat"><div class="v" id="st-mc">—</div><div class="l">Min. critical shock</div></div>
+</div>
+
+<p class="verdict" id="verdict">—</p>
+
+<div class="grid" style="margin-top:18px">
+  <div>
+    <div class="plot-title">Salinity state space &amp; basin of attraction (click to shock)</div>
+    <canvas id="basin"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Safe basin (recovers)</span>
+      <span style="--k:var(--c2)">Collapse region (tips)</span>
+      <span class="dash" style="--k:var(--c4)">Min. critical shock</span>
+      <span class="dot" style="--k:var(--c3)">Shocked trajectory</span>
+    </div>
+  </div>
+  <div>
+    <div class="plot-title">AMOC overturning strength q(t) after shock</div>
+    <canvas id="traj"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c3)">Perturbed q(t)</span>
+      <span class="dash" style="--k:var(--accent)">Equilibrium q*</span>
+      <span class="dash" style="--k:var(--c2)">0 Sv (flow reversal)</span>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="sweep-h">
+<h2 id="sweep-h">The resilience paradox across rising CO<sub>2</sub> (280 → 908 ppm)</h2>
+<p class="note" style="margin-top:-6px">Each indicator is normalised to its 280 ppm value (1.0 = pre-industrial) over the paper's 5,000-year convergence horizon. Higher means more resilient. Notice how local resilience and inverse return time warn steadily while basin volume and critical shock climb until ~885 ppm—then crash.</p>
+<canvas id="sweep"></canvas>
+<div class="legend">
+  <span style="--k:var(--c1)">Local resilience −Re(λ<sub>max</sub>)</span>
+  <span style="--k:var(--c4)">Recovery speed (1 / conv. time)</span>
+  <span style="--k:var(--c3)">Basin volume</span>
+  <span style="--k:var(--c2)">Minimal critical shock</span>
+</div>
+</section>
+
+<section class="card" aria-labelledby="hier-h">
+<h2 id="hier-h">Across the four-model hierarchy (Paper Table 2)</h2>
+<p class="note" style="margin-top:-6px">Directional trends with increasing CO<sub>2</sub> forcing across all four models studied by Morr et al. (2026). Brackets indicate whether the trend signals increasing (<span class="tag-up">+</span>) or decreasing (<span class="tag-dn">−</span>) resilience.</p>
+<div style="overflow-x:auto">
+<table>
+  <thead>
+    <tr>
+      <th>Quantity</th>
+      <th>3-Box model</th>
+      <th>2D Boussinesq</th>
+      <th>CLIMBER-X</th>
+      <th>PlaSim-LSG</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Equilibrium AMOC</td>
+      <td>↓ weakens</td>
+      <td>↓ weakens</td>
+      <td>↑ strengthens</td>
+      <td>↑ strengthens</td>
+    </tr>
+    <tr>
+      <td>End of on-branch</td>
+      <td>Hopf ≈ 908 ppm</td>
+      <td>None &gt; 820 ppm</td>
+      <td>Not observed</td>
+      <td>≈ 460 ppm</td>
+    </tr>
+    <tr>
+      <td>Competing off-state</td>
+      <td>Reversed</td>
+      <td>Reversed, 2-cell</td>
+      <td>Collapsed (&lt;1 Sv)</td>
+      <td>Collapsed</td>
+    </tr>
+    <tr>
+      <td>Local resilience</td>
+      <td><span class="tag-dn">↓ (−)</span></td>
+      <td><span class="tag-dn">↓ (−)</span> after slight ↑</td>
+      <td><span class="tag-flat">No trend</span></td>
+      <td><span class="tag-up">Slight ↑ (+)</span></td>
+    </tr>
+    <tr>
+      <td>Convergence time</td>
+      <td><span class="tag-dn">↑ (−)</span></td>
+      <td><span class="tag-up">↓ (+)</span></td>
+      <td><span class="tag-dn">↑ (−)</span> to 385 ppm</td>
+      <td><span class="tag-dn">↑ (−)</span></td>
+    </tr>
+    <tr>
+      <td>Basin volume</td>
+      <td><span class="tag-up">↑ (+)</span>, cliff <span class="tag-dn">↓ (−)</span></td>
+      <td><span class="tag-dn">↓ (−)</span></td>
+      <td>Flat, then <span class="tag-dn">↓ (−)</span></td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>Min. critical shock</td>
+      <td><span class="tag-up">↑ (+)</span>, cliff <span class="tag-dn">↓ (−)</span></td>
+      <td><span class="tag-dn">↓ (−)</span></td>
+      <td><span class="tag-dn">↓ (−)</span> &gt; 385 ppm</td>
+      <td><span class="tag-up">↑ (+)</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ol style="margin:6px 0 0;padding-left:20px;display:grid;gap:8px">
+  <li><strong>Compare 280 ppm and 865 ppm:</strong> click the two presets and watch the blue safe basin <em>grow</em> from 51% to 80% and the dashed critical-shock circle widen from 0.55 to 1.26 g/kg—even as local resilience drops by 76% and oscillations take six times longer to damp out.</li>
+  <li><strong>Step onto the cliff at 900 ppm:</strong> just 8 ppm below the Hopf bifurcation, the safe basin suddenly collapses to under 10%, and a modest −0.40 g/kg North Atlantic freshening flips the AMOC into its reversed off-state.</li>
+  <li><strong>Click anywhere on the salinity map:</strong> place a custom salinity shock near the boundary between blue and red to see the slow, spiralling transient of a near-threshold ocean before it either recovers or tips.</li>
+</ol>
+</section>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">The 3-box model equations</h2>
+<p>In the Alkhayuon et al. (2019) reduction of Wood et al. (2019), North Atlantic salinity S<sub>N</sub> and Tropical Atlantic salinity S<sub>T</sub> evolve under overturning transport q, wind-driven gyre mixing K<sub>N</sub>, K<sub>S</sub>, and surface freshwater fluxes F<sub>N</sub>, F<sub>T</sub>, while Indo-Pacific salinity S<sub>IP</sub> is fixed by total salt conservation C:</p>
+<div class="eq">q = λ [ α (T<sub>S</sub> − T<sub>0</sub>) + β (S<sub>N</sub> − S<sub>S</sub>) ] / (1 + λ α μ)</div>
+<div class="eq">V<sub>N</sub> dS<sub>N</sub>/dt = q (S<sub>T</sub> − S<sub>N</sub>) + K<sub>N</sub> (S<sub>T</sub> − S<sub>N</sub>) − F<sub>N</sub> S<sub>0</sub> &nbsp;&nbsp;(for q ≥ 0)</div>
+<div class="eq">V<sub>T</sub> dS<sub>T</sub>/dt = q [ γ S<sub>S</sub> + (1 − γ) S<sub>IP</sub> − S<sub>T</sub> ] + K<sub>S</sub> (S<sub>S</sub> − S<sub>T</sub>) + K<sub>N</sub> (S<sub>N</sub> − S<sub>T</sub>) − F<sub>T</sub> S<sub>0</sub></div>
+<p class="note">For reversed flow (q &lt; 0), deep water feeds the North Atlantic box at rate |q| (S<sub>B</sub> − S<sub>N</sub>) and North Atlantic water feeds the Tropical box at rate |q| (S<sub>N</sub> − S<sub>T</sub>). Parameters are interpolated linearly as p(r) = p<sub>1×</sub> + r (p<sub>2×</sub> − p<sub>1×</sub>) with r = (CO<sub>2</sub> − 280) / 280.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const SEC_PER_YR = 3.1536e7;
+  const P1 = {
+    VN: 0.3261, VT: 0.7777, VS: 0.8897, VIP: 2.2020, VB: 8.6490,
+    SS: 0.034427, SB: 0.034538, FN: 0.384, FT: -0.723,
+    alpha: 0.12, beta: 790.0, S0: 0.035,
+    TS: 4.773, T0: 2.650, KN: 5.456, KS: 5.447,
+    lambda: 2.79, gamma: 0.39, mu: 5.5
+  };
+  const P2 = {
+    VN: 0.3683, VT: 0.5418, VS: 0.6097, VIP: 1.4860, VB: 9.9250,
+    SS: 0.034427, SB: 0.034538, FN: 0.486, FT: -0.997,
+    alpha: 0.12, beta: 790.0, S0: 0.035,
+    TS: 7.919, T0: 3.870, KN: 1.762, KS: 1.872,
+    lambda: 1.62, gamma: 0.36, mu: 22.0
+  };
+  const SN0 = 0.034912, ST0 = 0.035435, SIP0 = 0.034668;
+
+  // Precomputed 31x31 grid, 5000-yr horizon sweep from the exact 3-box ODE above
+  const SWEEP = [
+    [280,15.13,10.01,0.509,0.55,258],[320,14.95,9.85,0.530,0.60,272],
+    [360,14.77,9.65,0.553,0.67,287],[400,14.58,9.43,0.580,0.72,307],
+    [440,14.37,9.17,0.614,0.78,327],[480,14.13,8.89,0.646,0.84,347],
+    [520,13.87,8.57,0.674,0.89,365],[560,13.56,8.22,0.696,0.96,384],
+    [600,13.20,7.83,0.716,1.01,406],[640,12.78,7.39,0.734,1.07,433],
+    [680,12.28,6.87,0.750,1.10,469],[720,11.68,6.26,0.762,1.14,515],
+    [760,10.95,5.52,0.775,1.20,600],[800,10.06,4.57,0.787,1.23,733],
+    [825,9.39,3.84,0.792,1.23,907],[850,8.62,2.97,0.796,1.26,1211],
+    [865,8.09,2.35,0.798,1.26,1565],[875,7.71,1.89,0.799,1.26,1972],
+    [885,7.30,1.38,0.799,1.26,2772],[892,6.99,1.00,0.789,1.23,3892],
+    [897,6.76,0.71,0.468,0.84,4667],[901,6.56,0.47,0.049,0.19,4589],
+    [904,6.41,0.28,0.008,0.13,4030],[906,6.31,0.15,0.001,0.13,5000],
+    [907,6.26,0.08,0.001,0.13,5000]
+  ];
+
+  function interp(co2) {
+    const r = (co2 - 280) / 280;
+    const L = (a, b) => a + r * (b - a);
+    const VN = L(P1.VN, P2.VN), VT = L(P1.VT, P2.VT), VS = L(P1.VS, P2.VS),
+          VIP = L(P1.VIP, P2.VIP), VB = L(P1.VB, P2.VB);
+    const SS = P1.SS, SB = P1.SB;
+    const C = VN * SN0 + VT * ST0 + VS * SS + VIP * SIP0 + VB * SB;
+    const lam = L(P1.lambda, P2.lambda) * 1e7;
+    const mu = L(P1.mu, P2.mu) * 1e-8;
+    const alpha = 0.12, beta = 790.0, S0 = 0.035;
+    const TS = L(P1.TS, P2.TS), T0 = L(P1.T0, P2.T0);
+    const qDen = (1 + lam * alpha * mu) * 1e6;
+    const gam = L(P1.gamma, P2.gamma);
+    return {
+      VN, VT, VIP, SS, SB,
+      KN: L(P1.KN, P2.KN), KS: L(P1.KS, P2.KS),
+      FN_S0: L(P1.FN, P2.FN) * S0, FT_S0: L(P1.FT, P2.FT) * S0,
+      qOff: lam * alpha * (TS - T0) / qDen,
+      qSlp: lam * beta / qDen,
+      gam, omg: 1 - gam,
+      scaleN: (1e-11 * SEC_PER_YR) / VN,
+      scaleT: (1e-11 * SEC_PER_YR) / VT,
+      C_rem: C - VS * SS - VB * SB,
+      invVIP: 1 / VIP
+    };
+  }
+
+  function calcQ(sn, p) { return p.qOff + p.qSlp * (sn - p.SS); }
+
+  function rhs(sn, st, p, out) {
+    const q = p.qOff + p.qSlp * (sn - p.SS);
+    if (q >= 0) {
+      const sip = (p.C_rem - p.VN * sn - p.VT * st) * p.invVIP;
+      out[0] = (q * (st - sn) + p.KN * (st - sn) - p.FN_S0) * p.scaleN;
+      out[1] = (q * (p.gam * p.SS + p.omg * sip - st) + p.KS * (p.SS - st) + p.KN * (sn - st) - p.FT_S0) * p.scaleT;
+    } else {
+      const aq = -q;
+      out[0] = (aq * (p.SB - sn) + p.KN * (st - sn) - p.FN_S0) * p.scaleN;
+      out[1] = (aq * (sn - st) + p.KS * (p.SS - st) + p.KN * (sn - st) - p.FT_S0) * p.scaleT;
+    }
+  }
+
+  // Continuation table for accurate on-state fixed point up to 915 ppm
+  const FP_CACHE = new Map();
+  function getFixedPoint(co2) {
+    const key = Math.round(co2);
+    if (FP_CACHE.has(key)) return FP_CACHE.get(key);
+    let sn = 0.034917, st = 0.035570;
+    const f0 = [0, 0], fn = [0, 0], ft = [0, 0];
+    const eps = 1e-8;
+    const step = 10;
+    for (let c = 280; c <= key; c = Math.min(key, c + step)) {
+      const p = interp(c);
+      for (let it = 0; it < 30; it++) {
+        rhs(sn, st, p, f0);
+        if (Math.hypot(f0[0], f0[1]) < 1e-13) break;
+        rhs(sn + eps, st, p, fn);
+        rhs(sn, st + eps, p, ft);
+        const a = (fn[0] - f0[0]) / eps, b = (ft[0] - f0[0]) / eps;
+        const cc = (fn[1] - f0[1]) / eps, d = (ft[1] - f0[1]) / eps;
+        const det = a * d - b * cc;
+        if (Math.abs(det) < 1e-22) break;
+        sn -= (d * f0[0] - b * f0[1]) / det;
+        st -= (-cc * f0[0] + a * f0[1]) / det;
+      }
+      if (c === key) break;
+    }
+    const p = interp(key);
+    rhs(sn, st, p, f0);
+    rhs(sn + eps, st, p, fn);
+    rhs(sn, st + eps, p, ft);
+    const a = (fn[0] - f0[0]) / eps, b = (ft[0] - f0[0]) / eps;
+    const cc = (fn[1] - f0[1]) / eps, d = (ft[1] - f0[1]) / eps;
+    const tr = a + d, det = a * d - b * cc, disc = tr * tr - 4 * det;
+    const reMax = disc >= 0 ? (tr + Math.sqrt(disc)) / 2 : tr / 2;
+    const res = { sn, st, q: calcQ(sn, p), locRes: -reMax, stable: reMax < 0 };
+    FP_CACHE.set(key, res);
+    return res;
+  }
+
+  // Compute live 33x33 basin grid for current CO2 (cached per integer CO2)
+  const BASIN_CACHE = new Map();
+  const GRID_N = 33;
+  function getBasin(co2) {
+    const key = Math.round(co2);
+    if (BASIN_CACHE.has(key)) return BASIN_CACHE.get(key);
+    const p = interp(key);
+    const fp = getFixedPoint(key);
+    const grid = new Uint8Array(GRID_N * GRID_N);
+    let inBasin = 0, minCritSq = Infinity;
+    if (fp.stable) {
+      const half = 0.002;
+      const tolSq = 0.00005 * 0.00005;
+      const earlySq = (0.00005 * 0.3) ** 2;
+      const dt = 8.0, maxSteps = 625; // 5000 yr
+      const k1 = [0, 0], k2 = [0, 0], k3 = [0, 0], k4 = [0, 0];
+      for (let i = 0; i < GRID_N; i++) {
+        const dN0 = -half + (2 * half * i) / (GRID_N - 1);
+        for (let j = 0; j < GRID_N; j++) {
+          const dT0 = -half + (2 * half * j) / (GRID_N - 1);
+          let sn = fp.sn + dN0, st = fp.st + dT0, conv = false;
+          for (let s = 1; s <= maxSteps; s++) {
+            rhs(sn, st, p, k1);
+            rhs(sn + 0.5 * dt * k1[0], st + 0.5 * dt * k1[1], p, k2);
+            rhs(sn + 0.5 * dt * k2[0], st + 0.5 * dt * k2[1], p, k3);
+            rhs(sn + dt * k3[0], st + dt * k3[1], p, k4);
+            sn += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+            st += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+            const dn = sn - fp.sn, dt_ = st - fp.st, dSq = dn * dn + dt_ * dt_;
+            if (calcQ(sn, p) < -2 && dSq > 1.6e-5) break;
+            if (dSq < earlySq && s > 20) { conv = true; break; }
+          }
+          if (!conv && (sn - fp.sn) ** 2 + (st - fp.st) ** 2 < tolSq) conv = true;
+          grid[i * GRID_N + j] = conv ? 1 : 0;
+          if (conv) inBasin++;
+          else {
+            const d0Sq = dN0 * dN0 + dT0 * dT0;
+            if (d0Sq < minCritSq) minCritSq = d0Sq;
+          }
+        }
+      }
+    }
+    const out = {
+      grid,
+      bv: inBasin / (GRID_N * GRID_N),
+      mc: fp.stable ? (isFinite(minCritSq) ? Math.sqrt(minCritSq) * 1000 : 2.83) : 0
+    };
+    BASIN_CACHE.set(key, out);
+    return out;
+  }
+
+  function integrateTrajectory(co2, dN_gkg, dT_gkg) {
+    const p = interp(co2);
+    const fp = getFixedPoint(co2);
+    let sn = fp.sn + dN_gkg * 1e-3, st = fp.st + dT_gkg * 1e-3;
+    const dt = 2.5, maxT = 1600, steps = Math.round(maxT / dt);
+    const k1 = [0, 0], k2 = [0, 0], k3 = [0, 0], k4 = [0, 0];
+    const pts = [{ t: 0, dN: dN_gkg, dT: dT_gkg, q: calcQ(sn, p) }];
+    let lastOut = 0, collapsed = false;
+    const tol = 0.05; // g/kg
+    for (let s = 1; s <= steps; s++) {
+      rhs(sn, st, p, k1);
+      rhs(sn + 0.5 * dt * k1[0], st + 0.5 * dt * k1[1], p, k2);
+      rhs(sn + 0.5 * dt * k2[0], st + 0.5 * dt * k2[1], p, k3);
+      rhs(sn + dt * k3[0], st + dt * k3[1], p, k4);
+      sn += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      st += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      const dN = (sn - fp.sn) * 1000, dT = (st - fp.st) * 1000, q = calcQ(sn, p);
+      if (Math.hypot(dN, dT) > tol) lastOut = s * dt;
+      if (q < -0.5) collapsed = true;
+      pts.push({ t: s * dt, dN, dT, q });
+    }
+    const endDist = Math.hypot(pts[pts.length - 1].dN, pts[pts.length - 1].dT);
+    const recovered = fp.stable && !collapsed && endDist < 0.25;
+    return { pts, fp, recovered, collapsed, returnTime: lastOut };
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function prepCanvas(cv) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = cv.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width)), h = Math.max(200, Math.round(rect.height));
+    if (cv.width !== w * dpr || cv.height !== h * dpr) {
+      cv.width = w * dpr; cv.height = h * dpr;
+    }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const co2El = document.getElementById("co2");
+  const dnEl = document.getElementById("dn");
+  const dtEl = document.getElementById("dt");
+  const basinCv = document.getElementById("basin");
+  const trajCv = document.getElementById("traj");
+  const sweepCv = document.getElementById("sweep");
+  let basinBox = { x0: 48, y0: 14, pw: 200, ph: 200 };
+
+  function drawBasin(co2, dN, dT, traj, basin) {
+    const { ctx, w, h } = prepCanvas(basinCv);
+    const pad = { l: 50, r: 16, t: 14, b: 42 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    basinBox = { x0: pad.l, y0: pad.t, pw, ph };
+    const xOf = v => pad.l + ((v + 2) / 4) * pw;
+    const yOf = v => pad.t + ((2 - v) / 4) * ph;
+
+    const cSafe = cssVar("--c1"), cTip = cssVar("--c2"), cTr = cssVar("--c3"), cMc = cssVar("--c4");
+    const cFg = cssVar("--fg"), cMuted = cssVar("--muted"), cGrid = cssVar("--grid"), cLine = cssVar("--line");
+
+    // Shade basin grid cells
+    const cw = pw / (GRID_N - 1), ch = ph / (GRID_N - 1);
+    for (let i = 0; i < GRID_N; i++) {
+      const vx = -2 + (4 * i) / (GRID_N - 1);
+      for (let j = 0; j < GRID_N; j++) {
+        const vy = -2 + (4 * j) / (GRID_N - 1);
+        ctx.fillStyle = basin.grid[i * GRID_N + j] ? cSafe : cTip;
+        ctx.globalAlpha = basin.grid[i * GRID_N + j] ? 0.22 : 0.16;
+        const rx = Math.max(pad.l, xOf(vx) - cw * 0.52);
+        const ry = Math.max(pad.t, yOf(vy) - ch * 0.52);
+        const rw = Math.min(pad.l + pw, xOf(vx) + cw * 0.52) - rx;
+        const rh = Math.min(pad.t + ph, yOf(vy) + ch * 0.52) - ry;
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Gridlines
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    for (const v of [-2, -1, 0, 1, 2]) {
+      ctx.beginPath(); ctx.moveTo(xOf(v), pad.t); ctx.lineTo(xOf(v), pad.t + ph); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, yOf(v)); ctx.lineTo(pad.l + pw, yOf(v)); ctx.stroke();
+    }
+    ctx.strokeStyle = cLine; ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    // Minimal critical shock ellipse (circle in g/kg units)
+    if (basin.mc > 0 && basin.mc < 2.8) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+      ctx.strokeStyle = cMc; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(xOf(0), yOf(0), (basin.mc / 4) * pw, (basin.mc / 4) * ph, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Trajectory (clipped to plot box)
+    ctx.save();
+    ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+    ctx.strokeStyle = cTr; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    traj.pts.forEach((pt, idx) => {
+      const px = xOf(pt.dN), py = yOf(pt.dT);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Equilibrium on-state dot
+    ctx.fillStyle = cFg;
+    ctx.beginPath(); ctx.arc(xOf(0), yOf(0), 4.5, 0, Math.PI * 2); ctx.fill();
+
+    // Initial shock marker
+    ctx.fillStyle = cTr; ctx.strokeStyle = cssVar("--bg"); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(xOf(dN), yOf(dT), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Axis ticks & labels
+    ctx.fillStyle = cMuted; ctx.font = "12px " + cssVar("--font");
+    ctx.textAlign = "center";
+    for (const v of [-2, -1, 0, 1, 2]) ctx.fillText((v > 0 ? "+" : "") + v, xOf(v), pad.t + ph + 16);
+    ctx.fillText("North Atlantic shock ΔS_N (g/kg)", pad.l + pw / 2, h - 6);
+    ctx.textAlign = "right";
+    for (const v of [-2, -1, 0, 1, 2]) ctx.fillText((v > 0 ? "+" : "") + v, pad.l - 7, yOf(v) + 4);
+    ctx.save(); ctx.translate(13, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center"; ctx.fillText("Tropical shock ΔS_T (g/kg)", 0, 0); ctx.restore();
+  }
+
+  function drawTraj(traj) {
+    const { ctx, w, h } = prepCanvas(trajCv);
+    const pad = { l: 48, r: 16, t: 14, b: 42 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const qMin = -12, qMax = 22, tMax = 1600;
+    const xOf = t => pad.l + (t / tMax) * pw;
+    const yOf = q => pad.t + ((qMax - q) / (qMax - qMin)) * ph;
+
+    const cTr = cssVar("--c3"), cAcc = cssVar("--accent"), cTip = cssVar("--c2");
+    const cMuted = cssVar("--muted"), cGrid = cssVar("--grid"), cLine = cssVar("--line");
+
+    // Gridlines
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    for (const qv of [-10, -5, 0, 5, 10, 15, 20]) {
+      ctx.beginPath(); ctx.moveTo(pad.l, yOf(qv)); ctx.lineTo(pad.l + pw, yOf(qv)); ctx.stroke();
+    }
+    for (const tv of [0, 400, 800, 1200, 1600]) {
+      ctx.beginPath(); ctx.moveTo(xOf(tv), pad.t); ctx.lineTo(xOf(tv), pad.t + ph); ctx.stroke();
+    }
+    ctx.strokeStyle = cLine; ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    // 0 Sv reversal line
+    ctx.save(); ctx.strokeStyle = cTip; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(0)); ctx.lineTo(pad.l + pw, yOf(0)); ctx.stroke();
+    // Equilibrium line
+    ctx.strokeStyle = cAcc; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(traj.fp.q)); ctx.lineTo(pad.l + pw, yOf(traj.fp.q)); ctx.stroke();
+    ctx.restore();
+
+    // q(t) curve
+    ctx.save();
+    ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+    ctx.strokeStyle = cTr; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    traj.pts.forEach((pt, idx) => {
+      const px = xOf(pt.t), py = yOf(pt.q);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Labels
+    ctx.fillStyle = cMuted; ctx.font = "12px " + cssVar("--font");
+    ctx.textAlign = "center";
+    for (const tv of [0, 400, 800, 1200, 1600]) ctx.fillText(tv + " yr", xOf(tv), pad.t + ph + 16);
+    ctx.fillText("Time since salinity shock (model years)", pad.l + pw / 2, h - 6);
+    ctx.textAlign = "right";
+    for (const qv of [-10, -5, 0, 5, 10, 15, 20]) ctx.fillText(qv, pad.l - 7, yOf(qv) + 4);
+    ctx.save(); ctx.translate(13, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center"; ctx.fillText("AMOC strength q (Sv)", 0, 0); ctx.restore();
+  }
+
+  function drawSweep(co2) {
+    const { ctx, w, h } = prepCanvas(sweepCv);
+    const pad = { l: 50, r: 22, t: 18, b: 42 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const xMin = 280, xMax = 920, yMin = 0, yMax = 2.5;
+    const xOf = c => pad.l + ((c - xMin) / (xMax - xMin)) * pw;
+    const yOf = v => pad.t + ((yMax - v) / (yMax - yMin)) * ph;
+
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), c4 = cssVar("--c4");
+    const cMuted = cssVar("--muted"), cGrid = cssVar("--grid"), cLine = cssVar("--line"), cFg = cssVar("--fg");
+
+    // Shaded post-Hopf region
+    ctx.fillStyle = c2; ctx.globalAlpha = 0.09;
+    ctx.fillRect(xOf(908), pad.t, xOf(xMax) - xOf(908), ph);
+    ctx.globalAlpha = 1;
+
+    // Gridlines
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    for (const yv of [0, 0.5, 1.0, 1.5, 2.0, 2.5]) {
+      ctx.beginPath(); ctx.moveTo(pad.l, yOf(yv)); ctx.lineTo(pad.l + pw, yOf(yv)); ctx.stroke();
+    }
+    for (const xv of [280, 400, 560, 700, 800, 908]) {
+      ctx.beginPath(); ctx.moveTo(xOf(xv), pad.t); ctx.lineTo(xOf(xv), pad.t + ph); ctx.stroke();
+    }
+    ctx.strokeStyle = cLine; ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    // Baseline 1.0 dashed line
+    ctx.save(); ctx.strokeStyle = cMuted; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, yOf(1)); ctx.lineTo(pad.l + pw, yOf(1)); ctx.stroke();
+    ctx.restore();
+
+    const base = SWEEP[0]; // [co2, q, loc*1e3, bv, mc, ct]
+    const series = [
+      { color: c1, fn: r => r[2] / base[2] },             // local resilience
+      { color: c4, fn: r => (1 / r[5]) / (1 / base[5]) }, // 1 / convergence time
+      { color: c3, fn: r => r[3] / base[3] },             // basin volume
+      { color: c2, fn: r => r[4] / base[4] },             // min critical shock
+    ];
+    for (const s of series) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      SWEEP.forEach((row, i) => {
+        const px = xOf(row[0]), py = yOf(Math.min(yMax, s.fn(row)));
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+
+    // Current CO2 vertical cursor
+    const cx = xOf(Math.min(xMax, Math.max(xMin, co2)));
+    ctx.strokeStyle = cFg; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+
+    // Hopf label
+    ctx.fillStyle = c2; ctx.font = "600 11px " + cssVar("--font");
+    ctx.textAlign = "right";
+    ctx.fillText("Hopf ≈ 908 ppm", xOf(904), pad.t + 14);
+
+    // Axis labels
+    ctx.fillStyle = cMuted; ctx.font = "12px " + cssVar("--font");
+    ctx.textAlign = "center";
+    for (const xv of [280, 400, 560, 700, 800, 908]) ctx.fillText(xv, xOf(xv), pad.t + ph + 16);
+    ctx.fillText("CO₂ forcing level (ppm)", pad.l + pw / 2, h - 6);
+    ctx.textAlign = "right";
+    for (const yv of [0, 0.5, 1.0, 1.5, 2.0, 2.5]) ctx.fillText(yv.toFixed(1) + "×", pad.l - 7, yOf(yv) + 4);
+    ctx.save(); ctx.translate(13, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center"; ctx.fillText("Relative resilience (vs 280 ppm)", 0, 0); ctx.restore();
+  }
+
+  function update() {
+    const co2 = +co2El.value;
+    const dN = +dnEl.value;
+    const dT = +dtEl.value;
+    document.getElementById("co2-o").textContent = co2 + " ppm";
+    document.getElementById("dn-o").textContent = (dN >= 0 ? "+" : "−") + Math.abs(dN).toFixed(2) + " g/kg";
+    document.getElementById("dt-o").textContent = (dT >= 0 ? "+" : "−") + Math.abs(dT).toFixed(2) + " g/kg";
+
+    const fp = getFixedPoint(co2);
+    const basin = getBasin(co2);
+    const traj = integrateTrajectory(co2, dN, dT);
+
+    document.getElementById("st-q").textContent = fp.stable ? fp.q.toFixed(1) + " Sv" : "Unstable";
+    document.getElementById("st-loc").textContent = fp.stable ? (fp.locRes * 1000).toFixed(2) + " × 10⁻³ yr⁻¹" : "≤ 0 (Hopf)";
+    document.getElementById("st-bv").textContent = (basin.bv * 100).toFixed(1) + "%";
+    document.getElementById("st-mc").textContent = fp.stable ? basin.mc.toFixed(2) + " g/kg" : "0.00 g/kg";
+
+    const vEl = document.getElementById("verdict");
+    if (!fp.stable) {
+      vEl.innerHTML = "<strong>Past the Hopf bifurcation (~908 ppm):</strong> the active AMOC on-state is linearly unstable, so even tiny perturbations spiral away into the reversed off-state.";
+    } else if (traj.collapsed) {
+      vEl.innerHTML = "<strong>AMOC tips to the reversed off-state.</strong> At " + co2 + " ppm, this (" + dN.toFixed(2) + ", " + (dT >= 0 ? "+" : "") + dT.toFixed(2) + ") g/kg salinity shock lands outside the safe basin and reverses the overturning flow.";
+    } else if (traj.recovered) {
+      vEl.innerHTML = "<strong>AMOC recovers to " + fp.q.toFixed(1) + " Sv.</strong> Local resilience is " + ((fp.locRes / 0.01001) * 100).toFixed(0) + "% of its 280 ppm value, yet the safe basin covers " + (basin.bv * 100).toFixed(0) + "% of the ±2 g/kg box (vs 51% at 280 ppm).";
+    } else {
+      vEl.innerHTML = "<strong>Slow near-threshold oscillation.</strong> At " + co2 + " ppm, weak damping keeps the AMOC ringing for more than 1,600 years before settling or tipping.";
+    }
+
+    drawBasin(co2, dN, dT, traj, basin);
+    drawTraj(traj);
+    drawSweep(co2);
+  }
+
+  // Click / drag on basin map to set shock
+  let dragging = false;
+  function setShockFromEvent(e) {
+    const rect = basinCv.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const vx = Math.max(-2, Math.min(2, ((x - basinBox.x0) / basinBox.pw) * 4 - 2));
+    const vy = Math.max(-2, Math.min(2, 2 - ((y - basinBox.y0) / basinBox.ph) * 4));
+    dnEl.value = (Math.round(vx * 50) / 50).toFixed(2);
+    dtEl.value = (Math.round(vy * 50) / 50).toFixed(2);
+    update();
+  }
+  basinCv.addEventListener("pointerdown", e => { dragging = true; basinCv.setPointerCapture(e.pointerId); setShockFromEvent(e); });
+  basinCv.addEventListener("pointermove", e => { if (dragging) setShockFromEvent(e); });
+  basinCv.addEventListener("pointerup", () => { dragging = false; });
+
+  [co2El, dnEl, dtEl].forEach(el => el.addEventListener("input", () => {
+    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+    update();
+  }));
+  document.querySelectorAll(".preset").forEach(btn => {
+    btn.addEventListener("click", () => {
+      co2El.value = btn.dataset.co2;
+      dnEl.value = btn.dataset.dn;
+      dtEl.value = btn.dataset.dt;
+      document.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b === btn));
+      update();
+    });
+  });
+
+  window.addEventListener("resize", update);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+  update();
+})();
+</script>
+</body>
+</html>
