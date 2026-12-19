@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why an LFP battery remembers its past — Research Explorer, 20 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#mainPlot{height:320px}
+canvas#popPlot{height:320px}
+canvas#pulsePlot{height:260px}
+canvas#decompPlot{height:260px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 12px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent)}
+.toggles{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:14px 0 0;font-size:15px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--k) 0 4px,transparent 4px 7px)}
+.scrub-wrap{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-inner)}
+.scrub-wrap label{margin-bottom:4px}
+.better{color:var(--c3);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">20 Dec 2026 · Materials &amp; Batteries</div>
+<h1>Why an LFP battery remembers its past — from milliseconds to hours</h1>
+<p class="lede">Lithium iron phosphate (LFP) cells sit on a remarkably flat voltage plateau, so tiny voltage shifts hide big swings in state of charge. Standard physics-based battery models miss how LFP cells respond over fast pulses, remember whether they were just charged or discharged, and sag sharply near empty. This paper adds four particle-scale mechanisms to a thermal battery model—spanning seven orders of magnitude in time from 1 millisecond to 8 hours.</p>
+<p class="authors">Remus Teodorescu, Nicolai A. Weinreich, Muhittin Berke Bilgin, Wenzel Prochazka &amp; Franz Pichler</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Lithium iron phosphate (LFP) cells now power most affordable electric vehicles and home battery systems, yet their flat voltage plateau makes state-of-charge estimation notoriously tricky because a cell's voltage depends strongly on whether it was just charged, discharged, or rested. By adding four particle-scale physical mechanisms—double-layer charging, fixed-phase kinetics, ten switching particle populations, and a growing resistive shell—to a thermal battery model, this work predicts a commercial 4680 cell's voltage and temperature accurately from 1 millisecond to 8 hours, giving battery management systems a far sharper physics reference.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Multi-Timescale Thermal Doyle–Fuller–Newman Model of LiFePO₄ 4680 Cells for Dynamic Loads from Milliseconds to Hours</strong></p>
+<p class="cite" style="margin:0">Remus Teodorescu and Nicolai A. Weinreich (AAU Energy, Aalborg University, Denmark), Muhittin Berke Bilgin (Aalborg University &amp; TOBB University, Türkiye), Wenzel Prochazka (NXP Semiconductors Austria), and Franz Pichler (Virtual Vehicle Research, Graz). arXiv:2612.28995 [physics.chem-ph], submitted 17 December 2026. <a href="https://arxiv.org/abs/2612.28995">Read on arXiv</a> · <a href="https://arxiv.org/pdf/2612.28995">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> inside an LFP battery, tiny cathode particles store lithium by flipping between two distinct phases (lithium-poor and lithium-rich) rather than filling up smoothly like a sponge. Because billions of particles differ in size, contact, and coating, they do not flip all at once—some switch in a second, while others take hours to trade lithium back and forth and relax. Standard thermal Doyle–Fuller–Newman (TDFN) models leave out that mosaic of particles, along with the millisecond charging of the electrode surface and a poorly conducting lithiated shell that chokes particles near the end of a fast discharge. Adding those four continuum pieces to a model of a commercial 15.11 Ah BYD FC4680 cell cuts dynamic-load voltage error from 19.1 mV to 13.4 mV RMS, keeps 1 ms–1 s pulse error below 0.17 mΩ, and tracks the steel can temperature within 0.45 K.</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Live BYD FC4680 multi-timescale simulator</h2>
+<p class="note" style="margin-top:-6px">Implements the paper's exact Table 7 parameters for the 15.11 Ah BYD FC4680 cell: double-layer &amp; 11 ms cathode surface film (E4), 10 cathode branch populations with τ<sub>k</sub> = 1 s to 30,000 s (E6–E7), 3-mode resistive lithiated shell with 1,000 s memory Z (E8), and two-node roll/can thermal balance (E10).</p>
+
+<div class="presets" role="group" aria-label="Load profile presets">
+  <button class="preset active" data-mode="discharge1c">1C Discharge → 1 h Rest</button>
+  <button class="preset" data-mode="discharge2c">2C Fast Discharge → Rest</button>
+  <button class="preset" data-mode="hysteresis">Hysteresis Cycle (Dis / Chg)</button>
+  <button class="preset" data-mode="dynamic">Dynamic EV / Home Load</button>
+  <button class="preset" data-mode="pulse">10 s Pulse + Relaxation</button>
+</div>
+
+<div class="controls" style="margin-top:14px">
+  <div>
+    <label for="crate"><span>Load rate (C-rate)</span><output id="crate-o">1.0 C (15.1 A)</output></label>
+    <input id="crate" type="range" min="0.1" max="3.0" step="0.1" value="1.0">
+  </div>
+  <div>
+    <label for="soc0"><span>Starting state of charge</span><output id="soc0-o">100%</output></label>
+    <input id="soc0" type="range" min="15" max="100" step="1" value="100">
+  </div>
+  <div>
+    <label for="tamb"><span>Ambient temperature T<sub>∞</sub></span><output id="tamb-o">25 °C</output></label>
+    <input id="tamb" type="range" min="5" max="45" step="1" value="25">
+  </div>
+</div>
+
+<div class="toggles" role="group" aria-label="Physical mechanism toggles">
+  <label class="toggle"><input type="checkbox" id="tog-base" checked> Show baseline TDFN (dashed)</label>
+  <label class="toggle"><input type="checkbox" id="tog-dl" checked> Double layer &amp; film (ms–1 s)</label>
+  <label class="toggle"><input type="checkbox" id="tog-pop" checked> 10 branch populations (1 s–8 h)</label>
+  <label class="toggle"><input type="checkbox" id="tog-shell" checked> Lithiated shell (end of discharge)</label>
+</div>
+
+<div class="stats" style="margin-top:16px">
+  <div class="stat"><div class="v" id="st-cap">—</div><div class="l" id="st-cap-l">Delivered charge</div></div>
+  <div class="stat"><div class="v" id="st-pop">—</div><div class="l">Branch shift ΔU<sub>branch</sub></div></div>
+  <div class="stat"><div class="v" id="st-sh">—</div><div class="l">Peak shell drop η<sub>sh</sub></div></div>
+  <div class="stat"><div class="v" id="st-temp">—</div><div class="l">Peak can rise ΔT<sub>can</sub></div></div>
+</div>
+
+<div class="grid" style="margin-top:20px">
+  <div>
+    <div class="plot-title">Terminal voltage &amp; can temperature</div>
+    <canvas id="mainPlot" aria-label="Terminal voltage and can temperature over time"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">MT-TDFN voltage (V)</span>
+      <span class="dash" style="--k:var(--muted)">Baseline TDFN (V)</span>
+      <span style="--k:var(--c2)">Can temperature (°C)</span>
+    </div>
+  </div>
+  <div>
+    <div class="plot-title">10 cathode particle populations at inspected time t</div>
+    <canvas id="popPlot" aria-label="Occupancy of the ten cathode particle populations"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Discharge branch (m<sub>k</sub> &lt; 0)</span>
+      <span style="--k:var(--c3)">Charge branch (m<sub>k</sub> &gt; 0)</span>
+      <span style="--k:var(--c4)">Amplitude a<sub>k</sub> (mV)</span>
+    </div>
+  </div>
+</div>
+
+<div class="scrub-wrap">
+  <label for="scrub"><span>Inspect particle populations &amp; heat at time t</span><output id="scrub-o">t = 0 s</output></label>
+  <input id="scrub" type="range" min="0" max="1000" step="1" value="460">
+</div>
+
+<p class="verdict" id="verdict">—</p>
+</section>
+
+<section class="card" aria-labelledby="zoom-h">
+<h2 id="zoom-h">Across seven decades of time: milliseconds to hours</h2>
+<div class="grid">
+  <div>
+    <div class="plot-title">1 ms → 10 s pulse resistance ΔV / ΔI (log time)</div>
+    <canvas id="pulsePlot" aria-label="Pulse resistance from 1 millisecond to 10 seconds on a logarithmic time axis"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">MT-TDFN (double layer + film + branches)</span>
+      <span class="dash" style="--k:var(--muted)">Baseline TDFN (flat step)</span>
+    </div>
+    <p class="note" style="margin-top:8px">At 1 ms only pure ohmic resistance (R<sub>s</sub> + electrolyte) appears. Over 10–50 ms the cathode surface film (τ<sub>f</sub> = 11 ms) and double layers charge; between 1 s and 10 s the fastest cathode populations (τ<sub>1..3</sub> = 1, 3, 10 s) switch and add another 1.5–2.2 mΩ.</p>
+  </div>
+  <div>
+    <div class="plot-title">Voltage loss breakdown over the active run</div>
+    <canvas id="decompPlot" aria-label="Overpotential breakdown into ohmic, branch populations, and lithiated shell"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c4)">Ohmic + film + kinetics</span>
+      <span style="--k:var(--c1)">Branch populations ΔU<sub>branch</sub></span>
+      <span style="--k:var(--c2)">Lithiated shell η<sub>sh</sub></span>
+    </div>
+    <p class="note" style="margin-top:8px">Notice how the branch populations carry the steady plateau shift and slow rest tail, while the resistive lithiated shell stays near zero during short pulses and surges sharply only after sustained lithiation near empty.</p>
+  </div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="val-h">
+<h2 id="val-h">Validation on the BYD FC4680 cell (Table 8)</h2>
+<p class="note" style="margin-top:-6px">Measured against 54 hours of pulse, impedance, titration, constant-current, and unseen 30-minute dynamic-profile tests. Lower error is better.</p>
+<table>
+  <thead>
+    <tr><th>Test window / metric</th><th>Baseline TDFN</th><th>MT-TDFN (this paper)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1 ms to 1 s pulse resistance ΔV/ΔI (10 pulses)</td><td>2.4 – 6.2 mΩ</td><td class="better">0.03 – 0.17 mΩ</td></tr>
+    <tr><td>Impedance Re Z (100 Hz to 10 mHz, max diff)</td><td>6.2 – 9.7 mΩ</td><td class="better">0.43 – 0.58 mΩ</td></tr>
+    <tr><td>10 s pulse resistance (90% to 8% SOC)</td><td>0.94 – 2.99 mΩ</td><td class="better">0.26 – 0.71 mΩ</td></tr>
+    <tr><td>GITT voltage after 1 h rest (17 steps, RMS)</td><td>19.3 mV</td><td class="better">4.4 mV</td></tr>
+    <tr><td>GITT recovery error at 1 s / 1 h</td><td>7.6 / 16.4 mV</td><td class="better">0.5 / 5.7 mV</td></tr>
+    <tr><td>Delivered charge at 1C / 2C (meas. 15.11 / 14.37 Ah)</td><td>15.06 / 14.46 Ah</td><td class="better">15.08 / 14.44 Ah</td></tr>
+    <tr><td>Discharge voltage up to 12 Ah at 1C / 2C</td><td>21.8 / 36.9 mV</td><td class="better">9.1 / 16.4 mV</td></tr>
+    <tr><td>Unseen 30 min dynamic profile / 1 h rest end</td><td>19.1 / 12.8 mV</td><td class="better">13.4 / 1.6 mV</td></tr>
+    <tr><td>Unseen dynamic profile can temperature</td><td>0.48 K</td><td class="better">0.45 K</td></tr>
+  </tbody>
+</table>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it &amp; the maths</h2>
+<ul>
+  <li><strong>Pick a preset</strong> to see each timescale in action: <em>1C</em> and <em>2C Discharge</em> highlight the end-of-discharge lithiated shell and capacity drop; <em>Hysteresis Cycle</em> shows why the same SOC rests at different voltages after charge vs discharge; <em>10 s Pulse</em> highlights the sub-second ramp.</li>
+  <li><strong>Toggle mechanisms on and off</strong> to isolate what each of the four continuum elements contributes relative to the baseline TDFN model.</li>
+  <li><strong>Drag the time scrubber</strong> beneath the plots to watch the 10 cathode populations switch in sequence—fast particles (τ = 1–30 s) flip and relax quickly, while slow particles (τ = 1,000–30,000 s) stay latched for hours and carry the cell's memory.</li>
+</ul>
+<div class="math">Branch populations (E6, E7):
+  dm_k/dt = χ |r_θ| (−sgn(r_θ) − m_k) − m_k / τ_k,   k = 1..10,  τ_k ∈ {1, 3, 10, ..., 3×10⁴} s
+  ΔU_branch = Σ a_k · b(θ, m_k) · m_k,   b = 1 (m_k ≥ 0),  b = 1 + β(θ − ½) + γ x² (m_k &lt; 0)
+  χ_l = 250, χ_d = 160, β = 1.2, γ = 22, θ_1 = 0.893, Σ a_k = 120.0 mV
+
+Resistive lithiated shell (E8):
+  dZ/dt = r_θ − Z / τ_Z  (τ_Z = 1000 s, Z_c = 0.1)
+  de_j/dt = (1/τ_j) [ (R_sh/3) (θ̄/θ_n)^μ (r_θ⁺/r_1)^ν (1 − e^(−Z⁺/Z_c)) − e_j ],  η_sh = e_1 + e_2 + e_3
+  R_sh = 0.33 V, θ_n = 0.9, μ = 24, ν = 2.4, τ_j ∈ {0.25, 5, 100} s
+
+Two-node thermal balance (E10):
+  C_r dT_r/dt = Q_roll − (T_r − T_c)/R_int,   C_c dT_c/dt = (T_r − T_c)/R_int − hA (T_c − T_∞)
+  C_r = 247 J/K, C_c = 30 J/K, hA = 0.39 W/K</div>
+</section>
+</main>
+
+<script>
+(() => {
+  // Exact Table 7 parameters for the BYD FC4680 15.11 Ah LFP/graphite cell
+  const P = {
+    Q_Ah: 15.11,
+    Q_C: 15.11 * 3600,
+    I1C: 15.11,
+    theta100: 0.0875,
+    theta0: 0.950,
+    theta1: 0.893,
+    A_tail: 4.98,
+    w_tail: 0.13,
+    n_tail: 2.58,
+    Rs_base: 2.23e-3,
+    Rs_add: 1.76e-3,
+    R_elyte: 1.15e-3,
+    R_film: 1.10e-3,
+    tau_film: 0.011,
+    R_ct_a: 0.85e-3,
+    tau_dl_a: 0.004,
+    R_ct_c: 2.05e-3,
+    tau_dl_c: 0.055,
+    tau_k: [1, 3, 10, 30, 100, 300, 1000, 3000, 10000, 30000],
+    a_k: [0.0248, 0.0230, 0.0209, 0.0178, 0.0133, 0.0083, 0.0041, 0.0021, 0.0023, 0.0034],
+    chi_l: 250,
+    chi_d: 160,
+    beta: 1.2,
+    gamma: 22,
+    R_sh: 0.33,
+    theta_n: 0.9,
+    mu: 24,
+    nu: 2.4,
+    tau_sh: [5 / 20, 5, 5 * 20],
+    Z_c: 0.1,
+    tau_Z: 1000,
+    C_r: 247,
+    C_c: 30,
+    R_int: 0.45,
+    hA: 0.39,
+    dUdT_cell: -0.0606e-3,
+    Ea_R: 25000 / 8.3145
+  };
+
+  const dTheta = P.theta0 - P.theta100;
+  const r1 = dTheta / 3600;
+
+  function uEqCell(soc) {
+    const s = Math.max(0.0, Math.min(1.0, soc));
+    const theta = P.theta0 - s * dTheta;
+    let u = 3.318
+      + 0.019 * Math.tanh((s - 0.62) * 14)
+      + 0.016 * Math.tanh((s - 0.28) * 12)
+      + 0.045 * Math.tanh((s - 0.08) * 16)
+      - 0.085 * Math.exp(-s / 0.035)
+      + 0.23 * Math.exp(-(1 - s) / 0.018);
+    if (theta > P.theta1) {
+      u -= P.A_tail * Math.pow((theta - P.theta1) / P.w_tail, P.n_tail);
+    }
+    return u;
+  }
+
+  function arrhScale(T_C) {
+    const T = T_C + 273.15;
+    return Math.exp(P.Ea_R * (1 / T - 1 / 298.15));
+  }
+
+  function buildSchedule(mode, crate, soc0) {
+    const I = crate * P.I1C;
+    if (mode === "discharge1c" || mode === "discharge2c") {
+      const tDis = Math.min(7200, Math.ceil((3600 / Math.max(0.1, crate)) * (soc0 / 100) * 1.15));
+      return {
+        segs: [
+          { dur: tDis, I: I, stopAtCutoff: true },
+          { dur: 3600, I: 0, stopAtCutoff: false }
+        ],
+        dtBase: Math.max(1, Math.round(tDis / 420)),
+        tUnit: "min",
+        xScale: 60
+      };
+    }
+    if (mode === "hysteresis") {
+      const tPulse = Math.round((0.20 * 3600) / Math.max(0.1, crate));
+      return {
+        segs: [
+          { dur: tPulse, I: I, stopAtCutoff: true },
+          { dur: 1800, I: 0, stopAtCutoff: false },
+          { dur: tPulse, I: -I, stopAtCutoff: true },
+          { dur: 1800, I: 0, stopAtCutoff: false }
+        ],
+        dtBase: Math.max(1, Math.round((2 * tPulse + 3600) / 520)),
+        tUnit: "min",
+        xScale: 60
+      };
+    }
+    if (mode === "dynamic") {
+      const profile = [
+        [120, 0.8], [60, -0.4], [180, 1.4], [90, 0], [150, -0.9],
+        [120, 1.8], [60, -0.6], [240, 1.2], [120, 0], [180, -1.1],
+        [180, 2.0], [90, -0.5], [210, 1.5], [900, 0]
+      ];
+      return {
+        segs: profile.map(([dur, mult]) => ({ dur: dur, I: mult * I, stopAtCutoff: true })),
+        dtBase: 3,
+        tUnit: "min",
+        xScale: 60
+      };
+    }
+    return {
+      segs: [
+        { dur: 2, I: 0, stopAtCutoff: false },
+        { dur: 10, I: I, stopAtCutoff: true },
+        { dur: 48, I: 0, stopAtCutoff: false }
+      ],
+      dtBase: 0.05,
+      tUnit: "s",
+      xScale: 1
+    };
+  }
+
+  function simulate(mode, crate, soc0Pct, Tamb, opts) {
+    const sched = buildSchedule(mode, crate, soc0Pct);
+    let soc = soc0Pct / 100;
+    const m = new Float64Array(10);
+    const e = new Float64Array(3);
+    let Z = 0;
+    let vFilm = 0, vDlA = 0, vDlC = 0;
+    let Tr = Tamb, Tc = Tamb;
+    let t = 0;
+    let deliveredAh = 0;
+    let peakShell = 0;
+    let peakTempRise = 0;
+
+    const out = {
+      t: [], V: [], Tc: [], soc: [], I: [],
+      vOhmic: [], vBranch: [], vShell: [],
+      mHist: [],
+      tUnit: sched.tUnit, xScale: sched.xScale,
+      deliveredAh: 0, peakShell: 0, peakTempRise: 0
+    };
+
+    for (const seg of sched.segs) {
+      let elapsed = 0;
+      const I = seg.I;
+      while (elapsed < seg.dur - 1e-9) {
+        const dt = Math.min(sched.dtBase, seg.dur - elapsed);
+        const rTheta = (I / P.Q_C) * dTheta;
+        const aT = arrhScale(Tr);
+
+        soc = Math.max(-0.02, Math.min(1.02, soc - (I * dt) / P.Q_C));
+        if (I > 0) deliveredAh += (I * dt) / 3600;
+        const theta = Math.max(0.02, Math.min(0.995, P.theta0 - soc * dTheta));
+
+        const R_ser = P.Rs_base + (opts.useDl ? P.Rs_add : 0);
+        const R_ohmic = R_ser + P.R_elyte * aT;
+        let vInt = 0;
+        if (opts.useDl) {
+          const rf = P.R_film * aT;
+          const ra = P.R_ct_a * aT;
+          const rc = P.R_ct_c * aT;
+          vFilm = I * rf + (vFilm - I * rf) * Math.exp(-dt / P.tau_film);
+          vDlA  = I * ra + (vDlA  - I * ra) * Math.exp(-dt / P.tau_dl_a);
+          vDlC  = I * rc + (vDlC  - I * rc) * Math.exp(-dt / P.tau_dl_c);
+          vInt = vFilm + vDlA + vDlC;
+        } else {
+          vInt = I * (P.R_ct_a + P.R_ct_c + 1.8e-3) * aT;
+        }
+
+        let dUBranch = 0;
+        if (opts.usePop) {
+          const chi = rTheta >= 0 ? P.chi_l : P.chi_d;
+          const absR = Math.abs(rTheta);
+          const xTail = Math.max(0, (theta - P.theta1) / (1 - P.theta1));
+          for (let k = 0; k < 10; k++) {
+            const lam = chi * absR + 1 / P.tau_k[k];
+            const mInf = absR > 0 ? (-chi * rTheta) / lam : 0;
+            m[k] = mInf + (m[k] - mInf) * Math.exp(-lam * dt);
+            const b = m[k] >= 0 ? 1 : (1 + P.beta * (theta - 0.5) + P.gamma * xTail * xTail);
+            dUBranch += P.a_k[k] * b * m[k];
+          }
+        }
+
+        let etaSh = 0;
+        if (opts.useShell) {
+          const zInf = rTheta * P.tau_Z;
+          Z = zInf + (Z - zInf) * Math.exp(-dt / P.tau_Z);
+          const rPos = Math.max(0, rTheta);
+          const zPos = Math.max(0, Z);
+          const shSteady = (rPos > 0 && zPos > 0)
+            ? P.R_sh * Math.pow(theta / P.theta_n, P.mu) * Math.pow(rPos / r1, P.nu) * (1 - Math.exp(-zPos / P.Z_c))
+            : 0;
+          for (let j = 0; j < 3; j++) {
+            const target = shSteady / 3;
+            e[j] = target + (e[j] - target) * Math.exp(-dt / P.tau_sh[j]);
+            etaSh += e[j];
+          }
+        }
+
+        const uEq = uEqCell(soc);
+        const vDiff = I * 1.4e-3 * aT * (1 + 0.8 * Math.exp(-Math.max(0, soc) / 0.08));
+        const vOhmicTot = I * R_ohmic + vInt + vDiff;
+        const V = uEq + dUBranch - etaSh - vOhmicTot;
+
+        const etaTot = vOhmicTot + (I >= 0 ? Math.max(0, -dUBranch) + etaSh : Math.max(0, dUBranch));
+        const qRev = -I * (Tr + 273.15) * P.dUdT_cell;
+        const qRoll = Math.abs(I) * etaTot + qRev;
+        const dTr = (qRoll - (Tr - Tc) / P.R_int) / P.C_r;
+        const dTc = ((Tr - Tc) / P.R_int - P.hA * (Tc - Tamb)) / P.C_c;
+        Tr += dTr * dt;
+        Tc += dTc * dt;
+
+        t += dt;
+        elapsed += dt;
+
+        if (etaSh > peakShell) peakShell = etaSh;
+        if (Tc - Tamb > peakTempRise) peakTempRise = Tc - Tamb;
+
+        out.t.push(t);
+        out.V.push(V);
+        out.Tc.push(Tc);
+        out.soc.push(soc);
+        out.I.push(I);
+        out.vOhmic.push(vOhmicTot * 1000);
+        out.vBranch.push(-dUBranch * 1000);
+        out.vShell.push(etaSh * 1000);
+        out.mHist.push(Float32Array.from(m));
+
+        if (seg.stopAtCutoff && ((I > 0 && V <= 2.0) || (I < 0 && V >= 3.65))) {
+          break;
+        }
+      }
+    }
+    out.deliveredAh = deliveredAh;
+    out.peakShell = peakShell;
+    out.peakTempRise = peakTempRise;
+    return out;
+  }
+
+  function computePulseResistance(crate, soc0Pct, Tamb, opts) {
+    const I = Math.max(1.5, crate * P.I1C);
+    const soc = soc0Pct / 100;
+    const theta = P.theta0 - soc * dTheta;
+    const rTheta = (I / P.Q_C) * dTheta;
+    const aT = arrhScale(Tamb);
+    const R_ser = P.Rs_base + (opts.useDl ? P.Rs_add : 0);
+    const R_ohmic = R_ser + P.R_elyte * aT;
+    const xTail = Math.max(0, (theta - P.theta1) / (1 - P.theta1));
+    const bDis = 1 + P.beta * (theta - 0.5) + P.gamma * xTail * xTail;
+
+    const N = 160;
+    const ts = [], rMt = [], rBase = [];
+    for (let i = 0; i < N; i++) {
+      const logT = -3 + (4 * i) / (N - 1);
+      const t = Math.pow(10, logT);
+      ts.push(t);
+
+      let dV = I * R_ohmic;
+      if (opts.useDl) {
+        dV += I * P.R_film * aT * (1 - Math.exp(-t / P.tau_film));
+        dV += I * P.R_ct_a * aT * (1 - Math.exp(-t / P.tau_dl_a));
+        dV += I * P.R_ct_c * aT * (1 - Math.exp(-t / P.tau_dl_c));
+      } else {
+        dV += I * (P.R_ct_a + P.R_ct_c) * aT;
+      }
+      if (opts.usePop) {
+        let dUB = 0;
+        for (let k = 0; k < 10; k++) {
+          const lam = P.chi_l * rTheta + 1 / P.tau_k[k];
+          const mInf = (-P.chi_l * rTheta) / lam;
+          const mk = mInf * (1 - Math.exp(-lam * t));
+          dUB += P.a_k[k] * bDis * (-mk);
+        }
+        dV += dUB;
+      }
+      dV += I * 0.35e-3 * aT * Math.sqrt(t / 10);
+      rMt.push((dV / I) * 1000);
+
+      const dVBase = I * (P.Rs_base + P.R_elyte * aT + (P.R_ct_a + P.R_ct_c + 4.4e-3) * aT + 0.25e-3 * Math.sqrt(t / 10));
+      rBase.push((dVBase / I) * 1000);
+    }
+    return { ts: ts, rMt: rMt, rBase: rBase };
+  }
+
+  function css(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.round(rect.width));
+    const h = Math.max(160, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function drawMainPlot(sim, baseSim, idx, showBase) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("mainPlot"));
+    const pad = { l: 50, r: 52, t: 16, b: 34 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const cGrid = css("--grid"), cMuted = css("--muted"), c1 = css("--c1"), c2 = css("--c2"), cLine = css("--line");
+
+    const tMax = Math.max(1, sim.t[sim.t.length - 1], showBase ? baseSim.t[baseSim.t.length - 1] : 0);
+    let vMin = 1.95, vMax = 3.68;
+    const minObserved = Math.min(...sim.V);
+    const maxObserved = Math.max(...sim.V);
+    if (minObserved > 2.95 && maxObserved < 3.55) {
+      vMin = Math.floor((minObserved - 0.04) * 20) / 20;
+      vMax = Math.ceil((maxObserved + 0.04) * 20) / 20;
+    }
+    const tMinC = Math.floor(Math.min(...sim.Tc) - 1);
+    const tMaxC = Math.ceil(Math.max(...sim.Tc, tMinC + 6) + 2);
+
+    const xOf = t => pad.l + (t / tMax) * pw;
+    const yV = v => pad.t + (1 - (v - vMin) / (vMax - vMin)) * ph;
+    const yT = tc => pad.t + (1 - (tc - tMinC) / (tMaxC - tMinC)) * ph;
+
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.font = "11px " + css("--font"); ctx.fillStyle = cMuted;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (i / 4) * ph;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      const vVal = vMax - (i / 4) * (vMax - vMin);
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(vVal.toFixed(2) + "V", pad.l - 6, y);
+      const tVal = tMaxC - (i / 4) * (tMaxC - tMinC);
+      ctx.textAlign = "left"; ctx.fillStyle = c2;
+      ctx.fillText(tVal.toFixed(0) + "°C", w - pad.r + 6, y);
+      ctx.fillStyle = cMuted;
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = pad.l + (i / 4) * pw;
+      const tVal = (i / 4) * (tMax / sim.xScale);
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(tVal.toFixed(tMax / sim.xScale < 10 ? 1 : 0) + " " + sim.tUnit, x, h - pad.b + 8);
+    }
+
+    if (showBase && baseSim.t.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = cMuted; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i < baseSim.t.length; i++) {
+        const x = xOf(baseSim.t[i]), y = Math.max(pad.t, Math.min(pad.t + ph, yV(baseSim.V[i])));
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = c2; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < sim.t.length; i++) {
+      const x = xOf(sim.t[i]), y = yT(sim.Tc[i]);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = c1; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i < sim.t.length; i++) {
+      const x = xOf(sim.t[i]), y = Math.max(pad.t, Math.min(pad.t + ph, yV(sim.V[i])));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    const cx = xOf(sim.t[idx]);
+    ctx.strokeStyle = cLine; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(cx, Math.max(pad.t, Math.min(pad.t + ph, yV(sim.V[idx]))), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.arc(cx, yT(sim.Tc[idx]), 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawPopPlot(sim, idx) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("popPlot"));
+    const pad = { l: 54, r: 44, t: 18, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const cGrid = css("--grid"), cMuted = css("--muted"), c1 = css("--c1"), c3 = css("--c3"), c4 = css("--c4");
+    const mArr = sim.mHist[idx] || new Float32Array(10);
+    const labels = ["1s", "3s", "10s", "30s", "100s", "5m", "17m", "50m", "2.8h", "8.3h"];
+
+    const yZero = pad.t + ph / 2;
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.font = "11px " + css("--font"); ctx.fillStyle = cMuted;
+    [-1, -0.5, 0, 0.5, 1].forEach(val => {
+      const y = yZero - val * (ph / 2);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText((val > 0 ? "+" : "") + val.toFixed(1), pad.l - 8, y);
+    });
+
+    const step = pw / 10;
+    const bw = Math.max(10, step * 0.58);
+    for (let k = 0; k < 10; k++) {
+      const cx = pad.l + (k + 0.5) * step;
+      const mk = mArr[k];
+      const barH = Math.abs(mk) * (ph / 2);
+      ctx.fillStyle = mk < 0 ? c1 : c3;
+      const by = mk >= 0 ? yZero - barH : yZero;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(cx - bw / 2, by, bw, Math.max(1.5, barH), 4);
+      else ctx.rect(cx - bw / 2, by, bw, Math.max(1.5, barH));
+      ctx.fill();
+
+      const ampY = pad.t + (1 - P.a_k[k] * 1000 / 28) * ph;
+      ctx.fillStyle = c4;
+      ctx.beginPath(); ctx.arc(cx, ampY, 3.2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = cMuted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(labels[k], cx, h - pad.b + 8);
+    }
+
+    ctx.fillStyle = c4; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("28mV", w - pad.r + 6, pad.t + 4);
+    ctx.fillText("14mV", w - pad.r + 6, yZero);
+    ctx.fillText("0mV", w - pad.r + 6, pad.t + ph - 4);
+  }
+
+  function drawPulsePlot(pr, showBase) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("pulsePlot"));
+    const pad = { l: 50, r: 16, t: 14, b: 32 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const cGrid = css("--grid"), cMuted = css("--muted"), c1 = css("--c1");
+
+    const allR = showBase ? pr.rMt.concat(pr.rBase) : pr.rMt;
+    const rMin = Math.max(0, Math.floor(Math.min(...allR) - 1));
+    const rMax = Math.ceil(Math.max(...allR) + 1);
+
+    const xOf = t => pad.l + ((Math.log10(t) + 3) / 4) * pw;
+    const yOf = r => pad.t + (1 - (r - rMin) / (rMax - rMin)) * ph;
+
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.font = "11px " + css("--font"); ctx.fillStyle = cMuted;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (i / 4) * ph;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      const val = rMax - (i / 4) * (rMax - rMin);
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(val.toFixed(1) + "mΩ", pad.l - 6, y);
+    }
+    const ticks = [[1e-3, "1 ms"], [1e-2, "10 ms"], [1e-1, "100 ms"], [1, "1 s"], [10, "10 s"]];
+    ticks.forEach(([tv, lab]) => {
+      const x = xOf(tv);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(lab, x, h - pad.b + 8);
+    });
+
+    if (showBase) {
+      ctx.save();
+      ctx.strokeStyle = cMuted; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      pr.ts.forEach((t, i) => {
+        const x = xOf(t), y = yOf(pr.rBase[i]);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = c1; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pr.ts.forEach((t, i) => {
+      const x = xOf(t), y = yOf(pr.rMt[i]);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawDecompPlot(sim, idx) {
+    const { ctx, w, h } = setupCanvas(document.getElementById("decompPlot"));
+    const pad = { l: 54, r: 16, t: 14, b: 32 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const cGrid = css("--grid"), cMuted = css("--muted"), c1 = css("--c1"), c2 = css("--c2"), c4 = css("--c4"), cLine = css("--line");
+
+    const tMax = Math.max(1, sim.t[sim.t.length - 1]);
+    const allVals = sim.vOhmic.concat(sim.vBranch, sim.vShell);
+    const yMin = Math.min(-20, Math.floor(Math.min(...allVals) / 20) * 20);
+    const yMax = Math.max(60, Math.ceil(Math.max(...allVals) / 20) * 20);
+
+    const xOf = t => pad.l + (t / tMax) * pw;
+    const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.font = "11px " + css("--font"); ctx.fillStyle = cMuted;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (i / 4) * ph;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      const val = yMax - (i / 4) * (yMax - yMin);
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(val.toFixed(0) + "mV", pad.l - 6, y);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = pad.l + (i / 4) * pw;
+      const tVal = (i / 4) * (tMax / sim.xScale);
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(tVal.toFixed(tMax / sim.xScale < 10 ? 1 : 0) + " " + sim.tUnit, x, h - pad.b + 8);
+    }
+
+    const drawSeries = (arr, color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      for (let i = 0; i < sim.t.length; i++) {
+        const x = xOf(sim.t[i]), y = yOf(arr[i]);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    };
+    drawSeries(sim.vOhmic, c4);
+    drawSeries(sim.vBranch, c1);
+    drawSeries(sim.vShell, c2);
+
+    const cx = xOf(sim.t[idx]);
+    ctx.strokeStyle = cLine; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+  }
+
+  let mode = "discharge1c";
+  let lastSim = null, lastBase = null, lastPr = null;
+
+  const elCrate = document.getElementById("crate");
+  const elSoc0 = document.getElementById("soc0");
+  const elTamb = document.getElementById("tamb");
+  const elScrub = document.getElementById("scrub");
+  const elBase = document.getElementById("tog-base");
+  const elDl = document.getElementById("tog-dl");
+  const elPop = document.getElementById("tog-pop");
+  const elShell = document.getElementById("tog-shell");
+
+  function renderAll() {
+    const crate = parseFloat(elCrate.value);
+    const soc0 = parseFloat(elSoc0.value);
+    const tamb = parseFloat(elTamb.value);
+    const opts = { useDl: elDl.checked, usePop: elPop.checked, useShell: elShell.checked };
+
+    document.getElementById("crate-o").textContent = crate.toFixed(1) + " C (" + (crate * P.I1C).toFixed(1) + " A)";
+    document.getElementById("soc0-o").textContent = soc0.toFixed(0) + "%";
+    document.getElementById("tamb-o").textContent = tamb.toFixed(0) + " °C";
+
+    lastSim = simulate(mode, crate, soc0, tamb, opts);
+    lastBase = simulate(mode, crate, soc0, tamb, { useDl: false, usePop: false, useShell: false });
+    lastPr = computePulseResistance(crate, soc0, tamb, opts);
+
+    renderFrame();
+  }
+
+  function renderFrame() {
+    if (!lastSim) return;
+    const sim = lastSim;
+    const frac = parseFloat(elScrub.value) / 1000;
+    const idx = Math.min(sim.t.length - 1, Math.max(0, Math.round(frac * (sim.t.length - 1))));
+    const tNow = sim.t[idx];
+
+    document.getElementById("scrub-o").textContent =
+      "t = " + (tNow / sim.xScale).toFixed(1) + " " + sim.tUnit + " · SOC " + (sim.soc[idx] * 100).toFixed(1) + "% · V = " + sim.V[idx].toFixed(3) + " V";
+
+    document.getElementById("st-cap").textContent = sim.deliveredAh.toFixed(2) + " Ah";
+    document.getElementById("st-cap-l").textContent = mode === "pulse" ? "Pulse charge" : "Delivered charge";
+    document.getElementById("st-pop").textContent = (sim.vBranch[idx] >= 0 ? "−" : "+") + Math.abs(sim.vBranch[idx]).toFixed(1) + " mV";
+    document.getElementById("st-sh").textContent = (sim.peakShell * 1000).toFixed(0) + " mV";
+    document.getElementById("st-temp").textContent = "+" + sim.peakTempRise.toFixed(1) + " K";
+
+    const vDiffEnd = Math.abs(sim.V[idx] - lastBase.V[Math.min(idx, lastBase.V.length - 1)]) * 1000;
+    const activeCount = Array.from(sim.mHist[idx]).filter(v => Math.abs(v) > 0.15).length;
+    document.getElementById("verdict").textContent =
+      "At t = " + (tNow / sim.xScale).toFixed(1) + " " + sim.tUnit + " (SOC " + (sim.soc[idx] * 100).toFixed(1) + "%), " +
+      activeCount + " of 10 cathode particle populations are significantly polarized (|m_k| > 0.15), shifting terminal voltage by " +
+      (sim.vBranch[idx] >= 0 ? "−" : "+") + Math.abs(sim.vBranch[idx]).toFixed(1) + " mV; the lithiated shell adds " +
+      sim.vShell[idx].toFixed(1) + " mV, and MT-TDFN differs from baseline TDFN by " + vDiffEnd.toFixed(1) + " mV.";
+
+    drawMainPlot(sim, lastBase, idx, elBase.checked);
+    drawPopPlot(sim, idx);
+    drawPulsePlot(lastPr, elBase.checked);
+    drawDecompPlot(sim, idx);
+  }
+
+  document.querySelectorAll(".preset").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      mode = btn.dataset.mode;
+      if (mode === "discharge1c") { elCrate.value = "1.0"; elSoc0.value = "100"; elScrub.value = "460"; }
+      else if (mode === "discharge2c") { elCrate.value = "2.0"; elSoc0.value = "100"; elScrub.value = "320"; }
+      else if (mode === "hysteresis") { elCrate.value = "0.5"; elSoc0.value = "65"; elScrub.value = "780"; }
+      else if (mode === "dynamic") { elCrate.value = "1.0"; elSoc0.value = "75"; elScrub.value = "580"; }
+      else if (mode === "pulse") { elCrate.value = "1.0"; elSoc0.value = "51"; elScrub.value = "220"; }
+      renderAll();
+    });
+  });
+
+  [elCrate, elSoc0, elTamb, elBase, elDl, elPop, elShell].forEach(el => el.addEventListener("input", renderAll));
+  elScrub.addEventListener("input", renderFrame);
+  window.addEventListener("resize", renderFrame);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderFrame);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
