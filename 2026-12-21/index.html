@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Who actually benefits from Barrett's esophagus screening? — Research Explorer, 21 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#cePlot{height:310px}
+canvas#mapPlot{height:310px}
+canvas#cohortPlot{height:270px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:21px}
+.verdict{margin:14px 0 0;font-size:15px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+tr.winner td{font-weight:600;color:var(--accent)}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">21 Dec 2026 · Medicine</div>
+<h1>Who actually benefits from Barrett's esophagus screening?</h1>
+<p class="lede">Millions of adults with chronic acid reflux develop Barrett's esophagus, a lining change that can occasionally turn into esophageal cancer. Because cancer risk spans more than 200-fold across tissue grades, this Markov cohort model tests five management strategies—including AI-assisted endoscopy, Cytosponge, and upfront tissue eradication—to find where surveillance saves lives and where it only adds cost.</p>
+<p class="authors">Akiko Kowada, MD, PhD</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Esophageal adenocarcinoma is often caught too late, yet blanket endoscopy schedules subject millions of low-risk Barrett's esophagus patients to costly, invasive procedures with minimal benefit. By modeling lifetime costs, quality-adjusted life years, and cancer deaths across four risk tiers, this study pinpoints exactly when upfront eradication saves both lives and money, when AI-assisted endoscopy pays off, and when personal risk factors should guide surveillance.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Risk-Stratified Cost-Effectiveness of Surveillance and Prevention Strategies Across the Barrett's Esophagus Dysplasia Spectrum</strong></p>
+<p class="cite" style="margin:0">Akiko Kowada, MD, PhD (Kitasato University Graduate School of Medical Sciences, Kanagawa, Japan &amp; Health Sciences University of Hokkaido, Hokkaido, Japan). medRxiv preprint (version 3, posted 18 December 2026; not yet peer-reviewed). <a href="https://doi.org/10.64898/2026.06.12.26355512">DOI: 10.64898/2026.06.12.26355512</a> · <a href="https://www.medrxiv.org/content/10.64898/2026.06.12.26355512v3">Read on medRxiv</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> Barrett's esophagus is not one uniform risk. Short-segment and nondysplastic tissue carry a very small yearly chance of turning cancerous (0.06% and 0.21% per year), low-grade dysplasia sits in a middle zone (1.15% per year), and high-grade dysplasia carries a steep 13.2% annual risk. Modeling 50-year-old U.S. patients over a lifetime at a $100,000-per-QALY threshold, the study finds that immediate endoscopic eradication therapy (EET) dominates every alternative for high-grade dysplasia—saving money while preventing tens of thousands of cancer deaths per 100,000 patients. For low-grade dysplasia, annual AI-assisted endoscopy is the most cost-effective base-case option (ICER $53,882/QALY), though higher personal risk or lower post-treatment recurrence tips the balance to upfront EET; for nondysplastic and short-segment cases, routine surveillance is not cost-effective unless personal risk factors raise cancer risk more than 3.4-fold.</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Interactive Markov cohort simulator</h2>
+<p class="note" style="margin-top:-6px">Runs the paper's incidence-based Markov model from age 50 using exact Table 1 parameters: phenotype cancer incidence rates, test sensitivity/specificity &amp; adherence, SEER stage shifts (screen-detected 60/30/10% vs. unscreened 24/34/42%), 5-year stage survival, Medicare costs, health-state utilities, and half-cycle discounting.</p>
+
+<div class="presets" role="group" aria-label="Barrett's esophagus entry phenotype">
+  <button class="preset" data-ph="SSBE">Short-segment BE (0.06%/yr)</button>
+  <button class="preset" data-ph="NDBE">Nondysplastic BE (0.21%/yr)</button>
+  <button class="preset active" data-ph="LGD">Low-grade dysplasia (1.15%/yr)</button>
+  <button class="preset" data-ph="HGD">High-grade dysplasia (13.2%/yr)</button>
+</div>
+
+<div class="controls" style="margin-top:16px">
+  <div>
+    <label for="rr"><span>Personal risk multiplier</span><output id="rr-o">1.0× (1.15%/yr)</output></label>
+    <input id="rr" type="range" min="0.5" max="5.0" step="0.1" value="1.0">
+  </div>
+  <div>
+    <label for="intv"><span>Surveillance interval</span><output id="intv-o">Every 1 yr</output></label>
+    <input id="intv" type="range" min="0" max="5" step="1" value="0">
+  </div>
+  <div>
+    <label for="rec"><span>Post-EET EAC recurrence</span><output id="rec-o">1.3%/yr</output></label>
+    <input id="rec" type="range" min="0.2" max="3.0" step="0.1" value="1.3">
+  </div>
+  <div>
+    <label for="wtp"><span>Willingness to pay (WTP)</span><output id="wtp-o">$100,000 / QALY</output></label>
+    <input id="wtp" type="range" min="50000" max="200000" step="10000" value="100000">
+  </div>
+  <div>
+    <label for="ceet"><span>Upfront EET cost</span><output id="ceet-o">$7,000</output></label>
+    <input id="ceet" type="range" min="3500" max="35000" step="500" value="7000">
+  </div>
+  <div>
+    <label for="disc"><span>Annual discount rate</span><output id="disc-o">3.0%</output></label>
+    <input id="disc" type="range" min="0" max="5" step="0.5" value="3.0">
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="v" id="st-win">—</div><div class="l">Preferred strategy (max NMB)</div></div>
+  <div class="stat"><div class="v" id="st-icer">—</div><div class="l">Winner ICER vs. no screening</div></div>
+  <div class="stat"><div class="v" id="st-avert">—</div><div class="l">EAC deaths averted / 100k</div></div>
+  <div class="stat"><div class="v" id="st-qaly">—</div><div class="l">Winner QALYs (cost)</div></div>
+</div>
+
+<div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+
+<div class="grid" style="margin-top:20px">
+  <div class="plot">
+    <h3 class="plot-title">Cost-effectiveness plane (lifetime per patient)</h3>
+    <canvas id="cePlot" aria-label="Scatter plot of lifetime cost versus quality-adjusted life years for each strategy"></canvas>
+    <div class="legend" id="ceLegend"></div>
+  </div>
+  <div class="plot">
+    <h3 class="plot-title">Two-way decision map (EAC risk vs. post-EET recurrence)</h3>
+    <canvas id="mapPlot" aria-label="Two-way sensitivity map showing preferred strategy by annual EAC incidence and post-EET recurrence"></canvas>
+    <div class="legend">
+      <span style="--k:var(--muted)">No surveillance</span>
+      <span style="--k:var(--c1)">AI-assisted endoscopy</span>
+      <span style="--k:var(--c3)">Upfront EET</span>
+      <span style="--k:var(--c4)">Cytosponge</span>
+    </div>
+  </div>
+</div>
+
+<div class="plot" style="margin-top:20px">
+  <h3 class="plot-title">Cumulative esophageal cancer deaths per 100,000 patients (age 50 → 90)</h3>
+  <canvas id="cohortPlot" aria-label="Line chart of cumulative esophageal adenocarcinoma deaths per 100,000 patients from age 50 to 90"></canvas>
+  <div class="legend" id="cohortLegend"></div>
+</div>
+
+<div style="overflow-x:auto;margin-top:20px">
+  <table>
+    <thead>
+      <tr>
+        <th>Strategy</th>
+        <th>Lifetime Cost</th>
+        <th>QALYs</th>
+        <th>Net Monetary Benefit</th>
+        <th>ICER vs. None</th>
+        <th>EAC Deaths / 100k</th>
+      </tr>
+    </thead>
+    <tbody id="tblBody"></tbody>
+  </table>
+</div>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+  <li><strong>Switch risk tiers:</strong> click the four Barrett's esophagus presets to see why <em>High-grade dysplasia</em> strongly favours upfront eradication (saving both lives and money), whereas <em>Short-segment</em> and <em>Nondysplastic BE</em> favour no routine surveillance at a $100k/QALY threshold.</li>
+  <li><strong>Test personal risk factors:</strong> select <em>Nondysplastic BE</em> and drag <strong>Personal risk multiplier</strong> past <code>3.5×</code> (representing strong risk factors such as heavy smoking or obesity) to watch AI-assisted endoscopy cross into cost-effectiveness.</li>
+  <li><strong>Explore the LGD boundary:</strong> on <em>Low-grade dysplasia</em>, lower <strong>Post-EET EAC recurrence</strong> below <code>0.9%</code> or nudge <strong>Personal risk multiplier</strong> to <code>1.5×</code> and watch the crosshair on the two-way decision map cross from AI-assisted endoscopy into Upfront EET.</li>
+  <li><strong>Check interval &amp; cost sensitivity:</strong> stretch the <strong>Surveillance interval</strong> from 1 to 10 years or raise <strong>Upfront EET cost</strong> to see how procedure frequency and pricing shift the cost-effectiveness plane.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">The maths behind the simulator</h2>
+<p>Each phenotype enters at age 50 and steps through annual Markov cycles with half-cycle correction and discounting at rate <em>d</em> (base case 3%). Annual incidence rates <em>r</em> per person-year convert to transition probabilities via <code>p = 1 − e<sup>−r</sup></code>, while SEER 5-year stage survival rates <em>S</em><sub>5</sub> (46.8% localized, 23.3% regional, 4.3% distant) convert to annual cancer mortality via <code>p<sub>die</sub> = 1 − S<sub>5</sub><sup>1/5</sup></code> over a 5-year survivorship window.</p>
+<div class="math">Screen detection:   p_det = adherence × sensitivity (× confirmatory endoscopy for Cytosponge)
+Stage shift:        Screen-detected (60% Loc / 30% Reg / 10% Dist) vs. Unscreened (24% / 34% / 42%)
+ICER:               (Cost_strategy − Cost_none) / (QALY_strategy − QALY_none)
+Net Monetary Benefit: NMB = QALY × WTP − Cost</div>
+<p class="note">All clinical probabilities, test characteristics, Medicare procedure/cancer costs, and health-state utilities come directly from Kowada (2026) Table 1. Background non-cancer mortality uses a smooth Gompertz approximation calibrated to U.S. age-50 life expectancy, so absolute dollar and QALY figures closely track—rather than identically replicate—the paper's TreeAge/SEER life-table runs.</p>
+</section>
+</main>
+
+<script>
+const PHENOTYPES = {
+  SSBE: { label: "Short-segment BE", inc: 0.0006, util: 0.95, eetEligible: false },
+  NDBE: { label: "Nondysplastic BE", inc: 0.0021, util: 0.95, eetEligible: false },
+  LGD:  { label: "Low-grade dysplasia", inc: 0.0115, util: 0.93, eetEligible: true },
+  HGD:  { label: "High-grade dysplasia", inc: 0.132, util: 0.90, eetEligible: true }
+};
+
+const INTERVALS = [1, 2, 3, 4, 5, 10];
+
+const STAGES = [
+  { pUn: 0.24, pSc: 0.60, s5: 0.468, cInit: 28365, cCont: 15492, cFin: 73985, util: 0.75 },
+  { pUn: 0.34, pSc: 0.30, s5: 0.233, cInit: 36862, cCont: 25368, cFin: 89358, util: 0.65 },
+  { pUn: 0.42, pSc: 0.10, s5: 0.043, cInit: 39197, cCont: 40176, cFin: 53305, util: 0.55 }
+].map(s => ({ ...s, pDie: 1 - Math.pow(s.s5, 0.2) }));
+
+const STRAT_META = {
+  none: { name: "No surveillance", short: "No surv.", colorVar: "--muted" },
+  endo: { name: "Standard endoscopy", short: "Std endo", colorVar: "--c2" },
+  ai:   { name: "AI-assisted endoscopy", short: "AI endo", colorVar: "--c1" },
+  cyto: { name: "Cytosponge + endo", short: "Cytosponge", colorVar: "--c4" },
+  eet:  { name: "Upfront EET + annual endo", short: "Upfront EET", colorVar: "--c3" }
+};
+
+const HORIZON = 40;
+const BG_MORT = Array.from({ length: HORIZON }, (_, t) => {
+  const age = 50 + t;
+  return Math.min(0.99, 1 - Math.exp(-(0.001 + 0.000055 * Math.exp(0.088 * age))));
+});
+
+function runMarkov(inc, utilBE, strategy, interval, wtp, postEetInc, costEet, disc, recordCurve) {
+  let be = 1, postEet = 0, survivor = 0, deadEac = 0;
+  let loc = [0, 0, 0, 0, 0], reg = [0, 0, 0, 0, 0], dist = [0, 0, 0, 0, 0];
+  let totalCost = 0, totalQaly = 0;
+  const curve = recordCurve ? [0] : null;
+
+  if (strategy === "eet") {
+    const adhEet = 0.72;
+    totalCost += adhEet * (927 + costEet);
+    postEet = adhEet;
+    be = 1 - adhEet;
+  }
+
+  for (let t = 0; t < HORIZON; t++) {
+    const df = 1 / Math.pow(1 + disc, t + 0.5);
+    const pBg = BG_MORT[t];
+    const isScreen = (t % interval === 0);
+
+    let pDetBE = 0, scCostBE = 0;
+    if (strategy === "endo" && isScreen) {
+      pDetBE = 0.44 * 0.75;
+      scCostBE = 0.44 * (927 + (1 - 0.70) * 927 * 0.5);
+    } else if (strategy === "ai" && isScreen) {
+      pDetBE = 0.44 * 0.903;
+      scCostBE = 0.44 * (1027 + (1 - 0.844) * 927 * 0.5);
+    } else if (strategy === "cyto" && isScreen) {
+      pDetBE = 0.85 * 0.81 * 0.44 * 0.75;
+      scCostBE = 0.85 * (205 + (1 - 0.89) * 0.44 * 927);
+    } else if (strategy === "eet" && isScreen) {
+      pDetBE = 0.44 * 0.75;
+      scCostBE = 0.44 * 927;
+    }
+
+    const pDetPE = strategy === "eet" ? 0.44 * 0.75 : 0;
+    const scCostPE = strategy === "eet" ? 0.44 * 927 : 0;
+    let yrCost = be * scCostBE + postEet * scCostPE;
+
+    const qStart = be * utilBE + postEet * 0.91 + survivor * 0.75
+      + (loc[0] + loc[1] + loc[2] + loc[3] + loc[4]) * 0.75
+      + (reg[0] + reg[1] + reg[2] + reg[3] + reg[4]) * 0.65
+      + (dist[0] + dist[1] + dist[2] + dist[3] + dist[4]) * 0.55;
+
+    const nLoc = [0, 0, 0, 0, 0], nReg = [0, 0, 0, 0, 0], nDist = [0, 0, 0, 0, 0];
+    let nSurv = survivor * (1 - pBg);
+
+    const stepStage = (arr, nextArr, stg) => {
+      for (let j = 0; j < 5; j++) {
+        const c = arr[j];
+        if (c <= 0) continue;
+        const dC = c * stg.pDie;
+        const dO = c * (1 - stg.pDie) * pBg;
+        const keep = c - dC - dO;
+        deadEac += dC;
+        yrCost += dC * stg.cFin;
+        if (j < 4) { nextArr[j + 1] += keep; yrCost += keep * stg.cCont; }
+        else { nSurv += keep; }
+      }
+    };
+    stepStage(loc, nLoc, STAGES[0]);
+    stepStage(reg, nReg, STAGES[1]);
+    stepStage(dist, nDist, STAGES[2]);
+
+    const beRem = be * (1 - pBg);
+    const newBE = beRem * inc;
+    const nBe = beRem - newBE;
+    const scBE = newBE * pDetBE, unBE = newBE - scBE;
+    const l0 = scBE * 0.60 + unBE * 0.24, r0 = scBE * 0.30 + unBE * 0.34, d0 = scBE * 0.10 + unBE * 0.42;
+    nLoc[0] += l0; nReg[0] += r0; nDist[0] += d0;
+    yrCost += l0 * STAGES[0].cInit + r0 * STAGES[1].cInit + d0 * STAGES[2].cInit;
+
+    let nPe = 0;
+    if (postEet > 0) {
+      const peRem = postEet * (1 - pBg);
+      const newPE = peRem * postEetInc;
+      nPe = peRem - newPE;
+      const scPE = newPE * pDetPE, unPE = newPE - scPE;
+      const pl0 = scPE * 0.60 + unPE * 0.24, pr0 = scPE * 0.30 + unPE * 0.34, pd0 = scPE * 0.10 + unPE * 0.42;
+      nLoc[0] += pl0; nReg[0] += pr0; nDist[0] += pd0;
+      yrCost += pl0 * STAGES[0].cInit + pr0 * STAGES[1].cInit + pd0 * STAGES[2].cInit;
+    }
+
+    be = nBe; postEet = nPe; survivor = nSurv;
+    loc = nLoc; reg = nReg; dist = nDist;
+
+    const qEnd = be * utilBE + postEet * 0.91 + survivor * 0.75
+      + (loc[0] + loc[1] + loc[2] + loc[3] + loc[4]) * 0.75
+      + (reg[0] + reg[1] + reg[2] + reg[3] + reg[4]) * 0.65
+      + (dist[0] + dist[1] + dist[2] + dist[3] + dist[4]) * 0.55;
+
+    totalQaly += 0.5 * (qStart + qEnd) * df;
+    totalCost += yrCost * df;
+    if (curve) curve.push(deadEac * 100000);
+  }
+  return { cost: totalCost, qaly: totalQaly, nmb: totalQaly * wtp - totalCost, deaths: deadEac * 100000, curve };
+}
+
+let activePh = "LGD";
+const el = id => document.getElementById(id);
+const fmtUsd = v => "$" + Math.round(v).toLocaleString("en-US");
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function setupCanvas(canvas) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth || 440;
+  const h = canvas.clientHeight || 300;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawCE(results, wtp, winnerKey) {
+  const { ctx, w, h } = setupCanvas(el("cePlot"));
+  const pad = { l: 64, r: 20, t: 18, b: 42 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  const qs = results.map(r => r.qaly);
+  const cs = results.map(r => r.cost);
+  const qMin0 = Math.min(...qs), qMax0 = Math.max(...qs);
+  const qSpan = Math.max(0.08, (qMax0 - qMin0) * 1.35);
+  const qMin = qMin0 - qSpan * 0.15, qMax = qMin + qSpan;
+
+  const cMin0 = Math.min(...cs), cMax0 = Math.max(...cs);
+  const cSpan = Math.max(8000, (cMax0 - cMin0) * 1.35);
+  const cMin = Math.max(0, cMin0 - cSpan * 0.15), cMax = cMin + cSpan;
+
+  const xOf = q => pad.l + ((q - qMin) / (qMax - qMin)) * pw;
+  const yOf = c => pad.t + ph - ((c - cMin) / (cMax - cMin)) * ph;
+
+  const gridCol = cssVar("--grid"), muted = cssVar("--muted"), textCol = cssVar("--text"), accent = cssVar("--accent");
+  ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
+
+  for (let i = 0; i <= 4; i++) {
+    const gy = pad.t + (ph * i) / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+    const cv = cMax - ((cMax - cMin) * i) / 4;
+    ctx.fillStyle = muted; ctx.textAlign = "right";
+    ctx.fillText("$" + (cv >= 1000 ? (cv / 1000).toFixed(0) + "k" : Math.round(cv)), pad.l - 8, gy + 4);
+
+    const gx = pad.l + (pw * i) / 4;
+    ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+    const qv = qMin + ((qMax - qMin) * i) / 4;
+    ctx.textAlign = "center";
+    ctx.fillText(qv.toFixed(2), gx, h - pad.b + 16);
+  }
+
+  ctx.fillStyle = muted; ctx.textAlign = "center";
+  ctx.fillText("Discounted QALYs (higher is better →)", pad.l + pw / 2, h - 8);
+  ctx.save(); ctx.translate(15, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText("Lifetime cost (US$)", 0, 0); ctx.restore();
+
+  const noneR = results.find(r => r.key === "none");
+  if (noneR) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+    ctx.strokeStyle = accent; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+    const cAtQmin = noneR.cost + wtp * (qMin - noneR.qaly);
+    const cAtQmax = noneR.cost + wtp * (qMax - noneR.qaly);
+    ctx.beginPath(); ctx.moveTo(xOf(qMin), yOf(cAtQmin)); ctx.lineTo(xOf(qMax), yOf(cAtQmax)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = accent; ctx.textAlign = "left";
+    ctx.fillText("WTP slope ($" + Math.round(wtp / 1000) + "k/QALY)", pad.l + 6, pad.t + 14);
+    ctx.restore();
+  }
+
+  const placed = [];
+  for (const r of results) {
+    const x = xOf(r.qaly), y = yOf(r.cost);
+    const col = cssVar(STRAT_META[r.key].colorVar);
+    if (r.key === winnerKey) {
+      ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.fillStyle = textCol; ctx.font = (r.key === winnerKey ? "600 " : "") + "12px -apple-system, BlinkMacSystemFont, sans-serif";
+    const rightSide = x > pad.l + pw * 0.62;
+    let ly = y + 4;
+    for (const p of placed) {
+      if (Math.abs(p.x - x) < 75 && Math.abs(p.y - ly) < 16) ly = p.y - 16;
+    }
+    placed.push({ x, y: ly });
+    ctx.textAlign = rightSide ? "right" : "left";
+    ctx.fillText(STRAT_META[r.key].short, x + (rightSide ? -11 : 11), ly);
+  }
+}
+
+function drawDecisionMap(utilBE, interval, wtp, costEet, disc, curInc, curRec, eetEligible) {
+  const { ctx, w, h } = setupCanvas(el("mapPlot"));
+  const pad = { l: 58, r: 16, t: 16, b: 42 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  const incMin = 0.001, incMax = 0.035;
+  const recMin = 0.002, recMax = 0.030;
+  const nx = 28, ny = 24;
+  const cw = pw / nx, ch = ph / ny;
+  const strats = eetEligible ? ["none", "endo", "ai", "cyto", "eet"] : ["none", "endo", "ai", "cyto"];
+
+  const cols = {
+    none: cssVar("--muted"),
+    endo: cssVar("--c2"),
+    ai:   cssVar("--c1"),
+    cyto: cssVar("--c4"),
+    eet:  cssVar("--c3")
+  };
+
+  for (let ix = 0; ix < nx; ix++) {
+    const inc = incMin + ((ix + 0.5) / nx) * (incMax - incMin);
+    for (let iy = 0; iy < ny; iy++) {
+      const rec = recMax - ((iy + 0.5) / ny) * (recMax - recMin);
+      let bestK = "none", bestNmb = -Infinity;
+      for (const s of strats) {
+        const res = runMarkov(inc, utilBE, s, interval, wtp, rec, costEet, disc, false);
+        if (res.nmb > bestNmb) { bestNmb = res.nmb; bestK = s; }
+      }
+      ctx.fillStyle = cols[bestK];
+      ctx.globalAlpha = bestK === "none" ? 0.22 : 0.42;
+      ctx.fillRect(pad.l + ix * cw, pad.t + iy * ch, Math.ceil(cw) + 0.5, Math.ceil(ch) + 0.5);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  const muted = cssVar("--muted"), textCol = cssVar("--text"), lineCol = cssVar("--line");
+  ctx.strokeStyle = lineCol; ctx.lineWidth = 1;
+  ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+  ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = muted;
+  for (let i = 0; i <= 4; i++) {
+    const xv = incMin + (i / 4) * (incMax - incMin);
+    const x = pad.l + (i / 4) * pw;
+    ctx.textAlign = "center";
+    ctx.fillText((xv * 100).toFixed(1) + "%", x, h - pad.b + 16);
+
+    const yv = recMax - (i / 4) * (recMax - recMin);
+    const y = pad.t + (i / 4) * ph;
+    ctx.textAlign = "right";
+    ctx.fillText((yv * 100).toFixed(1) + "%", pad.l - 7, y + 4);
+  }
+  ctx.textAlign = "center";
+  ctx.fillText("Annual EAC incidence (%/yr)", pad.l + pw / 2, h - 8);
+  ctx.save(); ctx.translate(15, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText("Post-EET EAC recurrence (%/yr)", 0, 0); ctx.restore();
+
+  const clampedInc = Math.min(incMax, Math.max(incMin, curInc));
+  const clampedRec = Math.min(recMax, Math.max(recMin, curRec));
+  const mx = pad.l + ((clampedInc - incMin) / (incMax - incMin)) * pw;
+  const my = pad.t + ((recMax - clampedRec) / (recMax - recMin)) * ph;
+
+  ctx.strokeStyle = textCol; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(mx - 8, my); ctx.lineTo(mx + 8, my); ctx.moveTo(mx, my - 8); ctx.lineTo(mx, my + 8); ctx.stroke();
+  ctx.beginPath(); ctx.arc(mx, my, 5, 0, Math.PI * 2);
+  ctx.fillStyle = textCol; ctx.fill();
+  ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = textCol;
+  ctx.textAlign = mx > pad.l + pw * 0.65 ? "right" : "left";
+  const tag = curInc > incMax ? "Current (" + (curInc * 100).toFixed(1) + "% →)" : "Current";
+  ctx.fillText(tag, mx + (mx > pad.l + pw * 0.65 ? -10 : 10), my - 8);
+}
+
+function drawCohort(results) {
+  const { ctx, w, h } = setupCanvas(el("cohortPlot"));
+  const pad = { l: 60, r: 20, t: 16, b: 38 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  const yMax = Math.max(500, Math.max(...results.map(r => r.deaths)) * 1.12);
+  const xOf = yr => pad.l + (yr / HORIZON) * pw;
+  const yOf = val => pad.t + ph - (val / yMax) * ph;
+
+  const gridCol = cssVar("--grid"), muted = cssVar("--muted");
+  ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
+
+  for (let i = 0; i <= 4; i++) {
+    const gy = pad.t + (ph * i) / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(w - pad.r, gy); ctx.stroke();
+    const v = yMax * (1 - i / 4);
+    ctx.fillStyle = muted; ctx.textAlign = "right";
+    ctx.fillText(Math.round(v).toLocaleString("en-US"), pad.l - 8, gy + 4);
+  }
+  for (let age = 50; age <= 90; age += 10) {
+    const gx = xOf(age - 50);
+    ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = "center";
+    ctx.fillText("Age " + age, gx, h - pad.b + 16);
+  }
+  ctx.fillStyle = muted; ctx.textAlign = "center";
+  ctx.fillText("Patient age (years)", pad.l + pw / 2, h - 6);
+
+  for (const r of results) {
+    const col = cssVar(STRAT_META[r.key].colorVar);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = r.key === "none" ? 2 : 2.5;
+    if (r.key === "none") ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    r.curve.forEach((v, idx) => {
+      const x = xOf(idx), y = yOf(v);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function update() {
+  const ph = PHENOTYPES[activePh];
+  const rr = parseFloat(el("rr").value);
+  const interval = INTERVALS[parseInt(el("intv").value, 10)];
+  const postRec = parseFloat(el("rec").value) / 100;
+  const wtp = parseFloat(el("wtp").value);
+  const costEet = parseFloat(el("ceet").value);
+  const disc = parseFloat(el("disc").value) / 100;
+  const effInc = Math.min(0.50, ph.inc * rr);
+
+  el("rr-o").textContent = rr.toFixed(1) + "× (" + (effInc * 100).toFixed(2) + "%/yr)";
+  el("intv-o").textContent = interval === 1 ? "Every 1 yr" : "Every " + interval + " yrs";
+  el("rec-o").textContent = (postRec * 100).toFixed(1) + "%/yr";
+  el("wtp-o").textContent = fmtUsd(wtp) + " / QALY";
+  el("ceet-o").textContent = fmtUsd(costEet);
+  el("disc-o").textContent = (disc * 100).toFixed(1) + "%";
+
+  const strats = ph.eetEligible ? ["none", "endo", "ai", "cyto", "eet"] : ["none", "endo", "ai", "cyto"];
+  const results = strats.map(k => ({
+    key: k,
+    ...runMarkov(effInc, ph.util, k, interval, wtp, postRec, costEet, disc, true)
+  }));
+
+  const noneR = results[0];
+  let winner = results[0];
+  for (const r of results) if (r.nmb > winner.nmb) winner = r;
+
+  const icerText = r => {
+    if (r.key === "none") return "Reference";
+    const dc = r.cost - noneR.cost, dq = r.qaly - noneR.qaly;
+    if (dc < 0 && dq > 0) return "Cost-saving";
+    if (dq <= 1e-6) return "Dominated";
+    return fmtUsd(dc / dq) + "/QALY";
+  };
+
+  el("st-win").textContent = STRAT_META[winner.key].short;
+  el("st-icer").textContent = icerText(winner);
+  const averted = Math.max(0, Math.round(noneR.deaths - winner.deaths));
+  el("st-avert").textContent = averted.toLocaleString("en-US");
+  el("st-qaly").textContent = winner.qaly.toFixed(2) + " (" + fmtUsd(winner.cost) + ")";
+
+  const vEl = el("verdict");
+  if (winner.key === "none") {
+    vEl.innerHTML = "<strong>No surveillance preferred:</strong> at an annual EAC risk of " + (effInc * 100).toFixed(2) + "%, active screening costs more per QALY gained than the " + fmtUsd(wtp) + " threshold.";
+  } else if (winner.cost < noneR.cost && winner.qaly > noneR.qaly) {
+    vEl.innerHTML = "<strong>" + STRAT_META[winner.key].name + " dominates:</strong> it saves " + fmtUsd(noneR.cost - winner.cost) + " per patient while gaining " + (winner.qaly - noneR.qaly).toFixed(2) + " QALYs and preventing " + averted.toLocaleString("en-US") + " cancer deaths per 100,000 patients.";
+  } else {
+    vEl.innerHTML = "<strong>" + STRAT_META[winner.key].name + " preferred:</strong> highest net monetary benefit at " + fmtUsd(wtp) + "/QALY (ICER " + icerText(winner) + "), averting " + averted.toLocaleString("en-US") + " cancer deaths per 100,000 patients.";
+  }
+
+  const legHtml = results.map(r => '<span style="--k:var(' + STRAT_META[r.key].colorVar + ')">' + STRAT_META[r.key].short + '</span>').join("");
+  el("ceLegend").innerHTML = legHtml;
+  el("cohortLegend").innerHTML = legHtml;
+
+  el("tblBody").innerHTML = results.map(r => {
+    const cls = r.key === winner.key ? ' class="winner"' : "";
+    const col = "var(" + STRAT_META[r.key].colorVar + ")";
+    return '<tr' + cls + '>' +
+      '<td><span class="swatch" style="background:' + col + '"></span>' + STRAT_META[r.key].name + (r.key === winner.key ? " ★" : "") + '</td>' +
+      '<td>' + fmtUsd(r.cost) + '</td>' +
+      '<td>' + r.qaly.toFixed(2) + '</td>' +
+      '<td>' + fmtUsd(r.nmb) + '</td>' +
+      '<td>' + icerText(r) + '</td>' +
+      '<td>' + Math.round(r.deaths).toLocaleString("en-US") + '</td>' +
+    '</tr>';
+  }).join("");
+
+  drawCE(results, wtp, winner.key);
+  drawDecisionMap(ph.util, interval, wtp, costEet, disc, effInc, postRec, ph.eetEligible);
+  drawCohort(results);
+}
+
+document.querySelectorAll(".preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activePh = btn.dataset.ph;
+    el("rr").value = "1.0";
+    el("intv").value = "0";
+    el("rec").value = "1.3";
+    update();
+  });
+});
+
+["rr", "intv", "rec", "wtp", "ceet", "disc"].forEach(id => el(id).addEventListener("input", update));
+window.addEventListener("resize", update);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+update();
+</script>
+</body>
+</html>
