@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why ranking guesses right still wastes an LLM's draft budget — Research Explorer, 22 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#treeCanvas{height:360px}
+canvas#budgetCanvas{height:300px}
+canvas#calCanvas{height:300px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:21px}
+.verdict{margin:14px 0 0;font-size:15px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+tr.winner td{font-weight:600;color:var(--accent)}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">22 Dec 2026 · AI</div>
+<h1>Why ranking guesses right still wastes an LLM's draft budget</h1>
+<p class="lede">Drafter-free speculative decoding speeds up language models by retrieving candidate token continuations from the prompt, prior output, or a datastore and verifying a tree of guesses in one forward pass. Even when raw n-gram frequencies rank every set of sibling choices in the exact right order, they still spend the draft budget on the wrong branches—and this paper proves why only calibrated probabilities allocate optimally.</p>
+<p class="authors">Chenyu Wang, Yi Liu, Baoqing Li &amp; Min Tu</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Drafter-free speculative decoding accelerates large language models without training or serving a separate draft network, but raw retrieval frequencies misjudge how likely each branch is to be accepted across sources and depths. By proving that only power-equivalent calibrated probabilities preserve optimal tree allocation—and introducing a tiny 29-parameter calibrator (CalTree-LR)—this work extracts up to 6.5% more tokens per pass on general chat and up to 24.5% more on code editing with microsecond CPU overhead.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Frequencies Rank, Probabilities Allocate: Calibrated Draft Trees for Drafter-Free Speculative Decoding</strong></p>
+<p class="cite" style="margin:0">Chenyu Wang, Yi Liu, Baoqing Li &amp; Min Tu (Shanghai Institute of Microsystem and Information Technology, CAS; University of Chinese Academy of Sciences; Independent Researcher; Materials Genome Institute, Shanghai University). arXiv preprint, submitted 18 December 2026 (announced 21 December 2026). <a href="https://arxiv.org/abs/2612.31111">arXiv:2612.31111</a> · <a href="https://arxiv.org/pdf/2612.31111">PDF</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> When a language model verifies a tree of <em>K</em> guessed tokens at once, every node <em>u</em> in the tree contributes its path acceptance probability <em>P</em>(<em>u</em>) = ∏ <em>p<sub>e</sub></em> to the expected number of accepted draft tokens <em>E</em>(T) = ∑ <em>P</em>(<em>u</em>). Best-first search picks the <em>K</em> nodes with the largest path products. The authors prove two sharp results: first, transforming edge probabilities by any continuous increasing function <em>g</em>(<em>p</em>) preserves the optimal tree for every candidate tree and budget <em>if and only if</em> <em>g</em>(<em>p</em>) = <em>p<sup>α</sup></em> is a power map (Theorem 1). Second, a score can get every single sibling ranking 100% right and still lose up to a factor of <em>K</em> in expected accepted tokens (Proposition 1)—for instance, when a long copy run from the prompt is slightly under-scored relative to shallow datastore branches. In real traces, a unique continuation (<em>q</em> = 1) from the request's own text is accepted 36–61% of the time at depth 1 and 67–88% at depth ≥ 3, whereas a unique continuation (<em>q</em> = 1) from a datastore is accepted only 24–31% and 36–41%. Replacing raw frequencies with <strong>CalTree-LR</strong>—a 29-parameter logistic regression trained on annotation-free replays of target outputs—improves tokens per verification pass by 2.6–6.5% on Spec-Bench and 4.5–24.5% on CanItEdit across five models (1.5B to 32B) and speeds up SGLang serving in 23 of 24 Spec-Bench runs.</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Interactive draft-tree allocator</h2>
+<p class="note" style="margin-top:-6px">Implements Lemma 1 (best-first allocation), Theorem 1 (power-map invariance), Proposition 1 (perfect sibling ranking with poor allocation), Corollary 1 (depth discounts), and Proposition 2 (the probability-error regret bound) on live candidate trees.</p>
+
+<div class="presets" role="group" aria-label="Candidate tree scenario">
+  <button class="preset active" data-sc="copy">Copy run (Prop. 1)</button>
+  <button class="preset" data-sc="fusion">Source fusion: q = 1 (Sec. 4.2)</button>
+  <button class="preset" data-sc="code">Code editing (CanItEdit)</button>
+  <button class="preset" data-sc="chat">Balanced chat (Spec-Bench)</button>
+</div>
+
+<div class="controls" style="margin-top:16px">
+  <div>
+    <label for="budget"><span>Draft budget K</span><output id="budget-o">8 nodes</output></label>
+    <input id="budget" type="range" min="3" max="18" step="1" value="8">
+  </div>
+  <div>
+    <label for="alpha"><span>Power-map exponent α (Thm. 1)</span><output id="alpha-o">1.00</output></label>
+    <input id="alpha" type="range" min="0.25" max="3.00" step="0.05" value="1.00">
+  </div>
+  <div>
+    <label for="pchain"><span>Copy-chain true acceptance p</span><output id="pchain-o">0.94</output></label>
+    <input id="pchain" type="range" min="0.50" max="0.98" step="0.01" value="0.94">
+  </div>
+  <div>
+    <label for="bias"><span>Datastore frequency overconfidence</span><output id="bias-o">0.70</output></label>
+    <input id="bias" type="range" min="0.00" max="1.00" step="0.05" value="0.70">
+  </div>
+  <div>
+    <label for="gamma"><span>Fixed depth discount γ (Cor. 1)</span><output id="gamma-o">0.85</output></label>
+    <input id="gamma" type="range" min="0.50" max="1.30" step="0.05" value="0.85">
+  </div>
+</div>
+
+<div class="stats" aria-live="polite">
+  <div class="stat"><div class="v" id="st-opt">—</div><div class="l">Calibrated τ = 1 + E(T*)</div></div>
+  <div class="stat"><div class="v" id="st-raw">—</div><div class="l">Uncalibrated freq. τ</div></div>
+  <div class="stat"><div class="v" id="st-pow">—</div><div class="l">Power map p^α tree match</div></div>
+  <div class="stat"><div class="v" id="st-reg">—</div><div class="l">Regret / Prop. 2 bound</div></div>
+</div>
+
+<p class="verdict" id="verdict"></p>
+
+<div class="plot" style="margin-top:20px">
+  <h3 class="plot-title">Best-first draft tree allocation: Calibrated T* (left) vs Uncalibrated frequencies T̂ (right)</h3>
+  <canvas id="treeCanvas" aria-label="Side-by-side comparison of candidate draft tree allocation under calibrated probabilities versus uncalibrated frequency scores"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c1)">Selected by both</span>
+    <span style="--k:var(--c3)">Selected only by Calibrated T* (missed gain)</span>
+    <span style="--k:var(--c2)">Selected only by Uncalibrated T̂ (wasted slot)</span>
+    <span style="--k:var(--muted)">Not in budget K</span>
+  </div>
+</div>
+
+<div class="grid" style="margin-top:22px">
+  <div class="plot">
+    <h3 class="plot-title">Tokens per pass τ = 1 + E(T) vs draft budget K</h3>
+    <canvas id="budgetCanvas" aria-label="Tokens per verification pass across draft budgets K from 1 to 18"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Calibrated p (and p^α dots)</span>
+      <span style="--k:var(--c3)">Depth-discounted γ^(d-1)·q</span>
+      <span style="--k:var(--c4)">Sibling-normalized</span>
+      <span style="--k:var(--c2)">Raw frequency q</span>
+    </div>
+  </div>
+  <div class="plot">
+    <h3 class="plot-title">Edge score map g(p) vs power-map manifold</h3>
+    <canvas id="calCanvas" aria-label="Edge score transformation compared against the power-map family p to the alpha"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Power map p^α (invariant)</span>
+      <span style="--k:var(--c3)">Request-local raw q</span>
+      <span style="--k:var(--c2)">Datastore raw q</span>
+      <span style="--k:var(--c4)">Sibling-normalized</span>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:22px;overflow-x:auto">
+  <h3 class="plot-title">Allocator comparison at K = <span id="tbl-k">8</span></h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Allocator</th>
+        <th>Sibling rank acc.</th>
+        <th>Overlap with T*</th>
+        <th>E(T) draft</th>
+        <th>τ = 1 + E(T)</th>
+        <th>% of optimal E</th>
+      </tr>
+    </thead>
+    <tbody id="compBody"></tbody>
+  </table>
+</div>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+  <li><strong>Test Theorem 1 (Power-map invariance):</strong> Drag the <em>Power-map exponent α</em> slider anywhere from 0.25 to 3.00. Even though the edge scores bend sharply in the right-hand plot, the power-map dots stay locked on top of the calibrated curve and the tree match stays <strong>100% identical</strong> at every budget.</li>
+  <li><strong>See Proposition 1 (Perfect ranking, poor allocation):</strong> Select <em>Copy run (Prop. 1)</em> and raise <em>Copy-chain true acceptance p</em> toward 0.98. Notice in the table that raw frequency scores still achieve <strong>100% sibling rank accuracy</strong>, yet because the copy chain's raw score decays faster than its true probability, best-first search burns almost the whole budget <em>K</em> on shallow root candidates instead of riding the chain.</li>
+  <li><strong>Explore Section 4.2 (Equal frequencies, unequal sources):</strong> Switch to <em>Source fusion: q = 1</em>. Both the request-local branch and the datastore branches have unique continuations (<em>q</em> = 1), so frequency products cannot distinguish them—only calibrated probabilities know that prompt-local continuations are accepted roughly twice as often as datastore ones.</li>
+  <li><strong>Compare fixed depth discounts and sibling normalization:</strong> Adjust <em>Fixed depth discount γ</em> to see why a single depth multiplier helps on one scenario (Corollary 1) but cannot fix source mismatch, and check the purple curve to see why normalizing calibrated probabilities over retrieved siblings preserves rankings yet loses allocation quality (Table 2 of the paper).</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">Key math &amp; benchmark results</h2>
+<div class="math">Path probability:   P(u) = ∏_{e ∈ path(u)} p_e,   E(T) = ∑_{u ∈ T} P(u),   τ = 1 + E(T)
+Theorem 1:          g(p) preserves best-first trees ∀ trees, K  ⇔  g(p) = p^α (α > 0)
+Proposition 1:      ∃ score with 100% sibling rank acc. yet E(T̂) ≤ (1 + ε)·E(T*)/K
+Proposition 2:      E(T*) − E(T̂) ≤ min_{α>0} ∑_{u ∈ T* Δ T̂} |P̂(u)^α − P(u)|
+CalTree-LR:         p̂_e = σ(wᵀ φ_e + b)  (29 parameters, 4 incremental feature groups)</div>
+<p class="note" style="margin-top:12px">Summary of reported experimental results in Wang et al. (2026) across five target models (1.5B–32B) and SGLang serving on A100-80GB:</p>
+<div style="overflow-x:auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Benchmark / Test</th>
+        <th>CalTree-LR vs native SSSD</th>
+        <th>Key finding</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Spec-Bench (5 targets, all budgets)</td>
+        <td>+2.6% to +6.5% τ</td>
+        <td>Closes 9–24% of gap to round-wise oracle</td>
+      </tr>
+      <tr>
+        <td>CanItEdit (copy-heavy code editing)</td>
+        <td>+4.5% to +24.5% τ</td>
+        <td>Largest gains at tight budget D = 8</td>
+      </tr>
+      <tr>
+        <td>Sibling normalization ablation (Qwen2.5-7B)</td>
+        <td>−1.3 to −5.0 pts</td>
+        <td>Keeps sibling order, loses allocation gain</td>
+      </tr>
+      <tr>
+        <td>Cross-target transfer (Qwen2.5-7B scorer)</td>
+        <td>−0.2 to +0.2 pts</td>
+        <td>Transfers unchanged across 4 other models &amp; chat → code</td>
+      </tr>
+      <tr>
+        <td>SGLang serving (Spec-Bench &amp; code editing)</td>
+        <td>Faster in 23/24 &amp; all code runs</td>
+        <td>Tree build: 81–168 µs/step vs 44–87 µs native</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const state = { sc: "copy", K: 8, alpha: 1.0, pchain: 0.94, bias: 0.70, gamma: 0.85 };
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function buildTree(sc, pchain, bias) {
+    const nodes = [{ id: 0, parent: null, depth: 0, source: "root", label: "h", p: 1, q: 1 }];
+    let nextId = 1;
+    const add = (parent, source, label, p, q) => {
+      const depth = nodes[parent].depth + 1;
+      const id = nextId++;
+      nodes.push({ id, parent, depth, source, label, p: clamp(p, 0.02, 0.995), q: clamp(q, 0.02, 1.0) });
+      return id;
+    };
+
+    if (sc === "copy") {
+      const qChain = clamp(0.42 + 0.28 * (1 - bias) + 0.12 * (pchain - 0.5), 0.36, 0.82);
+      let cur = 0;
+      const chainToks = ["def", "sync", "(", "buf", ",", "len", ")", ":"];
+      for (let d = 0; d < chainToks.length; d++) {
+        const p = d === 0 ? pchain : clamp(pchain + 0.02, 0.5, 0.99);
+        const q = d === 0 ? qChain : clamp(qChain - 0.03 * Math.min(d, 2), 0.30, 0.80);
+        cur = add(cur, "local", chainToks[d], p, q);
+      }
+      const storeToks = ["return", "if", "const", "for", "let", "async", "class"];
+      for (let i = 0; i < storeToks.length; i++) {
+        const p = clamp(0.22 - i * 0.022, 0.04, 0.35);
+        const floorQ = Math.min(qChain - 0.015, qChain * qChain + bias * (qChain - qChain * qChain - 0.02));
+        const q = clamp(floorQ - i * 0.012, 0.06, qChain - 0.012);
+        const r = add(0, "store", storeToks[i], p, q);
+        if (i < 3) {
+          add(r, "store", "x" + (i + 1), clamp(0.18 - i * 0.02, 0.05, 0.30), clamp(0.45 + 0.35 * bias - i * 0.04, 0.15, 0.88));
+        }
+      }
+    } else if (sc === "fusion") {
+      const pLoc1 = clamp(0.36 + 0.25 * (pchain - 0.5) / 0.48, 0.36, 0.61);
+      const pLocDeep = clamp(0.67 + 0.21 * (pchain - 0.5) / 0.48, 0.67, 0.88);
+      let cA = add(0, "local", "prompt1", pLoc1, 0.96);
+      cA = add(cA, "local", "prompt2", (pLoc1 + pLocDeep) / 2, 0.95);
+      cA = add(cA, "local", "prompt3", pLocDeep, 0.95);
+      cA = add(cA, "local", "prompt4", pLocDeep, 0.95);
+      add(cA, "local", "prompt5", pLocDeep, 0.94);
+
+      let cB = add(0, "local", "ctx1", pLoc1 * 0.85, 0.58);
+      let cB2 = add(cB, "local", "ctx2", pLocDeep * 0.9, 0.62);
+      add(cB2, "local", "ctx3", pLocDeep * 0.9, 0.65);
+      add(cB, "local", "ctx2b", 0.24, 0.35);
+
+      const storeQ = clamp(0.65 + 0.34 * bias, 0.50, 0.99);
+      const dsNames = [["dsA1", "dsA2", "dsA3"], ["dsB1", "dsB2", "dsB3"], ["dsC1", "dsC2", "dsC3"]];
+      for (let i = 0; i < dsNames.length; i++) {
+        let cur = add(0, "store", dsNames[i][0], 0.29 - i * 0.03, storeQ - i * 0.01);
+        cur = add(cur, "store", dsNames[i][1], 0.36 - i * 0.03, storeQ - 0.01 - i * 0.01);
+        add(cur, "store", dsNames[i][2], 0.39 - i * 0.03, storeQ - 0.02 - i * 0.01);
+      }
+    } else if (sc === "code") {
+      const pCopy = pchain;
+      const qStoreBoost = 0.35 + 0.55 * bias;
+      let c1 = add(0, "local", "self", pCopy * 0.95, 0.72);
+      let c2 = add(c1, "local", ".", pCopy, 0.78);
+      let c3 = add(c2, "local", "cache", pCopy * 0.96, 0.74);
+      let c4 = add(c3, "local", "[", pCopy, 0.76);
+      let c5 = add(c4, "local", "key", pCopy * 0.97, 0.72);
+      add(c5, "local", "]", pCopy, 0.75);
+      let e3 = add(c2, "local", "items", 0.42, 0.24);
+      let e4 = add(e3, "local", ".get", 0.76, 0.55);
+      add(e4, "local", "(", 0.84, 0.62);
+      let d1 = add(0, "store", "if", 0.28, clamp(0.68 * qStoreBoost + 0.25, 0.25, 0.96));
+      let d1b = add(d1, "store", "not", 0.34, clamp(0.65 * qStoreBoost + 0.25, 0.25, 0.94));
+      add(d1b, "store", "None", 0.30, clamp(0.62 * qStoreBoost + 0.25, 0.25, 0.92));
+      let d2 = add(0, "store", "return", 0.22, clamp(0.64 * qStoreBoost + 0.24, 0.22, 0.92));
+      let d2b = add(d2, "store", "res", 0.28, clamp(0.60 * qStoreBoost + 0.22, 0.20, 0.90));
+      add(d2b, "store", "nl", 0.25, clamp(0.55 * qStoreBoost + 0.20, 0.20, 0.86));
+      let d3 = add(0, "store", "for", 0.16, clamp(0.58 * qStoreBoost + 0.20, 0.18, 0.86));
+      add(d3, "store", "k", 0.22, clamp(0.55 * qStoreBoost + 0.18, 0.18, 0.84));
+    } else {
+      const qBoost = 0.30 + 0.55 * bias;
+      let a1 = add(0, "local", "the", clamp(0.62 * pchain / 0.94, 0.35, 0.78), 0.62);
+      let a2 = add(a1, "local", "model", clamp(0.76 * pchain / 0.94, 0.40, 0.88), 0.66);
+      let a3 = add(a2, "local", "predicts", clamp(0.82 * pchain / 0.94, 0.45, 0.90), 0.64);
+      add(a3, "local", "each", clamp(0.80 * pchain / 0.94, 0.45, 0.88), 0.60);
+      add(a1, "store", "first", 0.26, clamp(0.58 * qBoost + 0.22, 0.20, 0.92));
+      let b1 = add(0, "local", "this", 0.44, 0.46);
+      let b2 = add(b1, "local", "method", 0.68, 0.54);
+      add(b2, "local", "uses", 0.72, 0.56);
+      add(b1, "store", "paper", 0.32, clamp(0.56 * qBoost + 0.20, 0.20, 0.88));
+      let c1 = add(0, "store", "in", 0.30, clamp(0.66 * qBoost + 0.26, 0.24, 0.95));
+      let c2 = add(c1, "store", "order", 0.42, clamp(0.64 * qBoost + 0.24, 0.22, 0.92));
+      add(c2, "store", "to", 0.55, clamp(0.62 * qBoost + 0.22, 0.22, 0.90));
+      let d1 = add(0, "store", "we", 0.24, clamp(0.60 * qBoost + 0.22, 0.20, 0.90));
+      let d2 = add(d1, "store", "can", 0.34, clamp(0.58 * qBoost + 0.20, 0.20, 0.86));
+      add(d2, "store", "also", 0.28, clamp(0.52 * qBoost + 0.18, 0.18, 0.82));
+      add(0, "store", "however", 0.15, clamp(0.54 * qBoost + 0.18, 0.16, 0.82));
+    }
+
+    for (const n of nodes) n.children = [];
+    for (const n of nodes) if (n.parent !== null) nodes[n.parent].children.push(n.id);
+    nodes[0].P = 1;
+    for (let i = 1; i < nodes.length; i++) nodes[i].P = nodes[nodes[i].parent].P * nodes[i].p;
+    return nodes;
+  }
+
+  function scoreAllocators(nodes, alpha, gamma) {
+    const N = nodes.length;
+    const eOpt = new Float64Array(N), ePow = new Float64Array(N), eRaw = new Float64Array(N), eNorm = new Float64Array(N), eDisc = new Float64Array(N);
+    eOpt[0] = ePow[0] = eRaw[0] = eNorm[0] = eDisc[0] = 1;
+    const sibSumP = new Float64Array(N);
+    for (const n of nodes) {
+      let s = 0;
+      for (const cid of n.children) s += nodes[cid].p;
+      sibSumP[n.id] = s > 0 ? s : 1;
+    }
+    for (let i = 1; i < N; i++) {
+      const n = nodes[i];
+      eOpt[i] = n.p;
+      ePow[i] = Math.pow(n.p, alpha);
+      eRaw[i] = n.q;
+      eNorm[i] = Math.min(1, n.p / sibSumP[n.parent]);
+      eDisc[i] = clamp(n.q * Math.pow(gamma, n.depth - 1), 0.001, 1.0);
+    }
+    return {
+      opt:  { name: "Calibrated p (CalTree-LR)", edge: eOpt, colorVar: "--c1" },
+      pow:  { name: "Power map p^" + alpha.toFixed(2) + " (Thm. 1)", edge: ePow, colorVar: "--c1" },
+      disc: { name: "Depth discount γ=" + gamma.toFixed(2), edge: eDisc, colorVar: "--c3" },
+      norm: { name: "Sibling-normalized p", edge: eNorm, colorVar: "--c4" },
+      raw:  { name: "Raw frequency q", edge: eRaw, colorVar: "--c2" },
+    };
+  }
+
+  function bestFirst(nodes, edgeScore, K) {
+    const N = nodes.length;
+    const pathScore = new Float64Array(N);
+    pathScore[0] = 1;
+    for (let i = 1; i < N; i++) pathScore[i] = pathScore[nodes[i].parent] * Math.min(1, Math.max(1e-9, edgeScore[i]));
+    const selected = new Set();
+    const frontier = [...nodes[0].children];
+    while (selected.size < K && frontier.length > 0) {
+      frontier.sort((a, b) => {
+        const diff = pathScore[b] - pathScore[a];
+        if (Math.abs(diff) > 1e-12) return diff;
+        if (nodes[a].depth !== nodes[b].depth) return nodes[a].depth - nodes[b].depth;
+        return a - b;
+      });
+      const best = frontier.shift();
+      selected.add(best);
+      for (const c of nodes[best].children) frontier.push(c);
+    }
+    let E = 0;
+    for (const id of selected) E += nodes[id].P;
+    return { selected, pathScore, E };
+  }
+
+  function siblingRankAcc(nodes, edgeScore) {
+    let pairs = 0, correct = 0;
+    for (const n of nodes) {
+      const ch = n.children;
+      for (let i = 0; i < ch.length; i++) {
+        for (let j = i + 1; j < ch.length; j++) {
+          const a = ch[i], b = ch[j];
+          if (Math.abs(nodes[a].p - nodes[b].p) < 1e-9) continue;
+          pairs++;
+          if ((nodes[a].p > nodes[b].p) === (edgeScore[a] > edgeScore[b])) correct++;
+        }
+      }
+    }
+    return pairs === 0 ? 1 : correct / pairs;
+  }
+
+  function prop2Bound(nodes, selOpt, selHat, pathHat) {
+    const symDiff = [];
+    for (const id of selOpt) if (!selHat.has(id)) symDiff.push(id);
+    for (const id of selHat) if (!selOpt.has(id)) symDiff.push(id);
+    if (symDiff.length === 0) return { bound: 0, bestAlpha: 1 };
+    let best = Infinity, bestAlpha = 1;
+    for (let a = 0.05; a <= 6.0; a += 0.05) {
+      let sum = 0;
+      for (const id of symDiff) sum += Math.abs(Math.pow(pathHat[id], a) - nodes[id].P);
+      if (sum < best) { best = sum; bestAlpha = a; }
+    }
+    return { bound: best, bestAlpha };
+  }
+
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function layoutTree(nodes) {
+    let maxDepth = 0;
+    for (const n of nodes) if (n.depth > maxDepth) maxDepth = n.depth;
+    let leafIdx = 0;
+    const xPos = new Float64Array(nodes.length);
+    function dfs(id) {
+      const ch = nodes[id].children;
+      if (ch.length === 0) { xPos[id] = leafIdx++; }
+      else {
+        let sum = 0;
+        for (const c of ch) { dfs(c); sum += xPos[c]; }
+        xPos[id] = sum / ch.length;
+      }
+    }
+    dfs(0);
+    const maxLeaf = Math.max(1, leafIdx - 1);
+    return nodes.map(n => ({ x: maxLeaf === 0 ? 0.5 : xPos[n.id] / maxLeaf, y: maxDepth === 0 ? 0 : n.depth / maxDepth }));
+  }
+
+  function drawTrees(nodes, resOpt, resRaw) {
+    const { ctx, w, h } = setupCanvas($("treeCanvas"));
+    const cText = cssVar("--text"), cMuted = cssVar("--muted"), cLine = cssVar("--line");
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), cCard = cssVar("--card-solid");
+    const pos = layoutTree(nodes);
+    const panels = [
+      { title: "Calibrated best-first T*  (E = " + resOpt.E.toFixed(2) + ")", sel: resOpt.selected, other: resRaw.selected, mode: "opt", x0: 14, pw: w / 2 - 20 },
+      { title: "Uncalibrated frequency T̂  (E = " + resRaw.E.toFixed(2) + ")", sel: resRaw.selected, other: resOpt.selected, mode: "raw", x0: w / 2 + 6, pw: w / 2 - 20 },
+    ];
+    ctx.strokeStyle = cLine; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(w / 2, 16); ctx.lineTo(w / 2, h - 22); ctx.stroke();
+    const padX = 28, padTop = 50, padBot = 32, usableH = h - padTop - padBot;
+    for (const pan of panels) {
+      ctx.fillStyle = cText; ctx.font = "600 13px -apple-system, BlinkMacSystemFont, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(pan.title, pan.x0 + pan.pw / 2, 24);
+      const cx = i => pan.x0 + padX + pos[i].x * (pan.pw - 2 * padX);
+      const cy = i => padTop + pos[i].y * usableH;
+      for (let i = 1; i < nodes.length; i++) {
+        const n = nodes[i], inSel = pan.sel.has(i), inOther = pan.other.has(i);
+        ctx.beginPath(); ctx.moveTo(cx(n.parent), cy(n.parent)); ctx.lineTo(cx(i), cy(i));
+        if (inSel && inOther) { ctx.strokeStyle = c1; ctx.lineWidth = 2.6; }
+        else if (inSel && pan.mode === "opt") { ctx.strokeStyle = c3; ctx.lineWidth = 2.8; }
+        else if (inSel && pan.mode === "raw") { ctx.strokeStyle = c2; ctx.lineWidth = 2.8; }
+        else { ctx.strokeStyle = cLine; ctx.lineWidth = 1.2; }
+        if (n.source === "store" && !inSel) ctx.setLineDash([3, 3]); else ctx.setLineDash([]);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i], x = cx(i), y = cy(i), inSel = pan.sel.has(i), inOther = pan.other.has(i);
+        const r = i === 0 ? 11 : (inSel ? 11 : 7.5);
+        let fill = cCard, stroke = cMuted, txtColor = cMuted;
+        if (i === 0) { fill = cText; stroke = cText; txtColor = cCard; }
+        else if (inSel && inOther) { fill = c1; stroke = c1; txtColor = "#fff"; }
+        else if (inSel && pan.mode === "opt") { fill = c3; stroke = c3; txtColor = "#fff"; }
+        else if (inSel && pan.mode === "raw") { fill = c2; stroke = c2; txtColor = "#fff"; }
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+        ctx.lineWidth = inSel ? 2 : 1.3; ctx.strokeStyle = stroke; ctx.stroke();
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        if (i === 0) {
+          ctx.fillStyle = txtColor; ctx.font = "700 11px -apple-system, sans-serif"; ctx.fillText("h", x, y + 0.5);
+        } else if (inSel) {
+          ctx.fillStyle = txtColor; ctx.font = "600 9px ui-monospace, Menlo, monospace";
+          const val = pan.mode === "opt" ? n.P : resRaw.pathScore[i];
+          ctx.fillText(val.toFixed(2).replace(/^0/, ""), x, y + 0.5);
+        }
+        if (n.depth === 1) {
+          ctx.fillStyle = n.source === "local" ? c3 : c2;
+          ctx.font = "600 9.5px -apple-system, sans-serif";
+          ctx.fillText(n.source === "local" ? "L" : "D", x, y - r - 7);
+        }
+      }
+      ctx.textBaseline = "alphabetic";
+    }
+    ctx.fillStyle = cMuted; ctx.font = "500 11px -apple-system, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("L = request-local (prompt/output) · D = datastore · numbers inside selected nodes show path score P(u) or P̂(u)", 16, h - 8);
+  }
+
+  function drawBudgetPlot(nodes, allocs) {
+    const { ctx, w, h } = setupCanvas($("budgetCanvas"));
+    const cMuted = cssVar("--muted"), cGrid = cssVar("--grid");
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), c4 = cssVar("--c4");
+    const maxK = Math.min(18, nodes.length - 1);
+    const pad = { l: 48, r: 16, t: 18, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const curves = { opt: [], pow: [], disc: [], norm: [], raw: [] };
+    let maxY = 2.0;
+    for (let k = 1; k <= maxK; k++) {
+      for (const key of Object.keys(curves)) {
+        const tau = 1 + bestFirst(nodes, allocs[key].edge, k).E;
+        curves[key].push(tau);
+        if (tau > maxY) maxY = tau;
+      }
+    }
+    maxY = Math.ceil(maxY * 1.12 * 2) / 2;
+    const minY = 1.0;
+    const xOf = k => pad.l + ((k - 1) / Math.max(1, maxK - 1)) * pw;
+    const yOf = v => pad.t + ph - ((v - minY) / (maxY - minY)) * ph;
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1; ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.fillStyle = cMuted; ctx.textAlign = "right";
+    for (let t = 0; t <= 4; t++) {
+      const v = minY + (t / 4) * (maxY - minY), y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(v.toFixed(1), pad.l - 7, y + 4);
+    }
+    ctx.textAlign = "center";
+    for (let k = 1; k <= maxK; k += (maxK > 12 ? 3 : 2)) ctx.fillText(String(k), xOf(k), h - 16);
+    ctx.font = "500 11px -apple-system, sans-serif";
+    ctx.fillText("Draft budget K (non-root nodes)", pad.l + pw / 2, h - 3);
+    const kClamped = Math.min(state.K, maxK);
+    ctx.strokeStyle = cMuted; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(xOf(kClamped), pad.t); ctx.lineTo(xOf(kClamped), pad.t + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    const drawLine = (arr, color, width, dash) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      arr.forEach((v, idx) => { const x = xOf(idx + 1), y = yOf(v); if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    drawLine(curves.raw, c2, 2.3);
+    drawLine(curves.norm, c4, 2.0, [5, 3]);
+    drawLine(curves.disc, c3, 2.1);
+    drawLine(curves.opt, c1, 2.8);
+    ctx.strokeStyle = c1; ctx.fillStyle = cssVar("--card-solid"); ctx.lineWidth = 1.8;
+    curves.pow.forEach((v, idx) => {
+      ctx.beginPath(); ctx.arc(xOf(idx + 1), yOf(v), 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.save(); ctx.translate(14, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = cMuted; ctx.font = "500 11px -apple-system, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Tokens / pass τ", 0, 0); ctx.restore();
+  }
+
+  function drawCalPlot(nodes, allocs) {
+    const { ctx, w, h } = setupCanvas($("calCanvas"));
+    const cMuted = cssVar("--muted"), cGrid = cssVar("--grid");
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), c4 = cssVar("--c4");
+    const pad = { l: 48, r: 16, t: 18, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const xOf = p => pad.l + p * pw, yOf = s => pad.t + ph - s * ph;
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1; ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.fillStyle = cMuted;
+    for (let t = 0; t <= 4; t++) {
+      const v = t / 4, y = yOf(v), x = xOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(v.toFixed(2), pad.l - 7, y + 4);
+      ctx.textAlign = "center"; ctx.fillText(v.toFixed(2), x, h - 16);
+    }
+    ctx.strokeStyle = cGrid; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(xOf(0), yOf(0)); ctx.lineTo(xOf(1), yOf(1)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = c1; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const p = i / 60, y = Math.pow(p, state.alpha);
+      if (i === 0) ctx.moveTo(xOf(p), yOf(y)); else ctx.lineTo(xOf(p), yOf(y));
+    }
+    ctx.stroke();
+    for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i], xn = xOf(n.p), yn = yOf(allocs.norm.edge[i]);
+      ctx.fillStyle = c4; ctx.beginPath();
+      ctx.moveTo(xn, yn - 4); ctx.lineTo(xn + 4, yn); ctx.lineTo(xn, yn + 4); ctx.lineTo(xn - 4, yn);
+      ctx.closePath(); ctx.fill();
+      const yr = yOf(n.q);
+      ctx.fillStyle = n.source === "local" ? c3 : c2;
+      ctx.beginPath(); ctx.arc(xn, yr, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = cMuted; ctx.font = "500 11px -apple-system, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("True conditional acceptance p_e", pad.l + pw / 2, h - 3);
+    ctx.save(); ctx.translate(14, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Assigned edge score p̂_e", 0, 0); ctx.restore();
+  }
+
+  function render() {
+    $("budget-o").textContent = state.K + " nodes";
+    $("alpha-o").textContent = state.alpha.toFixed(2);
+    $("pchain-o").textContent = state.pchain.toFixed(2);
+    $("bias-o").textContent = state.bias.toFixed(2);
+    $("gamma-o").textContent = state.gamma.toFixed(2);
+    $("tbl-k").textContent = String(state.K);
+    const nodes = buildTree(state.sc, state.pchain, state.bias);
+    const allocs = scoreAllocators(nodes, state.alpha, state.gamma);
+    const maxK = Math.min(state.K, nodes.length - 1);
+    const results = {};
+    for (const key of Object.keys(allocs)) results[key] = bestFirst(nodes, allocs[key].edge, maxK);
+    const opt = results.opt, raw = results.raw, pow = results.pow;
+    let powOverlap = 0;
+    for (const id of pow.selected) if (opt.selected.has(id)) powOverlap++;
+    const powPct = Math.round((powOverlap / Math.max(1, opt.selected.size)) * 100);
+    const regret = Math.max(0, opt.E - raw.E);
+    const p2 = prop2Bound(nodes, opt.selected, raw.selected, raw.pathScore);
+    $("st-opt").textContent = (1 + opt.E).toFixed(2);
+    $("st-raw").textContent = (1 + raw.E).toFixed(2);
+    $("st-pow").textContent = powPct + "% identical";
+    $("st-reg").textContent = regret.toFixed(2) + " ≤ " + p2.bound.toFixed(2);
+    const rawRankAcc = Math.round(siblingRankAcc(nodes, allocs.raw.edge) * 100);
+    const gainPct = raw.E > 0 ? (((1 + opt.E) / (1 + raw.E) - 1) * 100) : 0;
+    $("verdict").innerHTML =
+      "At budget <strong>K = " + maxK + "</strong>, calibrated probabilities accept <strong>" + (1 + opt.E).toFixed(2) + "</strong> tokens/pass versus <strong>" + (1 + raw.E).toFixed(2) + "</strong> for raw frequencies (<strong>+" + gainPct.toFixed(1) + "%</strong> more tokens/pass). " +
+      "Even though raw frequencies achieve <strong>" + rawRankAcc + "% sibling rank accuracy</strong>, their miscalibration across depth and sources causes a regret of <strong>" + regret.toFixed(2) + "</strong> tokens (bounded by Proposition 2 at ≤ " + p2.bound.toFixed(2) + " using α* = " + p2.bestAlpha.toFixed(2) + "), while power-mapping p<sup>" + state.alpha.toFixed(2) + "</sup> leaves the selected tree <strong>" + powPct + "% unchanged</strong> (Theorem 1).";
+    const tbody = $("compBody");
+    tbody.innerHTML = "";
+    const order = ["opt", "pow", "disc", "norm", "raw"];
+    for (const key of order) {
+      const r = results[key];
+      const rankAcc = Math.round(siblingRankAcc(nodes, allocs[key].edge) * 100);
+      let ov = 0;
+      for (const id of r.selected) if (opt.selected.has(id)) ov++;
+      const pctOpt = opt.E > 0 ? (r.E / opt.E) * 100 : 100;
+      const tr = document.createElement("tr");
+      if (key === "opt") tr.className = "winner";
+      tr.innerHTML =
+        "<td><span class=\"swatch\" style=\"background:var(" + allocs[key].colorVar + ")\"></span>" + allocs[key].name + "</td>" +
+        "<td>" + rankAcc + "%</td>" +
+        "<td>" + ov + " / " + opt.selected.size + "</td>" +
+        "<td>" + r.E.toFixed(2) + "</td>" +
+        "<td>" + (1 + r.E).toFixed(2) + "</td>" +
+        "<td>" + pctOpt.toFixed(1) + "%</td>";
+      tbody.appendChild(tr);
+    }
+    drawTrees(nodes, opt, raw);
+    drawBudgetPlot(nodes, allocs);
+    drawCalPlot(nodes, allocs);
+  }
+
+  const bindSlider = (id, key, parse) => {
+    $(id).addEventListener("input", e => { state[key] = parse(e.target.value); render(); });
+  };
+  bindSlider("budget", "K", v => parseInt(v, 10));
+  bindSlider("alpha", "alpha", parseFloat);
+  bindSlider("pchain", "pchain", parseFloat);
+  bindSlider("bias", "bias", parseFloat);
+  bindSlider("gamma", "gamma", parseFloat);
+
+  document.querySelectorAll(".preset").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.sc = btn.dataset.sc;
+      if (state.sc === "copy") { state.K = 8; state.pchain = 0.94; state.bias = 0.70; }
+      else if (state.sc === "fusion") { state.K = 8; state.pchain = 0.85; state.bias = 0.85; }
+      else if (state.sc === "code") { state.K = 8; state.pchain = 0.92; state.bias = 0.75; }
+      else { state.K = 10; state.pchain = 0.88; state.bias = 0.65; }
+      $("budget").value = state.K;
+      $("pchain").value = state.pchain;
+      $("bias").value = state.bias;
+      render();
+    });
+  });
+
+  window.addEventListener("resize", render);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>
