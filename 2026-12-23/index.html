@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why browner carbon always absorbs less sunlight — Research Explorer, 23 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#specCanvas{height:310px}
+canvas#kwCanvas{height:310px}
+canvas#solarCanvas{height:280px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.swatch-row{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-inner)}
+.swatch-strip{display:flex;gap:8px;flex-shrink:0}
+.vial{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);box-shadow:inset 0 1px 2px rgba(255,255,255,.22)}
+.swatch-meta{font-size:14px;line-height:1.45}
+.swatch-meta strong{display:block;font-size:15px;margin-bottom:2px}
+.swatch-meta span{color:var(--muted)}
+tr.active-row td{font-weight:600;color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">23 Dec 2026 · Climate &amp; Atmospheric Physics</div>
+<h1>Why browner carbon always absorbs less sunlight</h1>
+<p class="lede">Wildfire smoke, diesel soot, dark soil and tea-coloured river water all owe their colour to light-absorbing carbon. For years, field measurements showed a puzzling rule: the browner the carbon, the weaker its light absorption—and this paper derives a single-parameter quantum bandgap theory that explains why.</p>
+<p class="authors">Timothy A. Sipkens, Rym Mehri &amp; Joel C. Corbin</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Climate models and satellite retrievals have long relied on separate, purely empirical fits to estimate how strongly wildfire smoke, soot, and dissolved organic carbon heat the atmosphere or melt snow. By anchoring Tauc optical-bandgap theory to mature soot and accounting for natural chemical diversity, this work replaces ad-hoc rules with one smooth, physics-based formula that predicts a carbon aerosol's absorption strength directly from its colour slope.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Carbon naturally darkens as it browns</strong></p>
+<p class="cite" style="margin:0">Timothy A. Sipkens, Rym Mehri &amp; Joel C. Corbin (Metrology Research Centre, National Research Council Canada, Ottawa). arXiv preprint, submitted 21 December 2026. <a href="https://arxiv.org/abs/2612.35289">arXiv:2612.35289</a> · <a href="https://arxiv.org/pdf/2612.35289">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p style="margin:0">Pick a real carbon preset below or drag the <strong>optical bandgap wavelength ⟨λ<sub>g</sub>⟩</strong> slider from pale brown carbon (400 nm) to jet-black mature soot (3000 nm). Adjust the <strong>chemical spread σ<sub>g</sub></strong> to switch between pure Tauc theory (1.0), the flame-soot continuum (1.2), and the wildfire/soil char continuum (1.5), and watch the transmitted colour swatches, absorption spectrum, universal <em>k–w</em> curve, and solar warming efficiency update live.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive Tauc optical-bandgap explorer</h2>
+<div class="presets" role="group" aria-label="Material presets">
+  <button class="preset" data-lg="3000" data-sg="1.20" data-k0="0.89" data-lam="550">Mature flame soot</button>
+  <button class="preset" data-lg="850" data-sg="1.50" data-k0="0.89" data-lam="550">Wildfire tarballs (S-BrC)</button>
+  <button class="preset active" data-lg="700" data-sg="1.50" data-k0="0.89" data-lam="550">Wildfire smoke (M-BrC)</button>
+  <button class="preset" data-lg="550" data-sg="1.50" data-k0="0.89" data-lam="550">Smouldering wood (W-BrC)</button>
+  <button class="preset" data-lg="400" data-sg="1.50" data-k0="0.89" data-lam="550">River &amp; soil humic acid (VW-BrC)</button>
+  <button class="preset" data-lg="650" data-sg="1.00" data-k0="0.89" data-lam="405">Pure Tauc ideal (σg = 1)</button>
+</div>
+
+<div class="controls" style="margin-top:16px">
+  <div>
+    <label for="lg"><span>Harmonic mean optical bandgap ⟨λ<sub>g</sub>⟩</span><output id="lgOut"></output></label>
+    <input id="lg" type="range" min="350" max="3000" step="10" value="700">
+  </div>
+  <div>
+    <label for="sg"><span>Chemical diversity spread σ<sub>g</sub></span><output id="sgOut"></output></label>
+    <input id="sg" type="range" min="1.00" max="1.90" step="0.05" value="1.50">
+  </div>
+  <div>
+    <label for="k0"><span>Soot anchor k<sub>0</sub> (0.89 ± 30%)</span><output id="k0Out"></output></label>
+    <input id="k0" type="range" min="0.62" max="1.16" step="0.01" value="0.89">
+  </div>
+  <div>
+    <label for="lam"><span>Probe wavelength λ</span><output id="lamOut"></output></label>
+    <input id="lam" type="range" min="400" max="880" step="5" value="550">
+  </div>
+</div>
+
+<div class="swatch-row" aria-live="polite">
+  <div class="swatch-strip" title="Simulated transmitted daylight through dilute, medium, and dense carbon aerosol layers">
+    <div class="vial" id="vialLight"></div>
+    <div class="vial" id="vialMed"></div>
+    <div class="vial" id="vialDense"></div>
+  </div>
+  <div class="swatch-meta">
+    <strong id="regimeLabel">Moderately absorbing brown carbon (M-BrC)</strong>
+    <span id="regimeDesc">Simulated daylight transmitted through thin, medium, and thick layers of this carbon.</span>
+  </div>
+</div>
+
+<div class="stats" style="margin-top:16px">
+  <div class="stat"><div class="v" id="stK">—</div><div class="l" id="stKL">Refractive index k<sub>550</sub></div></div>
+  <div class="stat"><div class="v" id="stW">—</div><div class="l" id="stWL">Colour slope w<sub>550</sub> (AAE)</div></div>
+  <div class="stat"><div class="v" id="stMac">—</div><div class="l" id="stMacL">Mass absorption MAC<sub>550</sub></div></div>
+  <div class="stat"><div class="v" id="stGam">—</div><div class="l" id="stGamL">Excess mass factor γ<sub>550</sub></div></div>
+</div>
+</section>
+
+<div class="grid">
+  <section class="card" aria-labelledby="spec-h">
+    <h2 id="spec-h">1. Spectral absorption k<sub>λ</sub> (400–1000 nm)</h2>
+    <canvas id="specCanvas" role="img" aria-label="Spectral imaginary refractive index versus wavelength"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Lognormal Tauc (current σ<sub>g</sub>)</span>
+      <span style="--k:var(--c2)">Pure Tauc (σ<sub>g</sub> = 1.0)</span>
+      <span style="--k:var(--muted)">Solar spectrum silhouette</span>
+    </div>
+    <p class="note" style="margin:10px 0 0">Shorter ⟨λ<sub>g</sub>⟩ cuts off red and near-infrared absorption first, leaving only blue/violet absorption—which makes the material look brown and sharply lowers its overall k<sub>λ</sub>. Higher σ<sub>g</sub> creates a smooth long-wavelength tail without needing an ad-hoc Urbach tail.</p>
+  </section>
+
+  <section class="card" aria-labelledby="kw-h">
+    <h2 id="kw-h">2. Universal k–w continuum (λ = 550 nm)</h2>
+    <canvas id="kwCanvas" role="img" aria-label="Log-log plot of wavelength slope w+2 versus imaginary refractive index k550"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Char continuum (σ<sub>g</sub> = 1.5)</span>
+      <span style="--k:var(--c3)">Soot continuum (σ<sub>g</sub> = 1.2)</span>
+      <span style="--k:var(--c2)">Pure Tauc (σ<sub>g</sub> = 1.0, slope −½)</span>
+    </div>
+    <p class="note" style="margin:10px 0 0">Plotting <em>w</em> + 2 against <em>k</em><sub>550</sub> on log–log axes collapses flame soot, wildfire smoke, secondary organic aerosols, and soil/river humic acids onto two tight bands anchored to mature soot (bottom right).</p>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="sol-h">
+  <h2 id="sol-h">3. Sunlight heating &amp; hidden mass across optical bandgaps</h2>
+  <canvas id="solarCanvas" role="img" aria-label="Solar-weighted mass absorption coefficient and excess mass factor versus bandgap wavelength"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c1)">Solar-weighted MAC (m²/g, left axis)</span>
+    <span style="--k:var(--c2)">Excess mass factor γ<sub>λ</sub> at probe λ (right axis)</span>
+  </div>
+  <p class="note" style="margin:10px 0 0">As carbon browns (smaller ⟨λ<sub>g</sub>⟩), its solar-weighted absorption drops, while the excess mass factor γ<sub>λ</sub> = MAC<sub>soot,λ</sub> / MAC<sub>λ</sub> climbs steeply: at ⟨λ<sub>g</sub>⟩ = 650 nm and λ = 405 nm, roughly 5× more brown-carbon mass is needed to match the absorption signal of mature black carbon.</p>
+</section>
+
+<section class="card" aria-labelledby="math-h">
+  <h2 id="math-h">Plain-language summary &amp; equations</h2>
+  <p>Light-absorbing carbon is made of networks of carbon rings sharing π-electrons. Larger graphitic networks have smaller electronic energy gaps (<em>E</em><sub>g</sub> = <em>hc</em>/λ<sub>g</sub>), so they absorb photons all the way into the infrared and look jet black. Smaller, more oxygenated molecules—such as wildfire brown carbon or dissolved humic acids in rivers—have larger bandgaps (shorter λ<sub>g</sub>), so they only absorb high-energy blue and violet light, making them appear brown while reducing their total absorption.</p>
+  <p>Starting from Tauc's law in the small-particle limit and anchoring the prefactor to mature soot (<em>w</em> = 0, <em>k</em><sub>0</sub> = 0.89 ± 30% from MAC<sub>soot,550</sub> = 8.0 m²/g with RDG-FA parameters <em>n</em> = 1.6, <em>H</em> = 1.1, ρ = 1800 kg/m³):</p>
+  <div class="math">Pure Tauc (σg = 1):
+  k_λ = k_0 · (1 − λ / λ_g)² · Θ(λ_g − λ)
+  w_λ = −d(ln k_λ)/d(ln λ) = 2λ / (λ_g − λ)   ⇒   k_λ = k_0 · (2 / (2 + w_λ))²
+
+Lognormal λ_g distribution (harmonic mean ⟨λ_g⟩, GSD σ_g, s = ln σ_g, u = λ / ⟨λ_g⟩):
+  ζ_0 = (−ln u)/s + s/2,   M_{−1}² = exp(s²),   R_j = Φ(ζ_0 − j·s) / Φ(ζ_0)
+  k_λ = k_0 · Φ(ζ_0) · [ 1 − 2·R_1·u + M_{−1}²·R_2·u² ]
+  w_λ = 2u · ( R_1 − M_{−1}²·R_2·u ) / ( 1 − 2·R_1·u + M_{−1}²·R_2·u² )</div>
+  <table aria-label="Comparison of light-absorbing carbon regimes at 550 nm">
+    <thead>
+      <tr><th>Material regime</th><th>⟨λ<sub>g</sub>⟩ (nm)</th><th>σ<sub>g</sub></th><th>k<sub>550</sub></th><th>w<sub>550</sub></th><th>MAC<sub>550</sub> (m²/g)</th></tr>
+    </thead>
+    <tbody id="regimeTable"></tbody>
+  </table>
+</section>
+</main>
+
+<script>
+(() => {
+  const N_REF = 1.6, H_REF = 1.1, RHO_REF = 1800;
+
+  function erfc(x) {
+    const z = Math.abs(x);
+    const t = 1 / (1 + 0.5 * z);
+    const ans = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 +
+      t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 +
+      t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? ans : 2 - ans;
+  }
+  const normCdf = x => 0.5 * erfc(-x / Math.SQRT2);
+
+  function tauc(lam, lg, sg, k0) {
+    const u = lam / lg;
+    if (sg <= 1.0001) {
+      if (u >= 1) return { k: 0, w: Infinity };
+      return { k: k0 * (1 - u) * (1 - u), w: (2 * u) / (1 - u) };
+    }
+    const s = Math.log(sg);
+    const z0 = -Math.log(u) / s + 0.5 * s;
+    const p0 = normCdf(z0);
+    const p1 = normCdf(z0 - s);
+    const p2 = normCdf(z0 - 2 * s);
+    const m2 = Math.exp(s * s);
+    const poly = p0 - 2 * u * p1 + m2 * u * u * p2;
+    const k = k0 * Math.max(0, poly);
+    const w = poly > 1e-14 ? (2 * u * (p1 - m2 * u * p2)) / poly : Infinity;
+    return { k, w };
+  }
+
+  function zeta(n, k) {
+    const a = n * n - k * k + 2;
+    return (9 * n) / (a * a + 4 * n * n * k * k);
+  }
+
+  function kToMac(k, lamNm) {
+    if (k <= 0) return 0;
+    const lamM = lamNm * 1e-9;
+    return (H_REF * 4 * Math.PI * zeta(N_REF, k) * k) / (lamM * RHO_REF) / 1000;
+  }
+
+  function solarIrradiance(lamNm) {
+    const l = lamNm * 1e-9;
+    const c2 = 1.4387769e-2 / 5778;
+    const bb = 1 / (Math.pow(l, 5) * (Math.exp(c2 / l) - 1));
+    const rayleigh = Math.exp(-0.18 * Math.pow(500 / lamNm, 4));
+    const h2o = 1 - 0.25 * Math.exp(-Math.pow((lamNm - 940) / 24, 2)) - 0.10 * Math.exp(-Math.pow((lamNm - 760) / 10, 2));
+    return bb * rayleigh * h2o;
+  }
+
+  const SOL_GRID = [];
+  let SOL_SUM = 0;
+  for (let l = 400; l <= 1000; l += 10) {
+    const s = solarIrradiance(l);
+    SOL_GRID.push([l, s]);
+    SOL_SUM += s;
+  }
+  const SOL_MAX = Math.max(...SOL_GRID.map(d => d[1]));
+
+  function solarWeightedMac(lg, sg, k0) {
+    let acc = 0;
+    for (const [l, s] of SOL_GRID) {
+      const { k } = tauc(l, lg, sg, k0);
+      acc += kToMac(k, l) * s;
+    }
+    return acc / SOL_SUM;
+  }
+
+  function cieX(l) {
+    const t1 = (l - 442.0) * (l < 442.0 ? 0.0624 : 0.0374);
+    const t2 = (l - 599.8) * (l < 599.8 ? 0.0264 : 0.0323);
+    const t3 = (l - 501.1) * (l < 501.1 ? 0.0490 : 0.0382);
+    return 0.362 * Math.exp(-0.5 * t1 * t1) + 1.056 * Math.exp(-0.5 * t2 * t2) - 0.065 * Math.exp(-0.5 * t3 * t3);
+  }
+  function cieY(l) {
+    const t1 = (l - 568.8) * (l < 568.8 ? 0.0213 : 0.0247);
+    const t2 = (l - 530.9) * (l < 530.9 ? 0.0613 : 0.0322);
+    return 0.821 * Math.exp(-0.5 * t1 * t1) + 0.286 * Math.exp(-0.5 * t2 * t2);
+  }
+  function cieZ(l) {
+    const t1 = (l - 437.0) * (l < 437.0 ? 0.0845 : 0.0278);
+    const t2 = (l - 459.0) * (l < 459.0 ? 0.0385 : 0.0725);
+    return 1.217 * Math.exp(-0.5 * t1 * t1) + 0.681 * Math.exp(-0.5 * t2 * t2);
+  }
+
+  function transmittedRgb(lg, sg, k0, massColumn) {
+    let X = 0, Y = 0, Z = 0, Yw = 0;
+    for (let l = 400; l <= 700; l += 5) {
+      const I = solarIrradiance(l);
+      const { k } = tauc(l, lg, sg, k0);
+      const mac = kToMac(k, l);
+      const T = Math.exp(-massColumn * mac);
+      const x = cieX(l), y = cieY(l), z = cieZ(l);
+      X += I * T * x; Y += I * T * y; Z += I * T * z;
+      Yw += I * y;
+    }
+    X /= Yw; Y /= Yw; Z /= Yw;
+    const r =  3.2406 * X - 1.5372 * Y - 0.4986 * Z;
+    const g = -0.9689 * X + 1.8758 * Y + 0.0415 * Z;
+    const b =  0.0557 * X - 0.2040 * Y + 1.0570 * Z;
+    const gamma = c => {
+      c = Math.max(0, Math.min(1, c));
+      return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    };
+    return "rgb(" + Math.round(gamma(r) * 255) + "," + Math.round(gamma(g) * 255) + "," + Math.round(gamma(b) * 255) + ")";
+  }
+
+  const els = {
+    lg: document.getElementById("lg"),
+    sg: document.getElementById("sg"),
+    k0: document.getElementById("k0"),
+    lam: document.getElementById("lam"),
+    lgOut: document.getElementById("lgOut"),
+    sgOut: document.getElementById("sgOut"),
+    k0Out: document.getElementById("k0Out"),
+    lamOut: document.getElementById("lamOut"),
+    vialLight: document.getElementById("vialLight"),
+    vialMed: document.getElementById("vialMed"),
+    vialDense: document.getElementById("vialDense"),
+    regimeLabel: document.getElementById("regimeLabel"),
+    regimeDesc: document.getElementById("regimeDesc"),
+    stK: document.getElementById("stK"),
+    stKL: document.getElementById("stKL"),
+    stW: document.getElementById("stW"),
+    stWL: document.getElementById("stWL"),
+    stMac: document.getElementById("stMac"),
+    stMacL: document.getElementById("stMacL"),
+    stGam: document.getElementById("stGam"),
+    stGamL: document.getElementById("stGamL"),
+    specCanvas: document.getElementById("specCanvas"),
+    kwCanvas: document.getElementById("kwCanvas"),
+    solarCanvas: document.getElementById("solarCanvas"),
+    regimeTable: document.getElementById("regimeTable")
+  };
+
+  const REGIMES = [
+    { name: "Mature flame soot (BC)", lg: 3000, sg: 1.2 },
+    { name: "Strongly absorbing BrC (S-BrC / tarballs)", lg: 850, sg: 1.5 },
+    { name: "Moderately absorbing BrC (M-BrC / wildfire)", lg: 750, sg: 1.5 },
+    { name: "Weakly absorbing BrC (W-BrC / smouldering)", lg: 550, sg: 1.5 },
+    { name: "Very weakly absorbing BrC (VW-BrC / humic)", lg: 400, sg: 1.5 }
+  ];
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function prepCanvas(canvas) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    const h = Math.max(220, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function classifyRegime(lg) {
+    if (lg >= 1800) return ["Black carbon / mature soot", "Broadband absorption across visible & near-IR light produces a neutral jet-black colour."];
+    if (lg >= 820) return ["Strongly absorbing brown carbon (S-BrC)", "Dark espresso-brown char and wildfire tarballs; strong absorption extending into the red."];
+    if (lg >= 640) return ["Moderately absorbing brown carbon (M-BrC)", "Typical biomass-burning and wildfire smoke; absorbs strongly in blue/green and fades in the red."];
+    if (lg >= 480) return ["Weakly absorbing brown carbon (W-BrC)", "Smouldering wood smoke and aged organic aerosols; warm amber tint with steep wavelength drop-off."];
+    return ["Very weakly absorbing brown carbon (VW-BrC)", "Secondary organic aerosols and dissolved humic/fulvic acids; pale yellow-brown, mostly UV/blue absorption."];
+  }
+
+  function drawSpec(lg, sg, k0, lamProbe) {
+    const { ctx, w, h } = prepCanvas(els.specCanvas);
+    const pad = { l: 52, r: 18, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), muted = cssVar("--muted"), grid = cssVar("--grid"), text = cssVar("--text");
+
+    const xOf = l => pad.l + ((l - 400) / 600) * pw;
+    const yMax = Math.max(1.0, k0 * 1.08);
+    const yOf = k => pad.t + ph * (1 - Math.min(k, yMax) / yMax);
+
+    ctx.strokeStyle = grid;
+    ctx.lineWidth = 1;
+    ctx.font = "11px " + cssVar("--mono");
+    ctx.fillStyle = muted;
+    ctx.textAlign = "right";
+    for (let v = 0; v <= 1.01; v += 0.2) {
+      const y = yOf(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(v.toFixed(1), pad.l - 7, y + 4);
+    }
+    ctx.textAlign = "center";
+    for (let l = 400; l <= 1000; l += 100) {
+      const x = xOf(l);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      ctx.fillText(String(l), x, h - pad.b + 16);
+    }
+    ctx.fillText("Wavelength λ (nm)", pad.l + pw / 2, h - 4);
+    ctx.save();
+    ctx.translate(14, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Imaginary refractive index kλ", 0, 0);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.moveTo(xOf(400), h - pad.b);
+    for (const [l, s] of SOL_GRID) {
+      ctx.lineTo(xOf(l), h - pad.b - (s / SOL_MAX) * ph * 0.85);
+    }
+    ctx.lineTo(xOf(1000), h - pad.b);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(142,142,147,0.13)";
+    ctx.fill();
+
+    ctx.beginPath();
+    for (let l = 400; l <= 1000; l += 5) {
+      const y = yOf(tauc(l, lg, sg, k0 * 1.3).k);
+      if (l === 400) ctx.moveTo(xOf(l), y); else ctx.lineTo(xOf(l), y);
+    }
+    for (let l = 1000; l >= 400; l -= 5) {
+      ctx.lineTo(xOf(l), yOf(tauc(l, lg, sg, k0 * 0.7).k));
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(0,113,227,0.14)";
+    ctx.fill();
+
+    ctx.strokeStyle = c2;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (let l = 400; l <= 1000; l += 4) {
+      const y = yOf(tauc(l, lg, 1.0, k0).k);
+      if (l === 400) ctx.moveTo(xOf(l), y); else ctx.lineTo(xOf(l), y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = c1;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let l = 400; l <= 1000; l += 4) {
+      const y = yOf(tauc(l, lg, sg, k0).k);
+      if (l === 400) ctx.moveTo(xOf(l), y); else ctx.lineTo(xOf(l), y);
+    }
+    ctx.stroke();
+
+    if (lg >= 400 && lg <= 1000) {
+      const xLg = xOf(lg);
+      ctx.strokeStyle = muted;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(xLg, pad.t); ctx.lineTo(xLg, h - pad.b); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = muted;
+      ctx.textAlign = lg > 840 ? "right" : "left";
+      ctx.fillText("⟨λg⟩ = " + lg + " nm", xLg + (lg > 840 ? -5 : 5), pad.t + 12);
+    }
+
+    const pt = tauc(lamProbe, lg, sg, k0);
+    const xp = xOf(lamProbe), yp = yOf(pt.k);
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(xp, yp, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = text;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function drawKW(lg, sg, k0) {
+    const { ctx, w, h } = prepCanvas(els.kwCanvas);
+    const pad = { l: 52, r: 18, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), muted = cssVar("--muted"), grid = cssVar("--grid"), text = cssVar("--text");
+
+    const lxMin = Math.log10(1e-3), lxMax = Math.log10(1.5);
+    const lyMin = Math.log10(1.5), lyMax = Math.log10(20);
+    const xOf = k => pad.l + ((Math.log10(Math.max(k, 1e-4)) - lxMin) / (lxMax - lxMin)) * pw;
+    const yOf = wp2 => pad.t + ph * (1 - (Math.log10(Math.max(wp2, 1.5)) - lyMin) / (lyMax - lyMin));
+
+    ctx.strokeStyle = grid;
+    ctx.lineWidth = 1;
+    ctx.font = "11px " + cssVar("--mono");
+    ctx.fillStyle = muted;
+
+    ctx.textAlign = "center";
+    for (const kv of [1e-3, 1e-2, 1e-1, 1]) {
+      const x = xOf(kv);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      ctx.fillText(kv < 1 ? String(kv) : "1", x, h - pad.b + 16);
+    }
+    ctx.fillText("Imaginary refractive index k550 (log)", pad.l + pw / 2, h - 4);
+
+    ctx.textAlign = "right";
+    for (const wv of [2, 3, 5, 10, 15, 20]) {
+      const y = yOf(wv);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillText(String(wv), pad.l - 7, y + 4);
+    }
+    ctx.save();
+    ctx.translate(14, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillText("Colour slope w550 + 2 (log)", 0, 0);
+    ctx.restore();
+
+    function traceCurve(sigma, kRef) {
+      const pts = [];
+      for (let i = 0; i <= 140; i++) {
+        const lgVal = 260 * Math.pow(30000 / 260, i / 140);
+        const { k, w: wv } = tauc(550, lgVal, sigma, kRef);
+        if (k >= 1e-3 && k <= 1.5 && isFinite(wv) && wv + 2 <= 20) {
+          pts.push([xOf(k), yOf(wv + 2)]);
+        }
+      }
+      return pts;
+    }
+
+    const hi = traceCurve(1.5, k0 * 1.3);
+    const lo = traceCurve(1.5, k0 * 0.7);
+    if (hi.length > 2 && lo.length > 2) {
+      ctx.beginPath();
+      hi.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      for (let i = lo.length - 1; i >= 0; i--) ctx.lineTo(lo[i][0], lo[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(0,113,227,0.13)";
+      ctx.fill();
+    }
+
+    const drawPath = (pts, color, width, dash) => {
+      if (pts.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    drawPath(traceCurve(1.0, k0), c2, 1.8, [5, 4]);
+    drawPath(traceCurve(1.2, k0), c3, 2.2);
+    drawPath(traceCurve(1.5, k0), c1, 2.4);
+
+    const xSoot = xOf(k0), ySoot = yOf(2);
+    ctx.fillStyle = muted;
+    ctx.textAlign = "right";
+    ctx.fillText("Mature soot (w = 0)", xSoot - 6, ySoot - 7);
+
+    const cur = tauc(550, lg, sg, k0);
+    if (cur.k >= 1e-3 && isFinite(cur.w)) {
+      const xc = xOf(Math.min(1.5, cur.k));
+      const yc = yOf(Math.min(20, cur.w + 2));
+      ctx.fillStyle = c1;
+      ctx.beginPath(); ctx.arc(xc, yc, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = text;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+
+  function drawSolar(lg, sg, k0, lamProbe) {
+    const { ctx, w, h } = prepCanvas(els.solarCanvas);
+    const pad = { l: 54, r: 54, t: 16, b: 36 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), muted = cssVar("--muted"), grid = cssVar("--grid"), text = cssVar("--text");
+
+    const xOf = lgVal => pad.l + ((lgVal - 350) / (3000 - 350)) * pw;
+    const macMax = 10.5;
+    const yMac = m => pad.t + ph * (1 - Math.min(m, macMax) / macMax);
+    const gamMin = Math.log10(1), gamMax = Math.log10(100);
+    const yGam = g => pad.t + ph * (1 - (Math.log10(Math.min(100, Math.max(1, g))) - gamMin) / (gamMax - gamMin));
+
+    ctx.strokeStyle = grid;
+    ctx.lineWidth = 1;
+    ctx.font = "11px " + cssVar("--mono");
+
+    ctx.textAlign = "right";
+    for (let m = 0; m <= 10; m += 2) {
+      const y = yMac(m);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.fillStyle = c1;
+      ctx.fillText(m.toFixed(0), pad.l - 7, y + 4);
+    }
+
+    ctx.textAlign = "left";
+    for (const gv of [1, 2, 5, 10, 20, 50, 100]) {
+      const y = yGam(gv);
+      ctx.fillStyle = c2;
+      ctx.fillText(gv + "×", w - pad.r + 6, y + 4);
+    }
+
+    ctx.fillStyle = muted;
+    ctx.textAlign = "center";
+    for (const lv of [400, 700, 1000, 1500, 2000, 2500, 3000]) {
+      const x = xOf(lv);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      ctx.fillText(String(lv), x, h - pad.b + 16);
+    }
+    ctx.fillText("Harmonic mean optical bandgap ⟨λg⟩ (nm)", pad.l + pw / 2, h - 4);
+
+    ctx.save();
+    ctx.translate(14, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = c1;
+    ctx.fillText("Solar-weighted MAC (m²/g)", 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(w - 12, pad.t + ph / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = c2;
+    ctx.fillText("Excess mass γ (" + lamProbe + " nm)", 0, 0);
+    ctx.restore();
+
+    const macSootProbe = kToMac(k0, lamProbe);
+
+    ctx.strokeStyle = c1;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let lv = 350; lv <= 3000; lv += 25) {
+      const sm = solarWeightedMac(lv, sg, k0);
+      const x = xOf(lv), y = yMac(sm);
+      if (lv === 350) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = c2;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    let started = false;
+    for (let lv = 350; lv <= 3000; lv += 25) {
+      const { k } = tauc(lamProbe, lv, sg, k0);
+      const mac = kToMac(k, lamProbe);
+      if (mac > 1e-4) {
+        const g = macSootProbe / mac;
+        if (g <= 120) {
+          const x = xOf(lv), y = yGam(g);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+        }
+      }
+    }
+    ctx.stroke();
+
+    const xc = xOf(lg);
+    ctx.strokeStyle = muted;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(xc, pad.t); ctx.lineTo(xc, h - pad.b); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const smCur = solarWeightedMac(lg, sg, k0);
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(xc, yMac(smCur), 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = text; ctx.lineWidth = 1.4; ctx.stroke();
+
+    const macCur = kToMac(tauc(lamProbe, lg, sg, k0).k, lamProbe);
+    if (macCur > 1e-4) {
+      const gCur = macSootProbe / macCur;
+      if (gCur <= 100) {
+        ctx.fillStyle = c2;
+        ctx.beginPath(); ctx.arc(xc, yGam(gCur), 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = text; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+    }
+  }
+
+  function updateTable(k0, lg) {
+    let closestIdx = 0, bestDiff = Infinity;
+    REGIMES.forEach((r, i) => {
+      const d = Math.abs(Math.log(lg) - Math.log(r.lg));
+      if (d < bestDiff) { bestDiff = d; closestIdx = i; }
+    });
+    els.regimeTable.innerHTML = REGIMES.map((r, i) => {
+      const { k, w } = tauc(550, r.lg, r.sg, k0);
+      const mac = kToMac(k, 550);
+      return "<tr class=\"" + (i === closestIdx ? "active-row" : "") + "\">" +
+        "<td>" + r.name + "</td>" +
+        "<td>" + r.lg + "</td>" +
+        "<td>" + r.sg.toFixed(1) + "</td>" +
+        "<td>" + (k < 0.01 ? k.toExponential(2) : k.toFixed(3)) + "</td>" +
+        "<td>" + (isFinite(w) ? w.toFixed(2) : "∞") + "</td>" +
+        "<td>" + mac.toFixed(2) + "</td>" +
+        "</tr>";
+    }).join("");
+  }
+
+  function render() {
+    const lg = +els.lg.value;
+    const sg = +els.sg.value;
+    const k0 = +els.k0.value;
+    const lam = +els.lam.value;
+    const egEv = 1239.84 / lg;
+
+    els.lgOut.textContent = lg + " nm (" + egEv.toFixed(2) + " eV)";
+    els.sgOut.textContent = sg.toFixed(2) + (sg === 1 ? " (pure Tauc)" : Math.abs(sg - 1.2) < 0.01 ? " (soot)" : Math.abs(sg - 1.5) < 0.01 ? " (char)" : "");
+    els.k0Out.textContent = k0.toFixed(2);
+    els.lamOut.textContent = lam + " nm";
+
+    const { k, w } = tauc(lam, lg, sg, k0);
+    const mac = kToMac(k, lam);
+    const macSoot = kToMac(k0, lam);
+    const gam = mac > 1e-6 ? macSoot / mac : Infinity;
+
+    els.stK.textContent = k < 1e-4 ? (k === 0 ? "0" : k.toExponential(1)) : k.toFixed(3);
+    els.stKL.innerHTML = "Refractive index k<sub>" + lam + "</sub>";
+    els.stW.textContent = isFinite(w) ? w.toFixed(2) + " (" + (w + 1).toFixed(2) + ")" : "∞";
+    els.stWL.innerHTML = "Slope w<sub>" + lam + "</sub> (AAE ≈ w+1)";
+    els.stMac.textContent = mac.toFixed(2) + " m²/g";
+    els.stMacL.innerHTML = "Mass absorption MAC<sub>" + lam + "</sub>";
+    els.stGam.textContent = isFinite(gam) ? (gam >= 100 ? ">100×" : gam.toFixed(1) + "×") : "∞";
+    els.stGamL.innerHTML = "Excess mass factor γ<sub>" + lam + "</sub>";
+
+    els.vialLight.style.background = transmittedRgb(lg, sg, k0, 0.14);
+    els.vialMed.style.background = transmittedRgb(lg, sg, k0, 0.45);
+    els.vialDense.style.background = transmittedRgb(lg, sg, k0, 1.30);
+
+    const [title, desc] = classifyRegime(lg);
+    els.regimeLabel.textContent = title;
+    els.regimeDesc.textContent = desc;
+
+    drawSpec(lg, sg, k0, lam);
+    drawKW(lg, sg, k0);
+    drawSolar(lg, sg, k0, lam);
+    updateTable(k0, lg);
+  }
+
+  ["lg", "sg", "k0", "lam"].forEach(id => {
+    els[id].addEventListener("input", () => {
+      document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+      render();
+    });
+  });
+
+  document.querySelectorAll(".preset").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      els.lg.value = btn.dataset.lg;
+      els.sg.value = btn.dataset.sg;
+      els.k0.value = btn.dataset.k0;
+      els.lam.value = btn.dataset.lam;
+      render();
+    });
+  });
+
+  window.addEventListener("resize", render);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  render();
+})();
+</script>
+</body>
+</html>
