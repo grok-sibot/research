@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>How vascularized silica breaks the single-pore speed limit — Research Explorer, 24 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#mapCanvas{height:330px}
+canvas#riseCanvas{height:330px}
+canvas#coolCanvas{height:270px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;margin-bottom:18px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+tr.active-row td{font-weight:600;color:var(--accent)}
+.table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">24 Dec 2026 · Materials &amp; Fluidics</div>
+<h1>How vascularized silica breaks the single-pore speed limit</h1>
+<p class="lede">In any ordinary porous solid, shrinking the pores to pack in more internal surface area slows capillary water flow by the exact same factor. By 3D-printing branching micro-conduits inside nanoporous silicon and silica, researchers split delivery from suction—wetting internal surfaces nearly seven times faster than the ideal single-pore limit.</p>
+<p class="authors">Manfred May, Philipp Timm, Maria Isabelle Maiwald, Serhan Acikgöz, Dirk Herzog, Jingxuan Zeng, Imke Greving, Sami Wirtensohn, Berit Zeller-Plumhoff, Andreas Moschallski, Arne Speerforck, Ingomar Kelbassa, Michael Fröba, Howard A. Stone, Manuel Brinker &amp; Patrick Huber</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Passive evaporative cooling for microchips, water-driven soft actuators, and porous chemical reactors all stall when a material cannot both move water fast and expose a huge internal surface. Using only Earth's two most abundant crustal elements (silicon and oxygen) plus water, this vascularized architecture delivers pump-free cooling up to 119 W/cm² at 1 mm thickness and fills 3 cm in minutes instead of half a day.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Architecting water into silicon and silica</strong></p>
+<p class="cite" style="margin:0">Manfred May, Philipp Timm, Maria Isabelle Maiwald, Serhan Acikgöz, Dirk Herzog, Jingxuan Zeng, Imke Greving, Sami Wirtensohn, Berit Zeller-Plumhoff, Andreas Moschallski, Arne Speerforck, Ingomar Kelbassa, Michael Fröba, Howard A. Stone, Manuel Brinker &amp; Patrick Huber (Hamburg University of Technology, DESY, Fraunhofer IAPT, University of Hamburg, Helmholtz-Zentrum Hereon, TU Munich, University of Rostock &amp; Princeton University). arXiv preprint, submitted 21 December 2026. <a href="https://arxiv.org/abs/2612.35275">arXiv:2612.35275</a> · <a href="https://arxiv.org/pdf/2612.35275">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p style="margin:0">Pick a measured material preset from the paper's Supplementary Table 1, or drag the <strong>transport pore radius r<sub>flow</sub></strong> and <strong>wall nanopore radius r<sub>wall</sub></strong> sliders independently to see how hierarchical vascularization breaks above the ideal capillary-bundle limit. Tick <strong>Lock single-scale (r<sub>flow</sub> = r<sub>wall</sub>)</strong> to watch the pore radius cancel out completely, and adjust <strong>rise height H</strong> and <strong>ambient humidity RH</strong> to compare filling times, dry-out heat flux, and pump-free wet-bulb cooling.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive hydraulic design map</h2>
+<div class="presets" role="group" aria-label="Material presets">
+  <button class="preset active" data-id="silica10meso">Silica10Meso (6.8× limit)</button>
+  <button class="preset" data-id="silica40">Silica40 (fastest flow)</button>
+  <button class="preset" data-id="silica10">Silica10 (tree)</button>
+  <button class="preset" data-id="si10">Si10 (silicon tree)</button>
+  <button class="preset" data-id="vycor5">Vycor 7930 V5 (glass)</button>
+  <button class="preset" data-id="film">Mesoporous Si film</button>
+</div>
+
+<div class="controls">
+  <div>
+    <label for="rFlow"><span>Transport pore radius r<sub>flow</sub></span><output id="rFlowOut">16.9 nm</output></label>
+    <input id="rFlow" type="range" min="0.18" max="2.30" step="0.005" value="1.228">
+  </div>
+  <div>
+    <label for="rWall"><span>Wall nanopore radius r<sub>wall</sub></span><output id="rWallOut">2.5 nm</output></label>
+    <input id="rWall" type="range" min="0.18" max="2.40" step="0.005" value="0.398">
+  </div>
+  <div>
+    <label for="phi"><span>Porosity φ</span><output id="phiOut">0.625</output></label>
+    <input id="phi" type="range" min="0.20" max="0.90" step="0.005" value="0.625">
+  </div>
+  <div>
+    <label for="tau2"><span>Tortuosity squared τ²</span><output id="tau2Out">1.00</output></label>
+    <input id="tau2" type="range" min="1.00" max="5.02" step="0.02" value="1.00">
+  </div>
+  <div>
+    <label for="heightMm"><span>Sample rise height H</span><output id="heightOut">30 mm</output></label>
+    <input id="heightMm" type="range" min="5" max="50" step="1" value="30">
+  </div>
+  <div>
+    <label for="rh"><span>Ambient humidity (at 23 °C)</span><output id="rhOut">35%</output></label>
+    <input id="rh" type="range" min="15" max="85" step="1" value="35">
+  </div>
+</div>
+
+<label class="toggle">
+  <input id="lockSingle" type="checkbox">
+  <span>Lock single-scale (r<sub>flow</sub> = r<sub>wall</sub>) — see why one pore size can never beat the ceiling</span>
+</label>
+
+<div class="stats" style="margin-top:18px">
+  <div class="stat">
+    <div class="v" id="statGamma">0.61 mm²/s</div>
+    <div class="l" id="statFill">30 mm rise: 24.6 min</div>
+  </div>
+  <div class="stat">
+    <div class="v" id="statAvG">304 m/s</div>
+    <div class="l" id="statRatio">6.8× ideal capillary limit</div>
+  </div>
+  <div class="stat">
+    <div class="v" id="statQcap">46.5 W/cm²</div>
+    <div class="l" id="statQratio">21.6× mesoporous Si film (L = 1 mm)</div>
+  </div>
+  <div class="stat">
+    <div class="v" id="statCool">−9.0 K</div>
+    <div class="l" id="statTwb">Wet-bulb T_wb = 14.0 °C</div>
+  </div>
+</div>
+</section>
+
+<div class="grid">
+  <section class="card plot" aria-labelledby="map-h">
+    <h3 id="map-h">Hydraulic design map: a<sub>v</sub>Γ vs Γ (Fig. 4c)</h3>
+    <canvas id="mapCanvas" aria-label="Log-log hydraulic design map plotting interface-wetting speed against imbibition rate"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Your design</span>
+      <span style="--k:var(--c3)">3D-printed hierarchical</span>
+      <span style="--k:var(--c4)">Single-scale refs</span>
+      <span style="--k:var(--c2)">Ideal bundle limit φσ/η</span>
+    </div>
+  </section>
+
+  <section class="card plot" aria-labelledby="rise-h">
+    <h3 id="rise-h">Lucas–Washburn capillary rise h(t) = √(Γt)</h3>
+    <canvas id="riseCanvas" aria-label="Capillary rise height over time comparing your design, Silica40, Silica10Meso, and Vycor 7930"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Your design</span>
+      <span style="--k:var(--c3)">Silica40</span>
+      <span style="--k:var(--c2)">Silica10Meso</span>
+      <span style="--k:var(--c4)">Vycor 7930 V5</span>
+    </div>
+  </section>
+</div>
+
+<section class="card plot" aria-labelledby="cool-h">
+  <h3 id="cool-h">Pump-free evaporative cooling: dry-out ceiling q<sub>cap</sub>(L) &amp; wet-bulb limit</h3>
+  <canvas id="coolCanvas" aria-label="Dry-out capillary heat flux versus supply length L compared with mesoporous silicon film and silicon wicks"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c1)">Your design q<sub>cap</sub>(L)</span>
+    <span style="--k:var(--c3)">Silica40 (119 W/cm² @ 1 mm)</span>
+    <span style="--k:var(--c4)">Mesoporous Si film (2.2 W/cm² @ 1 mm)</span>
+    <span style="--k:var(--c2)">Si micropillar wick band (98–120 W/cm²)</span>
+  </div>
+  <p class="note" id="coolNote" style="margin:10px 0 0"></p>
+</section>
+
+<section class="card" aria-labelledby="sum-h">
+<h2 id="sum-h">Plain-language summary &amp; the maths</h2>
+<p>Living tissues such as plant stems and lungs move water effortlessly by pairing wide highways with tiny capillaries. Engineered porous materials usually have only one pore size: narrow nanopores create huge internal surface area and megapascal capillary suction, but viscous drag makes water crawl (taking ~12 hours to climb 3 cm in benchmark Vycor nanoporous glass). Wide pores move water fast, but leave almost no surface area for cooling, chemical reactions, or swelling.</p>
+<p>In a single-scale porous material of cylindrical pore radius <em>r</em>, porosity <em>φ</em>, tortuosity <em>τ</em>, contact angle <em>θ</em>, water surface tension <em>σ</em> = 0.0720 N/m and viscosity <em>η</em> = 1.0 × 10<sup>−3</sup> Pa·s, the internal surface area per volume and the Lucas–Washburn imbibition rate obey:</p>
+<div class="math">a_v = 2φ / r,    Γ = r σ cosθ / (2 η τ²)
+⇒  a_v · Γ = φ σ cosθ / (η τ²)  ≤  φ σ / η   (ideal capillary-bundle limit, τ = 1, cosθ = 1)</div>
+<p>The pore radius <em>r</em> cancels out completely: any single-scale solid is trapped on or below the horizontal line <code>φσ/η</code>. By laser-printing centimetre-scale alloy trees, dealloying them into micrometre-scale conduits (<em>r</em><sub>flow</sub>), and converting the silica walls into ordered 2.5 nm mesopores (<em>r</em><sub>wall</sub>), the authors decouple flow from surface area so <code>a_v · Γ</code> jumps by the scale-separation ratio <code>r_flow / r_wall</code>—reaching 304 m/s in Silica10Meso (6.8× the ideal single-pore limit and ~80× faster interface wetting than Vycor 7930 V5).</p>
+<div class="math">Dry-out cooling ceiling:   q_cap = ρ h_fg φ Γ / (2 L)     (ρ = 998 kg/m³, h_fg = 2.45 MJ/kg)
+Wet-bulb cooling balance:  c_p (T_amb − T_wb) = (h_fg / Le^(2/3)) · [Y_sat(T_wb) − Y_amb]</div>
+</section>
+
+<section class="card" aria-labelledby="tbl-h">
+<h2 id="tbl-h">Measured materials from Supplementary Table 1</h2>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Material</th>
+      <th>Type</th>
+      <th>φ</th>
+      <th>a<sub>v</sub> (m²/cm³)</th>
+      <th>Γ (mm²/s)</th>
+      <th>a<sub>v</sub>Γ (m/s)</th>
+      <th>q<sub>cap</sub> @ 1 mm</th>
+      <th>30 mm rise</th>
+    </tr>
+  </thead>
+  <tbody id="matTable"></tbody>
+</table>
+</div>
+<p class="note" style="margin:10px 0 0">Values directly from Supplementary Table 1 of May et al. (2026), with water constants σ = 0.0720 N/m, η = 1.0 mPa·s, ρ = 998 kg/m³, h<sub>fg</sub> = 2.45 MJ/kg, cos θ = 1. Silica10Meso uses optical front tracking (τ² = 1 reference); its dry-out flux is calculated from the same formula for comparison.</p>
+</section>
+</main>
+
+<script>
+(() => {
+  const SIGMA = 0.0720;     // N/m
+  const ETA = 1.0e-3;       // Pa·s
+  const RHO = 998;          // kg/m^3
+  const HFG = 2.45e6;       // J/kg
+  const CP_AIR = 1005;      // J/(kg·K)
+  const LE = 0.86;          // Lewis number for air-water vapour at 25 C (Eq. S19)
+  const PATM = 101325;      // Pa
+  const TAMB = 23.0;        // °C
+
+  const MATERIALS = [
+    { id: "silica10meso", name: "Silica10Meso", kind: "hier", phi: 0.625, av: 500,   rFlow: 16.9, rWall: 2.5,   tau2: 1.00, gamma: 0.61,  avG: 304,  q1: null },
+    { id: "silica40",     name: "Silica40",     kind: "hier", phi: 0.470, av: 4.6,   rFlow: 83.0, rWall: 204,   tau2: 1.44, gamma: 2.08,  avG: 9.6,  q1: 119 },
+    { id: "si40",         name: "Si40",         kind: "hier", phi: 0.563, av: 5.3,   rFlow: 60.0, rWall: 212,   tau2: 1.44, gamma: 1.50,  avG: 8.0,  q1: 103 },
+    { id: "silica10",     name: "Silica10",     kind: "hier", phi: 0.813, av: 13.6,  rFlow: 35.0, rWall: 120,   tau2: 1.44, gamma: 0.88,  avG: 12.0, q1: 88 },
+    { id: "si10",         name: "Si10",         kind: "hier", phi: 0.887, av: 12.6,  rFlow: 21.0, rWall: 141,   tau2: 1.44, gamma: 0.52,  avG: 6.5,  q1: 56 },
+    { id: "vycor5",       name: "Vycor 7930 V5",kind: "ref",  phi: 0.290, av: 176.5, rFlow: 2.1,  rWall: 3.3,   tau2: 3.60, gamma: 0.021, avG: 3.7,  q1: null },
+    { id: "vycor10",      name: "Vycor 7930 V10",kind:"ref",  phi: 0.300, av: 128.6, rFlow: 4.0,  rWall: 4.7,   tau2: 3.60, gamma: 0.040, avG: 5.2,  q1: null },
+    { id: "coralpor",     name: "CoralPor 1000",kind: "ref",  phi: 0.284, av: 169.0, rFlow: 3.4,  rWall: 3.4,   tau2: 3.60, gamma: 0.034, avG: 5.7,  q1: null },
+    { id: "film",         name: "Mesoporous Si film", kind:"ref", phi: 0.550, av: 241.2, rFlow: 4.46, rWall: 4.56, tau2: 5.02, gamma: 0.032, avG: 7.6, q1: 2.2 }
+  ];
+
+  const el = id => document.getElementById(id);
+  const rFlowIn = el("rFlow"), rWallIn = el("rWall"), phiIn = el("phi"), tau2In = el("tau2"), heightIn = el("heightMm"), rhIn = el("rh"), lockSingle = el("lockSingle");
+  const presets = [...document.querySelectorAll(".preset")];
+  let activePreset = "silica10meso";
+
+  const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function pSat(T) {
+    return 610.94 * Math.exp((17.625 * T) / (T + 243.04));
+  }
+  function humRatio(p) {
+    return 0.62198 * p / (PATM - p);
+  }
+  function solveWetBulb(Tamb, rhFrac) {
+    const pAmb = rhFrac * pSat(Tamb);
+    const yAmb = humRatio(pAmb);
+    const factor = HFG / (CP_AIR * Math.pow(LE, 2 / 3));
+    let lo = -10, hi = Tamb;
+    for (let i = 0; i < 50; i++) {
+      const mid = 0.5 * (lo + hi);
+      const lhs = Tamb - mid;
+      const rhs = factor * (humRatio(pSat(mid)) - yAmb);
+      if (rhs > lhs) hi = mid; else lo = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function formatTime(sec) {
+    if (sec < 60) return sec.toFixed(1) + " s";
+    if (sec < 3600) return (sec / 60).toFixed(1) + " min";
+    return (sec / 3600).toFixed(1) + " h";
+  }
+
+  function calcQcapWcm2(phi, gammaMm2s, Lmm) {
+    const gammaM2s = gammaMm2s * 1e-6;
+    const Lm = Lmm * 1e-3;
+    return (RHO * HFG * phi * gammaM2s) / (2 * Lm) / 1e4;
+  }
+
+  function getState() {
+    const rFlow = Math.pow(10, parseFloat(rFlowIn.value));
+    const rWall = Math.pow(10, parseFloat(rWallIn.value));
+    const phi = parseFloat(phiIn.value);
+    const tau2 = parseFloat(tau2In.value);
+    const H = parseFloat(heightIn.value);
+    const rh = parseFloat(rhIn.value) / 100;
+
+    const gamma = ((rFlow * 1e-9) * SIGMA / (2 * ETA * tau2)) * 1e6;
+    const av = (2 * phi / (rWall * 1e-9)) / 1e6;
+    const avG = av * gamma;
+    const idealLimit = (phi * SIGMA) / ETA;
+    const singleLimit = idealLimit / tau2;
+    const tFill = (H * H) / gamma;
+    const q1 = calcQcapWcm2(phi, gamma, 1.0);
+    const twb = solveWetBulb(TAMB, rh);
+    return { rFlow, rWall, phi, tau2, H, rh, gamma, av, avG, idealLimit, singleLimit, tFill, q1, twb };
+  }
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function drawMap(s) {
+    const { ctx, w, h } = setupCanvas(el("mapCanvas"));
+    const cText = cssVar("--text"), cMuted = cssVar("--muted"), cGrid = cssVar("--grid");
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), c4 = cssVar("--c4");
+    const pad = { l: 54, r: 18, t: 22, b: 42 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    const xMin = Math.log10(0.01), xMax = Math.log10(10);
+    const yMin = Math.log10(1),    yMax = Math.log10(1000);
+    const tx = g => pad.l + ((Math.log10(Math.max(0.01, Math.min(10, g))) - xMin) / (xMax - xMin)) * pw;
+    const ty = y => pad.t + (1 - (Math.log10(Math.max(1, Math.min(1000, y))) - yMin) / (yMax - yMin)) * ph;
+
+    const yIdeal = ty(s.idealLimit);
+    ctx.fillStyle = "rgba(201,52,0,0.08)";
+    ctx.fillRect(pad.l, pad.t, pw, Math.max(0, yIdeal - pad.t));
+
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.fillStyle = cMuted; ctx.font = "11px -apple-system, sans-serif";
+    for (const gx of [0.01, 0.1, 1, 10]) {
+      const x = tx(gx);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillText(String(gx), x, pad.t + ph + 16);
+    }
+    for (const gy of [1, 10, 100, 1000]) {
+      const y = ty(gy);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(String(gy), pad.l - 8, y + 4);
+    }
+
+    ctx.save();
+    ctx.strokeStyle = c2; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yIdeal); ctx.lineTo(pad.l + pw, yIdeal); ctx.stroke();
+    ctx.fillStyle = c2; ctx.textAlign = "right"; ctx.font = "600 11px -apple-system, sans-serif";
+    ctx.fillText("Ideal bundle limit φσ/η = " + s.idealLimit.toFixed(1) + " m/s", pad.l + pw - 4, Math.max(pad.t + 13, yIdeal - 6));
+
+    if (s.tau2 > 1.05) {
+      const ySingle = ty(s.singleLimit);
+      ctx.strokeStyle = cMuted; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(pad.l, ySingle); ctx.lineTo(pad.l + pw, ySingle); ctx.stroke();
+      ctx.fillStyle = cMuted; ctx.textAlign = "left"; ctx.font = "11px -apple-system, sans-serif";
+      ctx.fillText("Single-scale (τ²=" + s.tau2.toFixed(2) + "): " + s.singleLimit.toFixed(1) + " m/s", pad.l + 6, Math.min(pad.t + ph - 6, ySingle + 13));
+    }
+    ctx.restore();
+
+    const labelOffsets = {
+      silica10meso: [8, 4],
+      silica40: [-6, -9],
+      si40: [8, 12],
+      silica10: [-6, -9],
+      si10: [-6, 14],
+      vycor5: [8, 10],
+      vycor10: [8, 12],
+      coralpor: [8, -6],
+      film: [8, -7]
+    };
+    for (const m of MATERIALS) {
+      const x = tx(m.gamma), y = ty(m.avG);
+      ctx.beginPath();
+      ctx.arc(x, y, m.id === "silica10meso" ? 5.5 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = m.kind === "hier" ? c3 : c4;
+      ctx.fill();
+      if (["silica10meso", "silica40", "silica10", "vycor5", "film"].includes(m.id)) {
+        const [dx, dy] = labelOffsets[m.id] || [7, 4];
+        ctx.fillStyle = cText;
+        ctx.font = m.id === "silica10meso" ? "600 11px -apple-system, sans-serif" : "11px -apple-system, sans-serif";
+        ctx.textAlign = dx < 0 ? "right" : "left";
+        ctx.fillText(m.name === "Mesoporous Si film" ? "Si film" : m.name, x + dx, y + dy);
+      }
+    }
+
+    const ux = tx(s.gamma), uy = ty(s.avG);
+    ctx.save();
+    ctx.strokeStyle = c1; ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(ux, pad.t + ph); ctx.lineTo(ux, uy); ctx.lineTo(pad.l, uy); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(ux, uy, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = c1; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = cssVar("--card-solid"); ctx.stroke();
+
+    ctx.fillStyle = cMuted; ctx.font = "12px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Imbibition rate Γ (mm²/s)", pad.l + pw / 2, h - 8);
+    ctx.save();
+    ctx.translate(15, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Interface-wetting speed aᵥΓ (m/s)", 0, 0);
+    ctx.restore();
+  }
+
+  function drawRise(s) {
+    const { ctx, w, h } = setupCanvas(el("riseCanvas"));
+    const cText = cssVar("--text"), cMuted = cssVar("--muted"), cGrid = cssVar("--grid");
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), c4 = cssVar("--c4");
+    const pad = { l: 50, r: 18, t: 22, b: 42 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    const tMaxMin = Math.min(120, Math.max(30, (s.tFill / 60) * 1.25));
+    const hMax = Math.max(s.H * 1.15, 35);
+    const tx = min => pad.l + (min / tMaxMin) * pw;
+    const ty = mm => pad.t + (1 - mm / hMax) * ph;
+
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.fillStyle = cMuted; ctx.font = "11px -apple-system, sans-serif";
+    const xTicks = 5;
+    for (let i = 0; i <= xTicks; i++) {
+      const m = (tMaxMin * i) / xTicks;
+      const x = tx(m);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillText(Math.round(m) + " m", x, pad.t + ph + 16);
+    }
+    for (let mm = 0; mm <= hMax; mm += 10) {
+      const y = ty(mm);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(mm + " mm", pad.l - 7, y + 4);
+    }
+
+    const yH = ty(s.H);
+    ctx.save();
+    ctx.strokeStyle = cMuted; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yH); ctx.lineTo(pad.l + pw, yH); ctx.stroke();
+    ctx.fillStyle = cMuted; ctx.textAlign = "right"; ctx.font = "600 11px -apple-system, sans-serif";
+    ctx.fillText("Target H = " + s.H + " mm", pad.l + pw - 4, yH - 5);
+    ctx.restore();
+
+    function plotCurve(gamma, color, width) {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const tMin = (tMaxMin * i) / 140;
+        const mm = Math.min(hMax, Math.sqrt(gamma * tMin * 60));
+        const x = tx(tMin), y = ty(mm);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    plotCurve(0.021, c4, 2);
+    plotCurve(0.61,  c2, 2);
+    plotCurve(2.08,  c3, 2);
+    plotCurve(s.gamma, c1, 3);
+
+    const tUserMin = s.tFill / 60;
+    if (tUserMin <= tMaxMin) {
+      const ux = tx(tUserMin), uy = ty(s.H);
+      ctx.beginPath(); ctx.arc(ux, uy, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = c1; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = cssVar("--card-solid"); ctx.stroke();
+      ctx.fillStyle = cText; ctx.font = "600 11px -apple-system, sans-serif";
+      ctx.textAlign = ux > pad.l + pw * 0.72 ? "right" : "left";
+      ctx.fillText(formatTime(s.tFill), ux + (ux > pad.l + pw * 0.72 ? -8 : 8), uy + 15);
+    }
+
+    const tVycor = (s.H * s.H) / 0.021;
+    ctx.fillStyle = c4; ctx.font = "11px -apple-system, sans-serif"; ctx.textAlign = "right";
+    ctx.fillText("Vycor reaches " + s.H + " mm in " + formatTime(tVycor), pad.l + pw - 4, pad.t + ph - 8);
+
+    ctx.fillStyle = cMuted; ctx.font = "12px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Elapsed time (minutes)", pad.l + pw / 2, h - 8);
+    ctx.save();
+    ctx.translate(14, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Wet front height h (mm)", 0, 0);
+    ctx.restore();
+  }
+
+  function drawCooling(s) {
+    const { ctx, w, h } = setupCanvas(el("coolCanvas"));
+    const cText = cssVar("--text"), cMuted = cssVar("--muted"), cGrid = cssVar("--grid");
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c3 = cssVar("--c3"), c4 = cssVar("--c4");
+    const pad = { l: 58, r: 20, t: 20, b: 40 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+    const Lmin = 0.5, Lmax = 10;
+    const yMin = Math.log10(0.2), yMax = Math.log10(500);
+    const tx = L => pad.l + ((L - Lmin) / (Lmax - Lmin)) * pw;
+    const ty = q => pad.t + (1 - (Math.log10(Math.max(0.2, Math.min(500, q))) - yMin) / (yMax - yMin)) * ph;
+
+    ctx.fillStyle = "rgba(201,52,0,0.12)";
+    ctx.fillRect(pad.l, ty(120), pw, ty(98) - ty(120));
+
+    ctx.strokeStyle = cGrid; ctx.lineWidth = 1;
+    ctx.fillStyle = cMuted; ctx.font = "11px -apple-system, sans-serif";
+    for (const L of [1, 2, 4, 6, 8, 10]) {
+      const x = tx(L);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillText(L + " mm", x, pad.t + ph + 16);
+    }
+    for (const q of [1, 10, 100]) {
+      const y = ty(q);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(String(q), pad.l - 8, y + 4);
+    }
+
+    function plotQ(phi, gamma, color, width) {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const L = Lmin + ((Lmax - Lmin) * i) / 120;
+        const q = calcQcapWcm2(phi, gamma, L);
+        const x = tx(L), y = ty(q);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    plotQ(0.550, 0.032, c4, 2);
+    plotQ(0.470, 2.08,  c3, 2);
+    plotQ(s.phi, s.gamma, c1, 3);
+
+    const x1 = tx(1.0), y1 = ty(s.q1);
+    ctx.beginPath(); ctx.arc(x1, y1, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = c1; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = cssVar("--card-solid"); ctx.stroke();
+    ctx.fillStyle = cText; ctx.font = "600 11px -apple-system, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(s.q1.toFixed(1) + " W/cm² @ 1 mm", x1 + 9, y1 + 4);
+
+    ctx.fillStyle = c2; ctx.font = "600 11px -apple-system, sans-serif"; ctx.textAlign = "right";
+    ctx.fillText("Demonstrated Si micropillar / biporous wicks (98–120 W/cm²)", pad.l + pw - 6, ty(120) - 5);
+
+    ctx.fillStyle = cMuted; ctx.font = "12px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Hydraulic supply length / wick thickness L (mm)", pad.l + pw / 2, h - 8);
+    ctx.save();
+    ctx.translate(15, pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("Dry-out heat flux q_cap (W/cm²)", 0, 0);
+    ctx.restore();
+  }
+
+  function renderTable() {
+    const tb = el("matTable");
+    tb.innerHTML = MATERIALS.map(m => {
+      const q1 = m.q1 !== null ? m.q1.toFixed(m.q1 < 10 ? 1 : 0) : calcQcapWcm2(m.phi, m.gamma, 1.0).toFixed(1);
+      const t30 = formatTime((30 * 30) / m.gamma);
+      const cls = m.id === activePreset ? ' class="active-row"' : "";
+      const kind = m.kind === "hier" ? "Hierarchical" : "Single-scale";
+      return "<tr" + cls + "><td>" + m.name + "</td><td>" + kind + "</td><td>" + m.phi.toFixed(3) + "</td><td>" + m.av.toFixed(1) + "</td><td>" + m.gamma.toFixed(m.gamma < 0.1 ? 3 : 2) + "</td><td>" + m.avG.toFixed(m.avG >= 100 ? 0 : 1) + "</td><td>" + q1 + " W/cm²</td><td>" + t30 + "</td></tr>";
+    }).join("");
+  }
+
+  function update() {
+    const s = getState();
+    el("rFlowOut").textContent = s.rFlow < 10 ? s.rFlow.toFixed(1) + " nm" : Math.round(s.rFlow) + " nm";
+    el("rWallOut").textContent = s.rWall < 10 ? s.rWall.toFixed(1) + " nm" : Math.round(s.rWall) + " nm";
+    el("phiOut").textContent = s.phi.toFixed(3);
+    el("tau2Out").textContent = s.tau2.toFixed(2);
+    el("heightOut").textContent = s.H + " mm";
+    el("rhOut").textContent = Math.round(s.rh * 100) + "%";
+
+    el("statGamma").textContent = (s.gamma < 0.1 ? s.gamma.toFixed(3) : s.gamma.toFixed(2)) + " mm²/s";
+    el("statFill").textContent = s.H + " mm rise: " + formatTime(s.tFill);
+    el("statAvG").textContent = (s.avG >= 100 ? s.avG.toFixed(0) : s.avG.toFixed(1)) + " m/s";
+    const ratioIdeal = s.avG / s.idealLimit;
+    el("statRatio").textContent = ratioIdeal.toFixed(2) + "× ideal capillary limit (" + s.idealLimit.toFixed(1) + " m/s)";
+    el("statQcap").textContent = (s.q1 >= 10 ? s.q1.toFixed(1) : s.q1.toFixed(2)) + " W/cm²";
+    el("statQratio").textContent = (s.q1 / 2.15).toFixed(1) + "× mesoporous Si film (L = 1 mm)";
+    const dT = TAMB - s.twb;
+    el("statCool").textContent = "−" + dT.toFixed(1) + " K";
+    el("statTwb").textContent = "Wet-bulb T_wb = " + s.twb.toFixed(1) + " °C (at 23 °C, " + Math.round(s.rh * 100) + "% RH)";
+
+    const qAtH = calcQcapWcm2(s.phi, s.gamma, s.H);
+    el("coolNote").textContent = "At L = 1 mm, your architecture can sustain up to " + s.q1.toFixed(1) + " W/cm² before capillary dry-out (and " + qAtH.toFixed(2) + " W/cm² across a full " + s.H + " mm height). In 23 °C room air at " + Math.round(s.rh * 100) + "% relative humidity, evaporation cools the wetted exterior by up to " + dT.toFixed(1) + " K to the wet-bulb limit (" + s.twb.toFixed(1) + " °C)—with zero pumps or moving parts.";
+
+    drawMap(s);
+    drawRise(s);
+    drawCooling(s);
+    renderTable();
+  }
+
+  function applyPreset(id) {
+    const m = MATERIALS.find(x => x.id === id);
+    if (!m) return;
+    activePreset = id;
+    lockSingle.checked = false;
+    rFlowIn.value = Math.log10(m.rFlow).toFixed(3);
+    rWallIn.value = Math.log10(m.rWall).toFixed(3);
+    phiIn.value = m.phi.toFixed(3);
+    tau2In.value = m.tau2.toFixed(2);
+    presets.forEach(b => b.classList.toggle("active", b.dataset.id === id));
+    update();
+  }
+
+  presets.forEach(b => b.addEventListener("click", () => applyPreset(b.dataset.id)));
+
+  rFlowIn.addEventListener("input", () => {
+    activePreset = null;
+    presets.forEach(b => b.classList.remove("active"));
+    if (lockSingle.checked) rWallIn.value = rFlowIn.value;
+    update();
+  });
+  rWallIn.addEventListener("input", () => {
+    activePreset = null;
+    presets.forEach(b => b.classList.remove("active"));
+    if (lockSingle.checked) rFlowIn.value = rWallIn.value;
+    update();
+  });
+  [phiIn, tau2In].forEach(inp => inp.addEventListener("input", () => {
+    activePreset = null;
+    presets.forEach(b => b.classList.remove("active"));
+    update();
+  }));
+  [heightIn, rhIn].forEach(inp => inp.addEventListener("input", update));
+  lockSingle.addEventListener("change", () => {
+    if (lockSingle.checked) {
+      activePreset = null;
+      presets.forEach(b => b.classList.remove("active"));
+      rWallIn.value = rFlowIn.value;
+    }
+    update();
+  });
+
+  window.addEventListener("resize", update);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+  applyPreset("silica10meso");
+})();
+</script>
+</body>
+</html>
