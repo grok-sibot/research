@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why faint X-ray fringes make lung dark-field images look too weak — Research Explorer, 25 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#respCanvas{height:330px}
+canvas#sensCanvas{height:330px}
+canvas#doseCanvas{height:300px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;margin-bottom:18px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.verdict{margin:14px 0 0;font-size:15px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+tr.active-row td{font-weight:600;color:var(--accent)}
+.table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">25 Dec 2026 · Medicine · Medical Physics</div>
+<h1>Why faint X-ray fringes make lung dark-field images look too weak</h1>
+<p class="lede">X-ray dark-field imaging reads the tiny air sacs of the lung by watching how much they blur a fine interference fringe. When scattering or a thick body part makes that fringe faint, random photon noise makes the measured dark-field signal sag below its true value—and this paper derives the exact size of that sag.</p>
+<p class="authors">Longchao Men, Peiyuan Guo, Jincheng Lu, Yan Xu, Hongxia Yin, Zhenchang Wang, Li Zhang &amp; Zhentian Wang</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Dark-field chest X-rays and CT can reveal emphysema from the way lung air sacs scatter X-rays, but when the interference fringes become faint the image quietly underestimates that scattering and can flatten real differences between healthy and damaged tissue. By deriving a closed-form “log-Rice” formula for this bias, the authors show how strong the fringe signal must be to keep it honest—at least 3.035 times the noise to retain 99% of local contrast—and how many X-ray photons each exposure needs.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Logarithmic Bias at Low First-Harmonic SNR in X-ray Grating Interferometry</strong></p>
+<p class="cite" style="margin:0">Longchao Men, Peiyuan Guo, Jincheng Lu, Yan Xu, Hongxia Yin, Zhenchang Wang, Li Zhang &amp; Zhentian Wang (Department of Engineering Physics, Tsinghua University, Beijing; Department of Radiology, Beijing Friendship Hospital, Capital Medical University, Beijing). arXiv preprint, submitted 22 December 2026 [physics.med-ph]. <a href="https://arxiv.org/abs/2612.37197">arXiv:2612.37197</a> · <a href="https://arxiv.org/pdf/2612.37197">PDF</a> · <a href="https://arxiv.org/html/2612.37197v1">HTML</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> A grating interferometer records a wiggly brightness curve as one grating is stepped. The average height of the wiggles (the DC level) falls when tissue absorbs X-rays; the size of the wiggles (the first-harmonic amplitude) falls when tissue both absorbs and scatters. The dark-field projection is the negative logarithm of how much the fringe visibility—wiggle size divided by average height—drops compared with an empty scan. Taking the length of a noisy wiggle vector always gives a value that is a bit too big, and the logarithm turns that into a dark-field value that is too small. The usual textbook (Taylor) estimate says this error nearly cancels, but that only holds when the wiggles are far above the noise. Treating the measured amplitude with the Rice distribution gives <code>½ Γ(0, x)</code> for the shift in the mean log amplitude, where <code>x = SNR₁²/2</code>, and this works all the way down to fringes buried in noise. In repeated lab measurements of aluminium from 4 to 10 mm thick, the log-Rice prediction matched the measured dark-field bias to within 2.5%, while the Taylor prediction stayed near zero (for 10 mm Al: measured −0.634, log-Rice −0.643, Taylor −0.00009).</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Interactive log-Rice dark-field explorer</h2>
+<p class="note" style="margin-top:-6px">Implements the paper’s high-SNR-reference limit (Eqs. 9–15): the flat-field reference is averaged enough that its own bias vanishes, as in the simulations (M<sub>r</sub> = 25 flat fields). N<sub>s</sub> = K·a<sub>0,s</sub> is the expected total photon count in the sample scan.</p>
+
+<div class="presets" role="group" aria-label="Scenario presets">
+  <button class="preset active" data-preset="paper">Paper’s fixed-count series (N<sub>s</sub> = 800, V̄<sub>r</sub> = 13.812%)</button>
+  <button class="preset" data-preset="lowdose">Low dose (N<sub>s</sub> = 200)</button>
+  <button class="preset" data-preset="highdose">High dose (N<sub>s</sub> = 20,000)</button>
+  <button class="preset" data-preset="lowvis">Low-visibility system (V̄<sub>r</sub> = 6%)</button>
+</div>
+
+<div class="controls">
+  <div>
+    <label for="ns"><span>Sample photon count N<sub>s</sub></span><output id="ns-o">800</output></label>
+    <input id="ns" type="range" min="1.7" max="5.3" step="0.01" value="2.9031">
+  </div>
+  <div>
+    <label for="vr"><span>Reference fringe visibility V̄<sub>r</sub></span><output id="vr-o">13.8%</output></label>
+    <input id="vr" type="range" min="3" max="40" step="0.1" value="13.812">
+  </div>
+  <div>
+    <label for="pd"><span>True dark-field projection p<sub>D</sub>*</span><output id="pd-o">0.85</output></label>
+    <input id="pd" type="range" min="0" max="4" step="0.01" value="0.85">
+  </div>
+  <div>
+    <label for="eta0"><span>Contrast to retain η<sub>0</sub></span><output id="eta0-o">99%</output></label>
+    <input id="eta0" type="range" min="50" max="99.9" step="0.1" value="99">
+  </div>
+  <div>
+    <label for="delta"><span>Absolute bias tolerance δ</span><output id="delta-o">0.05</output></label>
+    <input id="delta" type="range" min="0.005" max="0.5" step="0.005" value="0.05">
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="v" id="st-snr">—</div><div class="l">Sample first-harmonic SNR</div></div>
+  <div class="stat"><div class="v" id="st-bias">—</div><div class="l">Dark-field bias b(p<sub>D</sub>)</div></div>
+  <div class="stat"><div class="v" id="st-eta">—</div><div class="l">Local contrast retained η</div></div>
+  <div class="stat"><div class="v" id="st-nmin">—</div><div class="l">Photons needed for η<sub>0</sub></div></div>
+</div>
+<div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+
+<div class="grid" style="margin-top:20px">
+  <div class="plot">
+    <h3 class="plot-title">Dark-field response: measured mean vs. true projection</h3>
+    <canvas id="respCanvas" role="img" aria-label="Curve of the expected measured dark-field projection against the true dark-field projection, compared with the ideal diagonal and the saturation level"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c1)">Log-Rice mean response E(p̂<sub>D</sub>)</span>
+      <span style="--k:var(--muted)">Ideal (no bias)</span>
+      <span style="--k:var(--c2)">Saturation level</span>
+    </div>
+  </div>
+  <div class="plot">
+    <h3 class="plot-title">Contrast retained vs. first-harmonic SNR</h3>
+    <canvas id="sensCanvas" role="img" aria-label="Fraction of local dark-field contrast retained as a function of the sample first-harmonic signal-to-noise ratio"></canvas>
+    <div class="legend">
+      <span style="--k:var(--c3)">η = 1 − exp(−SNR₁²/2)</span>
+      <span style="--k:var(--c4)">Your η<sub>0</sub> target</span>
+      <span style="--k:var(--c1)">Current setting</span>
+    </div>
+  </div>
+</div>
+
+<div class="plot" style="margin-top:20px">
+  <h3 class="plot-title">Minimum sample photon count vs. true dark-field projection</h3>
+  <canvas id="doseCanvas" role="img" aria-label="Log-scale plot of the minimum expected sample photon count needed to retain the chosen contrast and to respect the bias tolerance, versus the true dark-field projection"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c4)">N<sub>s</sub><sup>min</sup> for contrast η<sub>0</sub> (Eq. 14b)</span>
+    <span style="--k:var(--c2)">N<sub>s</sub><sup>min</sup> for |bias| ≤ δ (Eq. 15a)</span>
+    <span style="--k:var(--c1)">Your N<sub>s</sub></span>
+  </div>
+</div>
+
+<div class="table-wrap" style="margin-top:20px">
+  <table>
+    <thead>
+      <tr><th>Quantity</th><th>Value</th></tr>
+    </thead>
+    <tbody id="tblBody"></tbody>
+  </table>
+</div>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How to use it</h2>
+<ul>
+  <li><strong>Start with the paper’s scenario.</strong> The default preset uses N<sub>s</sub> = 800 and V̄<sub>r</sub> = 13.812% (Fig. 5). At p<sub>D</sub>* = 0 the sample fringe SNR is 2.76 and 97.8% of local contrast survives; slide <strong>p<sub>D</sub>*</strong> to about 0.85 and watch contrast retention fall to one half as the response bends away from the ideal diagonal.</li>
+  <li><strong>See the signal saturate.</strong> Push <strong>p<sub>D</sub>*</strong> toward 4. The blue response curve flattens at the dashed saturation level (0.958 in the paper’s setting): beyond that point, more scattering no longer shows up as a larger dark-field reading.</li>
+  <li><strong>Change the dose.</strong> Try <em>Low dose</em> and <em>High dose</em>. More photons lift the saturation ceiling (it grows like ½ ln N<sub>s</sub>) and move the bend to larger p<sub>D</sub>*, which is why the required count grows as e<sup>2p<sub>D</sub>*</sup>.</li>
+  <li><strong>Plan an exposure.</strong> Set <strong>Contrast to retain</strong> and <strong>Absolute bias tolerance</strong>; the bottom plot shows the photon count needed at each p<sub>D</sub>*, and the verdict says whether your current N<sub>s</sub> meets both targets. Retaining 99% of contrast needs 6.64× the photons needed for 50%.</li>
+  <li><strong>Weaker gratings.</strong> The <em>Low-visibility system</em> preset shows how a lower reference visibility pushes the fringe SNR down and the bias up, even at the same dose.</li>
+</ul>
+</section>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">Plain-language summary &amp; the maths</h2>
+<p>Think of the fringe as an arrow on a clock face: its length is the fringe amplitude and its direction is the fringe phase. Photon noise jiggles the tip of the arrow. The measured amplitude is the distance from the centre to the jiggled tip, and a distance can never be negative, so on average the measured amplitude is larger than the true one—especially when the true arrow is short. The dark-field projection uses the logarithm of that amplitude, so an amplitude that reads too large makes the dark-field signal read too small. The Rice distribution describes exactly how far a jiggled arrow’s length lands from the truth, and its average logarithm is shifted by half of Γ(0, x), the upper incomplete gamma function.</p>
+<div class="eq">SNR<sub>1,s</sub> = V̄<sub>r</sub> √(N<sub>s</sub>/2) · e<sup>−p<sub>D</sub>*</sup>, &nbsp;&nbsp; x<sub>s</sub> = SNR<sub>1,s</sub>² / 2</div>
+<div class="eq">E(p̂<sub>D</sub>) ≃ p<sub>D</sub>* − ½ Γ(0, x<sub>s</sub>) − 1/(2N<sub>s</sub>) &nbsp;&nbsp;(Eq. 11)</div>
+<div class="eq">p<sub>D,sat</sub> ≃ ½ [γ + ln(N<sub>s</sub> V̄<sub>r</sub>² / 4)] − 1/(2N<sub>s</sub>) &nbsp;&nbsp;(Eq. 12, γ = 0.5772…)</div>
+<div class="eq">η = 1 − exp(−SNR<sub>1,s</sub>² / 2) &nbsp;&nbsp;(Eq. 13), &nbsp;&nbsp; SNR<sub>1,s</sub> ≥ √(−2 ln(1 − η<sub>0</sub>)) &nbsp;&nbsp;(Eq. 14a)</div>
+<div class="eq">N<sub>s</sub><sup>min</sup>(p<sub>D</sub>*, η<sub>0</sub>) = −4 ln(1 − η<sub>0</sub>) / V̄<sub>r</sub>² · e<sup>2p<sub>D</sub>*</sup> &nbsp;&nbsp;(Eq. 14b)</div>
+<div class="eq">|b<sub>p<sub>D</sub></sub>| = ½ Γ(0, x<sub>s</sub>) + 1/(2N<sub>s</sub>) ≤ δ &nbsp;&nbsp;(Eq. 15a)</div>
+<p class="note">Γ(0, x) = ∫<sub>x</sub><sup>∞</sup> e<sup>−q</sup> dq / q. The thresholds quoted by the paper follow directly: η<sub>0</sub> = 50% needs SNR₁ ≥ 1.177 and η<sub>0</sub> = 99% needs SNR₁ ≥ 3.035. The bias-tolerance curve in the dose plot is found numerically as the smallest N<sub>s</sub> satisfying Eq. 15a at each p<sub>D</sub>*, holding the sample visibility V̄<sub>s</sub> = V̄<sub>r</sub> e<sup>−p<sub>D</sub>*</sup> fixed.</p>
+</section>
+
+<section class="card" aria-labelledby="tbl2-h">
+<h2 id="tbl2-h">Lab check: aluminium thickness series (paper Table 2)</h2>
+<p class="note" style="margin-top:-6px">Signed dark-field bias measured from 256 repeated scans at each thickness, compared with the two predictions (values as printed in the paper).</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Al thickness</th><th>Measured</th><th>Log-Rice</th><th>Taylor</th></tr></thead>
+  <tbody>
+    <tr><td>2 mm</td><td>−1.21 × 10<sup>−4</sup></td><td>−4.38 × 10<sup>−5</sup></td><td>−3.79 × 10<sup>−5</sup></td></tr>
+    <tr><td>4 mm</td><td>−5.440 × 10<sup>−3</sup></td><td>−5.573 × 10<sup>−3</sup></td><td>−5.019 × 10<sup>−5</sup></td></tr>
+    <tr><td>6 mm</td><td>−0.10485</td><td>−0.10630</td><td>−6.303 × 10<sup>−5</sup></td></tr>
+    <tr><td>8 mm</td><td>−0.33158</td><td>−0.33523</td><td>−7.707 × 10<sup>−5</sup></td></tr>
+    <tr><td>10 mm</td><td>−0.63380</td><td>−0.64299</td><td>−9.273 × 10<sup>−5</sup></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const EG = 0.5772156649015329; // Euler–Mascheroni constant
+
+  // Upper incomplete gamma Gamma(0, x) = E1(x)
+  function e1(x) {
+    if (!(x > 0)) return Infinity;
+    if (x > 740) return 0;
+    if (x < 1) {
+      let sum = -EG - Math.log(x), term = 1;
+      for (let k = 1; k < 200; k++) {
+        term *= -x / k;
+        sum -= term / k;
+        if (Math.abs(term / k) < 1e-17 * Math.abs(sum)) break;
+      }
+      return sum;
+    }
+    const tiny = 1e-300;
+    let b = x + 1, c = 1 / tiny, d = 1 / b, h = d;
+    for (let i = 1; i < 300; i++) {
+      const an = -i * i, bn = b + 2;
+      d = bn + an * d; if (Math.abs(d) < tiny) d = tiny;
+      c = bn + an / c; if (Math.abs(c) < tiny) c = tiny;
+      d = 1 / d;
+      const del = c * d;
+      h *= del; b = bn;
+      if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return h * Math.exp(-x);
+  }
+
+  const $ = id => document.getElementById(id);
+  const nsIn = $("ns"), vrIn = $("vr"), pdIn = $("pd"), etaIn = $("eta0"), delIn = $("delta");
+  const presets = Array.from(document.querySelectorAll(".preset"));
+
+  const PRESETS = {
+    paper:    { logNs: Math.log10(800),   vr: 13.812, pd: 0.85 },
+    lowdose:  { logNs: Math.log10(200),   vr: 13.812, pd: 0.85 },
+    highdose: { logNs: Math.log10(20000), vr: 13.812, pd: 0.85 },
+    lowvis:   { logNs: Math.log10(800),   vr: 6,      pd: 0.85 }
+  };
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function snr1(Ns, Vr, pd) { return Vr * Math.sqrt(Ns / 2) * Math.exp(-pd); }
+  function biasD(Ns, Vr, pd) {
+    const s = snr1(Ns, Vr, pd);
+    return -0.5 * e1(s * s / 2) - 1 / (2 * Ns);
+  }
+  function response(Ns, Vr, pd) { return pd + biasD(Ns, Vr, pd); }
+  function saturation(Ns, Vr) { return 0.5 * (EG + Math.log(Ns * Vr * Vr / 4)) - 1 / (2 * Ns); }
+  function sensitivity(Ns, Vr, pd) { const s = snr1(Ns, Vr, pd); return 1 - Math.exp(-s * s / 2); }
+
+  // Smallest Ns at which |bias| <= delta for fixed sample visibility Vs = Vr e^{-pd}
+  function nMinBias(Vs, delta) {
+    const f = Ns => 0.5 * e1(Ns * Vs * Vs / 4) + 1 / (2 * Ns) - delta;
+    let lo = 1e-3, hi = 1e12;
+    if (f(hi) > 0) return Infinity;
+    if (f(lo) <= 0) return lo;
+    for (let i = 0; i < 200; i++) {
+      const m = Math.sqrt(lo * hi);
+      if (f(m) > 0) lo = m; else hi = m;
+    }
+    return Math.sqrt(lo * hi);
+  }
+  function nMinContrast(Vr, pd, eta0) { return -4 * Math.log(1 - eta0) / (Vr * Vr) * Math.exp(2 * pd); }
+
+  function fmtCount(n) {
+    if (!isFinite(n)) return "—";
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 2) + " M";
+    if (n >= 10000) return Math.round(n).toLocaleString("en-US");
+    if (n >= 100) return Math.round(n).toLocaleString("en-US");
+    return n.toFixed(1);
+  }
+  function fmtBias(b) {
+    if (!isFinite(b)) return "—";
+    if (b !== 0 && Math.abs(b) < 1e-3) return b.toExponential(2);
+    return b.toFixed(3);
+  }
+
+  function getState() {
+    const Ns = Math.pow(10, parseFloat(nsIn.value));
+    const Vr = parseFloat(vrIn.value) / 100;
+    const pd = parseFloat(pdIn.value);
+    const eta0 = parseFloat(etaIn.value) / 100;
+    const delta = parseFloat(delIn.value);
+    const s = snr1(Ns, Vr, pd);
+    const Vs = Vr * Math.exp(-pd);
+    return {
+      Ns, Vr, pd, eta0, delta, snr: s, x: s * s / 2, Vs,
+      bias: biasD(Ns, Vr, pd),
+      resp: response(Ns, Vr, pd),
+      sat: saturation(Ns, Vr),
+      eta: sensitivity(Ns, Vr, pd),
+      snrEta: Math.sqrt(-2 * Math.log(1 - eta0)),
+      nEta: nMinContrast(Vr, pd, eta0),
+      nBias: nMinBias(Vs, delta),
+      dcSnr: Math.sqrt(Ns)
+    };
+  }
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  const FONT = "-apple-system, BlinkMacSystemFont, sans-serif";
+
+  function drawAxes(ctx, pad, pw, ph, xs, ys, tx, ty, xLabel, yLabel, xFmt, yFmt) {
+    const cMuted = cssVar("--muted"), cGrid = cssVar("--grid");
+    ctx.lineWidth = 1; ctx.strokeStyle = cGrid;
+    ctx.fillStyle = cMuted; ctx.font = "11px " + FONT;
+    xs.forEach(v => {
+      const x = tx(v);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillText(xFmt(v), x, pad.t + ph + 16);
+    });
+    ys.forEach(v => {
+      const y = ty(v);
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillText(yFmt(v), pad.l - 8, y + 4);
+    });
+    ctx.fillStyle = cMuted; ctx.font = "12px " + FONT;
+    ctx.textAlign = "center"; ctx.fillText(xLabel, pad.l + pw / 2, pad.t + ph + 34);
+    ctx.save();
+    ctx.translate(14, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+
+  function drawResponse(s) {
+    const { ctx, w, h } = setupCanvas($("respCanvas"));
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), cMuted = cssVar("--muted"), cText = cssVar("--text");
+    const pad = { l: 54, r: 18, t: 18, b: 44 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const xMax = 4;
+    let yMax = Math.max(1, s.sat * 1.15, 0.5);
+    yMax = Math.ceil(yMax * 2) / 2;
+    const yMin = Math.min(0, response(s.Ns, s.Vr, 0)) - 0.05;
+    const tx = v => pad.l + (v / xMax) * pw;
+    const ty = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+    const step = yMax > 4 ? 1 : 0.5;
+    const ys = []; for (let v = 0; v <= yMax + 1e-9; v += step) ys.push(+v.toFixed(2));
+    drawAxes(ctx, pad, pw, ph, [0, 1, 2, 3, 4], ys, tx, ty, "True dark-field projection pD*", "Mean measured p̂D", v => String(v), v => String(v));
+
+    // ideal diagonal
+    ctx.save();
+    ctx.strokeStyle = cMuted; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(tx(0), ty(0)); ctx.lineTo(tx(Math.min(xMax, yMax)), ty(Math.min(xMax, yMax))); ctx.stroke();
+    // saturation
+    ctx.strokeStyle = c2; ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, ty(s.sat)); ctx.lineTo(pad.l + pw, ty(s.sat)); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = c2; ctx.font = "600 11px " + FONT; ctx.textAlign = "right";
+    ctx.fillText("saturation " + s.sat.toFixed(3), pad.l + pw - 4, ty(s.sat) - 6);
+
+    // response curve
+    ctx.strokeStyle = c1; ctx.lineWidth = 2.5; ctx.beginPath();
+    const N = 240;
+    for (let i = 0; i <= N; i++) {
+      const p = (i / N) * xMax;
+      const y = response(s.Ns, s.Vr, p);
+      const yy = Math.max(yMin, Math.min(yMax, y));
+      if (i === 0) ctx.moveTo(tx(p), ty(yy)); else ctx.lineTo(tx(p), ty(yy));
+    }
+    ctx.stroke();
+
+    // current point with bias drop line
+    const cx = tx(s.pd), cyIdeal = ty(Math.min(yMax, s.pd)), cy = ty(Math.max(yMin, s.resp));
+    ctx.save(); ctx.strokeStyle = c2; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(cx, cyIdeal); ctx.lineTo(cx, cy); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = cssVar("--card-solid");
+    ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = cText; ctx.font = "600 11px " + FONT;
+    const lab = "bias " + fmtBias(s.bias);
+    ctx.textAlign = cx > pad.l + pw * 0.7 ? "right" : "left";
+    ctx.fillText(lab, cx + (ctx.textAlign === "right" ? -10 : 10), Math.min(pad.t + ph - 4, cy + 16));
+  }
+
+  function drawSensitivity(s) {
+    const { ctx, w, h } = setupCanvas($("sensCanvas"));
+    const c1 = cssVar("--c1"), c3 = cssVar("--c3"), c4 = cssVar("--c4"), cMuted = cssVar("--muted");
+    const pad = { l: 54, r: 18, t: 18, b: 44 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const xMax = 5;
+    const tx = v => pad.l + (Math.min(v, xMax) / xMax) * pw;
+    const ty = v => pad.t + (1 - v) * ph;
+    drawAxes(ctx, pad, pw, ph, [0, 1, 2, 3, 4, 5], [0, 0.25, 0.5, 0.75, 1], tx, ty, "Sample first-harmonic SNR", "Contrast retained η", v => String(v), v => (v * 100) + "%");
+
+    // target line
+    ctx.save();
+    ctx.strokeStyle = c4; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, ty(s.eta0)); ctx.lineTo(pad.l + pw, ty(s.eta0)); ctx.stroke();
+    ctx.strokeStyle = cMuted; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(tx(s.snrEta), ty(s.eta0)); ctx.lineTo(tx(s.snrEta), pad.t + ph); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = c4; ctx.font = "600 11px " + FONT; ctx.textAlign = "left";
+    ctx.fillText("η₀ = " + (s.eta0 * 100).toFixed(1) + "% needs SNR ≥ " + s.snrEta.toFixed(3), tx(s.snrEta) + 6, pad.t + ph - 8);
+
+    ctx.strokeStyle = c3; ctx.lineWidth = 2.5; ctx.beginPath();
+    const N = 240;
+    for (let i = 0; i <= N; i++) {
+      const v = (i / N) * xMax;
+      const y = 1 - Math.exp(-v * v / 2);
+      if (i === 0) ctx.moveTo(tx(v), ty(y)); else ctx.lineTo(tx(v), ty(y));
+    }
+    ctx.stroke();
+
+    const cx = tx(s.snr), cy = ty(s.eta);
+    ctx.save(); ctx.strokeStyle = c1; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, pad.t + ph); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = cssVar("--card-solid");
+    ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+    if (s.snr > xMax) {
+      ctx.fillStyle = c1; ctx.font = "600 11px " + FONT; ctx.textAlign = "right";
+      ctx.fillText("SNR " + s.snr.toFixed(2) + " →", pad.l + pw - 4, cy - 8);
+    }
+  }
+
+  function drawDose(s) {
+    const { ctx, w, h } = setupCanvas($("doseCanvas"));
+    const c1 = cssVar("--c1"), c2 = cssVar("--c2"), c4 = cssVar("--c4");
+    const pad = { l: 62, r: 18, t: 18, b: 44 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const xMax = 4;
+    const pts = [];
+    for (let i = 0; i <= 80; i++) {
+      const p = (i / 80) * xMax;
+      pts.push({ p, a: nMinContrast(s.Vr, p, s.eta0), b: nMinBias(s.Vr * Math.exp(-p), s.delta) });
+    }
+    let lo = Math.log10(s.Ns), hi = lo;
+    pts.forEach(q => { [q.a, q.b].forEach(v => { if (isFinite(v) && v > 0) { lo = Math.min(lo, Math.log10(v)); hi = Math.max(hi, Math.log10(v)); } }); });
+    let eLo = Math.floor(lo - 0.2), eHi = Math.ceil(hi + 0.2);
+    if (eHi - eLo < 2) eHi = eLo + 2;
+    const tx = v => pad.l + (v / xMax) * pw;
+    const ty = v => pad.t + (1 - (Math.log10(Math.max(v, 1e-12)) - eLo) / (eHi - eLo)) * ph;
+    const ys = [];
+    const stride = Math.max(1, Math.ceil((eHi - eLo) / 7));
+    for (let e = eLo; e <= eHi; e += stride) ys.push(Math.pow(10, e));
+    const sup = n => String(n).replace(/-/g, "⁻").replace(/[0-9]/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+d]);
+    drawAxes(ctx, pad, pw, ph, [0, 1, 2, 3, 4], ys, tx, ty, "True dark-field projection pD*", "Sample photons Ns", v => String(v),
+      v => { const e = Math.round(Math.log10(v)); return e >= 0 && e <= 4 ? v.toLocaleString("en-US") : "10" + sup(e); });
+
+    function curve(key, color, dash) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.setLineDash(dash);
+      ctx.beginPath(); let started = false;
+      pts.forEach(q => {
+        const v = q[key];
+        if (!isFinite(v) || v <= 0) { started = false; return; }
+        const y = ty(v);
+        if (!started) { ctx.moveTo(tx(q.p), y); started = true; } else ctx.lineTo(tx(q.p), y);
+      });
+      ctx.stroke(); ctx.restore();
+    }
+    curve("a", c4, []);
+    curve("b", c2, [6, 4]);
+
+    // current Ns
+    ctx.save(); ctx.strokeStyle = c1; ctx.lineWidth = 1.5; ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, ty(s.Ns)); ctx.lineTo(pad.l + pw, ty(s.Ns)); ctx.stroke(); ctx.restore();
+    const cx = tx(s.pd), cy = ty(s.Ns);
+    ctx.fillStyle = cssVar("--card-solid");
+    ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function renderTable(s) {
+    const rows = [
+      ["Sample visibility V̄s = V̄r e^(−pD*)", (s.Vs * 100).toFixed(2) + "%"],
+      ["Sample DC SNR √Ns", s.dcSnr.toFixed(1)],
+      ["Rice parameter xs = SNR₁²/2", s.x < 1e-3 ? s.x.toExponential(2) : s.x.toFixed(3)],
+      ["Mean measured dark-field E(p̂D)", s.resp.toFixed(3)],
+      ["Saturation level pD,sat", s.sat.toFixed(3)],
+      ["SNR needed for η₀ (Eq. 14a)", s.snrEta.toFixed(3)],
+      ["Photons needed for |bias| ≤ δ", fmtCount(s.nBias)],
+      ["Taylor-model dark-field bias −1/(2Ns)", fmtBias(-1 / (2 * s.Ns))]
+    ];
+    $("tblBody").innerHTML = rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("");
+  }
+
+  function update() {
+    const s = getState();
+    $("ns-o").textContent = fmtCount(s.Ns);
+    $("vr-o").textContent = (s.Vr * 100).toFixed(1) + "%";
+    $("pd-o").textContent = s.pd.toFixed(2);
+    $("eta0-o").textContent = (s.eta0 * 100).toFixed(1) + "%";
+    $("delta-o").textContent = s.delta.toFixed(3);
+    $("st-snr").textContent = s.snr >= 100 ? s.snr.toFixed(0) : s.snr.toFixed(2);
+    $("st-bias").textContent = fmtBias(s.bias);
+    $("st-eta").textContent = (s.eta * 100).toFixed(1) + "%";
+    $("st-nmin").textContent = fmtCount(s.nEta);
+
+    const need = Math.max(s.nEta, s.nBias);
+    const okC = s.eta >= s.eta0 - 1e-12;
+    const okB = Math.abs(s.bias) <= s.delta + 1e-12;
+    let msg;
+    if (okC && okB) {
+      msg = "✓ This exposure keeps " + (s.eta * 100).toFixed(1) + "% of local contrast and the absolute bias (" + fmtBias(s.bias) + ") is within δ = " + s.delta.toFixed(3) + ".";
+    } else {
+      const fails = [];
+      if (!okC) fails.push("only " + (s.eta * 100).toFixed(1) + "% of local contrast is retained (target " + (s.eta0 * 100).toFixed(1) + "%)");
+      if (!okB) fails.push("the absolute bias " + fmtBias(s.bias) + " exceeds δ = " + s.delta.toFixed(3));
+      msg = "✗ At pD* = " + s.pd.toFixed(2) + ", " + fails.join(" and ") + ". Meeting both targets here needs about " + fmtCount(need) + " sample photons (" + (need / s.Ns).toFixed(need / s.Ns >= 10 ? 0 : 1) + "× the current count).";
+    }
+    $("verdict").textContent = msg;
+
+    drawResponse(s);
+    drawSensitivity(s);
+    drawDose(s);
+    renderTable(s);
+  }
+
+  function clearPresets() { presets.forEach(b => b.classList.remove("active")); }
+  presets.forEach(b => b.addEventListener("click", () => {
+    const p = PRESETS[b.dataset.preset];
+    if (!p) return;
+    nsIn.value = p.logNs.toFixed(4);
+    vrIn.value = String(p.vr);
+    pdIn.value = String(p.pd);
+    clearPresets(); b.classList.add("active");
+    update();
+  }));
+  [nsIn, vrIn, pdIn, etaIn, delIn].forEach(inp => inp.addEventListener("input", () => { clearPresets(); update(); }));
+  window.addEventListener("resize", update);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+  update();
+})();
+</script>
+</body>
+</html>
