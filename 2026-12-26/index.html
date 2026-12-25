@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Writing an algorithm straight into a transformer’s weights — Research Explorer, 26 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+:root{
+  --m0:#0071e3;
+  --m1:#30b0c7;
+  --m2:#af52de;
+  --goal:#34c759;
+  --start:#0071e3;
+  --path:#ff9f0a;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --m0:#2997ff;
+    --m1:#40c8e0;
+    --m2:#bf5af2;
+    --goal:#30d158;
+    --start:#2997ff;
+    --path:#ffd60a;
+  }
+}
+canvas#mazeCanvas{height:420px;cursor:pointer;touch-action:manipulation}
+canvas#snapCanvas{height:270px}
+canvas#benchCanvas{height:270px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 16px}
+.btn{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:7px 14px;cursor:pointer}
+.btn:hover,.btn.active{border-color:var(--accent);font-weight:600}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.9}
+.sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+label span{flex:1}
+label output{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:21px}
+.verdict{margin:14px 0 0;font-size:15px;padding:12px 16px;border-radius:var(--radius-inner);background:var(--accent-soft)}
+.verdict.bad{background:rgba(255,59,48,.12);color:var(--text)}
+.table-wrap{overflow-x:auto}
+tr.hi td{font-weight:600;color:var(--accent)}
+.cell-hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">26 Dec 2026 · AI · Looped Transformers</div>
+<h1>Writing an algorithm straight into a transformer’s weights</h1>
+<p class="lede">Large language models can explain breadth-first search cleanly yet stumble when executing it step-by-step in text. Instead of training a network by gradient descent, this paper has an LLM compile one exact algorithmic step into a single looped transformer block—solving 100% of test mazes with 20K weights (and even 928 weights) while gradient descent on the same architecture solves 0%.</p>
+<p class="authors">Abdelrahman Elsayed, Ahmed Heakl, Abdelrahman Shaker, Fahad Khan &amp; Salman Khan</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Gradient descent on a 20K-weight looped transformer solves 0% of Maze-Hard—even when widened 16× and trained with 1,690 PFLOPs—because exact multi-step algorithms sit on a razor-sharp peak in weight space that small perturbations destroy. Having an LLM write the exact attention lookup and ReLU snapping weights directly reaches 100% accuracy across nine reasoning benchmarks for $1–$37 in tokens each and generalizes unchanged up to 100,000 × 100,000 mazes.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning</strong></p>
+<p class="cite" style="margin:0">Abdelrahman Elsayed, Ahmed Heakl, Abdelrahman Shaker, Fahad Khan &amp; Salman Khan (Mohamed bin Zayed University of Artificial Intelligence, Abu Dhabi, UAE). arXiv preprint, submitted 24 December 2026 [cs.LG, cs.AI, cs.CL]. <a href="https://arxiv.org/abs/2612.41432">arXiv:2612.41432</a> · <a href="https://arxiv.org/pdf/2612.41432">PDF</a> · <a href="https://arxiv.org/html/2612.41432v1">HTML</a> · <a href="https://github.com/mbzuai-oryx/LoopedWSP">Code</a></p>
+<p style="margin-top:14px"><strong>In plain language:</strong> Each cell of a maze is one token holding 35 numbers: its coordinates and type (wall, start, goal), an 8-flag search state, and a 20-slot scratchpad. In every loop, four attention heads read the four neighboring cells using exact coordinate matching (<code>score = −s‖p_u − (p_c + δ)‖²</code>), and a ReLU MLP updates three things: a breadth-first wave spreading from the goal (storing distance modulo 3 in three binary flags), a one-hot arrow pointing one step closer to the goal, and a path flag that walks from start to goal along those arrows. Every update passes through a two-neuron ReLU snap <code>τ(z) = ReLU(z) − ReLU(z − 1)</code> with a 0.5 safety margin, erasing small errors on every loop so the block can repeat hundreds or thousands of times without drifting.</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Live looped maze transformer</h2>
+<p class="note" style="margin-top:0">This canvas runs the paper’s exact equations (Eqs. 1, 5–10): 2D coordinate-lookup attention followed by the mod-3 wave, pointer, path, and clean-up MLP. Click any interior cell to toggle a wall.</p>
+
+<div class="toolbar" role="group" aria-label="Simulation controls">
+  <button class="btn primary" id="playBtn" type="button">Play</button>
+  <button class="btn" id="stepBtn" type="button">Step +1</button>
+  <button class="btn" id="resetBtn" type="button">Reset</button>
+  <button class="btn" id="newMazeBtn" type="button">New maze</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="btn size-btn" data-size="11" type="button">11×11</button>
+  <button class="btn size-btn active" data-size="15" type="button">15×15</button>
+  <button class="btn size-btn" data-size="21" type="button">21×21</button>
+</div>
+
+<canvas id="mazeCanvas" aria-label="Interactive looped transformer maze solver"></canvas>
+<div class="legend">
+  <span><i style="background:var(--start)"></i>Start (S)</span>
+  <span><i style="background:var(--goal)"></i>Goal (G)</span>
+  <span><i style="background:var(--m0)"></i>d ≡ 0 (mod 3)</span>
+  <span><i style="background:var(--m1)"></i>d ≡ 1 (mod 3)</span>
+  <span><i style="background:var(--m2)"></i>d ≡ 2 (mod 3)</span>
+  <span><i style="background:var(--path)"></i>Shortest path (o)</span>
+</div>
+<p class="cell-hint" id="cellInspect">Hover or click any interior cell to inspect its hidden state or toggle a wall.</p>
+
+<div class="controls" style="margin-top:16px">
+  <div>
+    <label for="loopSlider"><span>Loop iteration t</span><output id="loopOut">0</output></label>
+    <input id="loopSlider" type="range" min="0" max="80" step="1" value="0">
+  </div>
+  <div>
+    <label for="sharpSlider"><span>Attention sharpness s (Eq. 5)</span><output id="sharpOut">100</output></label>
+    <input id="sharpSlider" type="range" min="0.5" max="100" step="0.5" value="100">
+  </div>
+  <div>
+    <label for="noiseSlider"><span>Per-loop pre-activation noise ε</span><output id="noiseOut">0.00</output></label>
+    <input id="noiseSlider" type="range" min="0" max="0.8" step="0.02" value="0">
+  </div>
+  <div style="display:flex;align-items:center;padding-top:14px">
+    <label class="toggle"><input id="snapToggle" type="checkbox" checked><span>ReLU snapping τ(z) (Eq. 1, margin 0.5)</span></label>
+  </div>
+</div>
+
+<div class="stats" style="margin-top:16px">
+  <div class="stat"><div class="v" id="stLoop">0 / 0</div><div class="l">Loop t / 2D</div></div>
+  <div class="stat"><div class="v" id="stPhase">Wave</div><div class="l">Current phase</div></div>
+  <div class="stat"><div class="v" id="stDist">—</div><div class="l">Shortest path D</div></div>
+  <div class="stat"><div class="v" id="stDrift">0.000</div><div class="l">Max state drift</div></div>
+</div>
+
+<p class="verdict" id="verdictBox">Running exact written weights: attention weight on each neighbor is 1.000000 and snapping holds state drift at 0.</p>
+</section>
+
+<div class="grid">
+  <section class="card" aria-labelledby="snap-h">
+    <h2 id="snap-h">Why errors do not accumulate</h2>
+    <p class="plot-title">Snapping τ(z) = ReLU(z) − ReLU(z − 1) vs. current noise ε</p>
+    <canvas id="snapCanvas" aria-label="Plot of ReLU snapping function and 0.5 safety margin"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--c1)"></i>Snapping τ(z)</span>
+      <span><i style="background:var(--c2)"></i>Unsnapped ramp</span>
+      <span><i style="background:var(--goal)"></i>Safe bands (z ≤ −0.5, z ≥ 1.5)</span>
+    </div>
+    <p class="note" style="margin-top:12px">The written weights keep every true-0 pre-activation at <code>z ≤ −0.5</code> and every true-1 pre-activation at <code>z ≥ 1.5</code>. Any per-loop error <code>|ε| &lt; 0.5</code> stays inside the flat region of <code>τ(z)</code> and is wiped out on every loop—so running <code>R</code>, <code>2R</code>, or <code>4R</code> loops returns the exact same maze solution.</p>
+  </section>
+
+  <section class="card" aria-labelledby="bench-h">
+    <h2 id="bench-h">Written weights vs. gradient descent</h2>
+    <p class="plot-title">Maze-Hard (30×30) test accuracy (%)</p>
+    <canvas id="benchCanvas" aria-label="Bar chart comparing Maze-Hard accuracy of written weights, trained models, and LLMs"></canvas>
+    <p class="note" style="margin-top:12px">On the exact same 20K-weight architecture, gradient descent from random weights solves <strong>0%</strong> (even 16× wider with 1,690 PFLOPs). Providing written Q,K attention weights lifts GD to 45.4%; providing all attention weights plus per-loop rounding reaches 97.7%. Blending just <code>λ ≥ 10⁻⁴</code> random weights into the written solution drops accuracy from 100% to 0%.</p>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">The exact block equations</h2>
+<p>Each cell <code>c</code> has integer grid coordinates <code>p_c = (r, col)</code>, three visited flags <code>m₀, m₁, m₂</code> encoding <code>d(c) mod 3</code>, four pointer flags <code>π_δ</code> (down, left, right, up), and a path flag <code>on(c)</code>.</p>
+<div class="math">1. Exact lookup (Eq. 5):   score(c, u) = −s ‖p_u − (p_c + δ)‖² = (2s(p_c + δ), −s) · (p_u, ‖p_u‖²) − s‖p_c + δ‖²
+2. Snapping (Eq. 1):       τ(z) = ReLU(z) − ReLU(z − 1)     (0 for z ≤ 0, 1 for z ≥ 1; margin 0.5)
+3. Wave (Eq. 6):           m_{k+1}(c) += τ( 2·a_k(c) − 8·b(c) − 0.5 )
+4. Pointers (Eq. 7):       π_{δ_j}(c)  = Σ_k τ( 2·m_k(c) + 2·m_{k−1}(u_{δ_j}) − 2·e_{jk}(c) − 2.5 )
+5. Path (Eq. 8):           on(c)      += Σ_δ τ( 2·on(u_δ) + 2·π_{−δ}(u_δ) − 2·on(c) − 2.5 )
+6. Clean-up (Eq. 9):       x          += ReLU(−x) − ReLU(x)  →  0  (clears the 20-entry neighbor buffer)</div>
+
+<div class="table-wrap" style="margin-top:14px">
+<table>
+  <thead>
+    <tr><th>Model / method</th><th>Weights</th><th>Maze-Hard</th><th>10-task avg</th><th>Longer-than-checked avg</th></tr>
+  </thead>
+  <tbody>
+    <tr class="hi"><td>Written Transformer (this paper)</td><td>20K (min 928)</td><td>100%</td><td>100%</td><td>100%</td></tr>
+    <tr><td>LDT (trained baseline)</td><td>~1.8M (90×)</td><td>99.8%</td><td>—</td><td>—</td></tr>
+    <tr><td>EBR (trained baseline)</td><td>1.8M</td><td>93.5%</td><td>42.0%</td><td>14.1%</td></tr>
+    <tr><td>TRM (trained baseline)</td><td>5–7M</td><td>91.6%</td><td>43.9%</td><td>11.8%</td></tr>
+    <tr><td>GPT-6.2 Sol (in text, no training)</td><td>—</td><td>94.0%</td><td>87.0%</td><td>100%</td></tr>
+    <tr><td>Claude Opus 5.5 (in text, no training)</td><td>—</td><td>26.0%</td><td>81.3%</td><td>94.0%</td></tr>
+    <tr><td>Same architecture, gradient descent</td><td>20K–16×</td><td>0.0%</td><td>12.6%</td><td>12.2%</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<ul>
+  <li><strong>Test fixed-point stability:</strong> Scrub the <strong>Loop iteration t</strong> slider all the way past <code>2D</code> to <code>2R</code>. Because the wave, pointers, and path all saturate to exact binary fixed points, extra loops never corrupt the answer.</li>
+  <li><strong>Break and rescue the loop:</strong> Raise <strong>Per-loop noise ε</strong> to <code>0.30</code> with snapping checked—state drift stays <code>0.000</code> and the shortest path still solves cleanly. Now uncheck <strong>ReLU snapping τ(z)</strong> (or push <code>ε ≥ 0.50</code>) to watch tiny per-loop errors compound into chaos across loops.</li>
+  <li><strong>Watch attention leakage:</strong> Lower <strong>Attention sharpness s</strong> from <code>100</code> down toward <code>1.5</code> to see softmax weight bleed onto non-neighbor cells until the wave loses its clean mod-3 structure.</li>
+  <li><strong>Practical takeaway:</strong> Looped weight-space programming turns an LLM’s algorithmic knowledge into tiny, verifiable, length-generalizing neural modules—and gives interpretability and optimization researchers exact, known-ground-truth transformer weights to test their tools on.</li>
+</ul>
+</section>
+</main>
+
+<script>
+(() => {
+  const DIRS = [
+    { dr: 1, dc: 0, opp: 3, sym: "↓" },
+    { dr: 0, dc: -1, opp: 2, sym: "←" },
+    { dr: 0, dc: 1, opp: 1, sym: "→" },
+    { dr: -1, dc: 0, opp: 0, sym: "↑" },
+  ];
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  let gridSize = 15;
+  let mazeSeed = 20261226;
+  let walls = [];
+  let startIdx = 0;
+  let goalIdx = 0;
+  let shortestD = 0;
+
+  let exactFrames = [];
+  let liveFrames = [];
+  let currentT = 0;
+  let maxT = 60;
+  let playing = false;
+  let lastTick = 0;
+  let hoveredCell = -1;
+
+  const mazeCanvas = document.getElementById("mazeCanvas");
+  const snapCanvas = document.getElementById("snapCanvas");
+  const benchCanvas = document.getElementById("benchCanvas");
+  const loopSlider = document.getElementById("loopSlider");
+  const loopOut = document.getElementById("loopOut");
+  const sharpSlider = document.getElementById("sharpSlider");
+  const sharpOut = document.getElementById("sharpOut");
+  const noiseSlider = document.getElementById("noiseSlider");
+  const noiseOut = document.getElementById("noiseOut");
+  const snapToggle = document.getElementById("snapToggle");
+  const playBtn = document.getElementById("playBtn");
+  const stepBtn = document.getElementById("stepBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const newMazeBtn = document.getElementById("newMazeBtn");
+  const sizeBtns = [...document.querySelectorAll(".size-btn")];
+
+  const stLoop = document.getElementById("stLoop");
+  const stPhase = document.getElementById("stPhase");
+  const stDist = document.getElementById("stDist");
+  const stDrift = document.getElementById("stDrift");
+  const verdictBox = document.getElementById("verdictBox");
+  const cellInspect = document.getElementById("cellInspect");
+
+  function generateMaze(N, seed) {
+    const rng = mulberry32(seed);
+    const w = new Uint8Array(N * N);
+    w.fill(1);
+    const idx = (r, c) => r * N + c;
+    const stack = [[1, 1]];
+    w[idx(1, 1)] = 0;
+    while (stack.length) {
+      const [r, c] = stack[stack.length - 1];
+      const nbrs = [];
+      for (const [dr, dc] of [[2,0],[-2,0],[0,2],[0,-2]]) {
+        const nr = r + dr, nc = c + dc;
+        if (nr > 0 && nr < N - 1 && nc > 0 && nc < N - 1 && w[idx(nr, nc)] === 1) {
+          nbrs.push([nr, nc, r + dr / 2, c + dc / 2]);
+        }
+      }
+      if (!nbrs.length) { stack.pop(); continue; }
+      const pick = nbrs[Math.floor(rng() * nbrs.length)];
+      w[idx(pick[2], pick[3])] = 0;
+      w[idx(pick[0], pick[1])] = 0;
+      stack.push([pick[0], pick[1]]);
+    }
+    for (let r = 1; r < N - 1; r++) {
+      for (let c = 1; c < N - 1; c++) {
+        if (w[idx(r, c)] === 1 && ((r % 2 === 1 && c % 2 === 0) || (r % 2 === 0 && c % 2 === 1))) {
+          if (rng() < 0.10) w[idx(r, c)] = 0;
+        }
+      }
+    }
+    startIdx = idx(1, 1);
+    goalIdx = idx(N - 2, N - 2);
+    w[startIdx] = 0;
+    w[goalIdx] = 0;
+    return w;
+  }
+
+  function bfsDistance(N, w, sIdx, gIdx) {
+    const dist = new Int32Array(N * N).fill(-1);
+    const q = [gIdx];
+    dist[gIdx] = 0;
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      const r = Math.floor(cur / N), c = cur % N;
+      for (const d of DIRS) {
+        const nr = r + d.dr, nc = c + d.dc;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N) continue;
+        const ni = nr * N + nc;
+        if (w[ni] === 0 && dist[ni] === -1) {
+          dist[ni] = dist[cur] + 1;
+          q.push(ni);
+        }
+      }
+    }
+    return dist[sIdx];
+  }
+
+  function build1DKernel(N, s) {
+    const kernels = [];
+    for (let q = -1; q <= N; q++) {
+      const row = new Float64Array(N);
+      let minSq = Infinity;
+      for (let u = 0; u < N; u++) {
+        const sq = (u - q) * (u - q);
+        if (sq < minSq) minSq = sq;
+      }
+      let sum = 0;
+      for (let u = 0; u < N; u++) {
+        const v = Math.exp(-s * ((u - q) * (u - q) - minSq));
+        row[u] = v;
+        sum += v;
+      }
+      for (let u = 0; u < N; u++) row[u] /= sum;
+      kernels.push(row);
+    }
+    return kernels;
+  }
+
+  function act(z, snapped) {
+    if (snapped) return Math.max(0, z) - Math.max(0, z - 1);
+    return Math.max(0, Math.min(1, (z + 0.5) / 2));
+  }
+
+  function runTransformer(N, w, sIdx, gIdx, steps, s, noiseEps, snapped) {
+    const n = N * N;
+    let state = new Float64Array(n * 8);
+    state[gIdx * 8 + 0] = 1;
+    state[sIdx * 8 + 7] = 1;
+
+    const frames = [new Float64Array(state)];
+    const K = build1DKernel(N, s);
+    const rng = mulberry32(99173);
+    const eps = () => noiseEps === 0 ? 0 : (rng() * 2 - 1) * noiseEps;
+
+    const tmp = new Float64Array(N * (N + 2));
+    const attnGrid = new Float64Array(8 * (N + 2) * (N + 2));
+
+    for (let t = 0; t < steps; t++) {
+      for (let ch = 0; ch < 8; ch++) {
+        for (let r = 0; r < N; r++) {
+          const rowOff = r * N;
+          const tmpOff = r * (N + 2);
+          for (let qc = -1; qc <= N; qc++) {
+            const kc = K[qc + 1];
+            let acc = 0;
+            for (let c = 0; c < N; c++) acc += kc[c] * state[(rowOff + c) * 8 + ch];
+            tmp[tmpOff + (qc + 1)] = acc;
+          }
+        }
+        const chOff = ch * (N + 2) * (N + 2);
+        for (let qr = -1; qr <= N; qr++) {
+          const kr = K[qr + 1];
+          const outOff = chOff + (qr + 1) * (N + 2);
+          for (let qc = 0; qc < N + 2; qc++) {
+            let acc = 0;
+            for (let r = 0; r < N; r++) acc += kr[r] * tmp[r * (N + 2) + qc];
+            attnGrid[outOff + qc] = acc;
+          }
+        }
+      }
+
+      const readAttn = (ch, qr, qc) => attnGrid[ch * (N + 2) * (N + 2) + (qr + 1) * (N + 2) + (qc + 1)];
+
+      const next = new Float64Array(state);
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const ci = r * N + c;
+          const base = ci * 8;
+          const m0 = state[base], m1 = state[base + 1], m2 = state[base + 2];
+          const onCur = state[base + 7];
+          const b = w[ci] + m0 + m1 + m2;
+
+          const nm = [[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+          const nPiOpp = [0,0,0,0];
+          const nOn = [0,0,0,0];
+          for (let j = 0; j < 4; j++) {
+            const qr = r + DIRS[j].dr, qc = c + DIRS[j].dc;
+            nm[j][0] = readAttn(0, qr, qc);
+            nm[j][1] = readAttn(1, qr, qc);
+            nm[j][2] = readAttn(2, qr, qc);
+            nPiOpp[j] = readAttn(3 + DIRS[j].opp, qr, qc);
+            nOn[j] = readAttn(7, qr, qc);
+          }
+
+          for (let k = 0; k < 3; k++) {
+            const ak = nm[0][k] + nm[1][k] + nm[2][k] + nm[3][k];
+            const z = 2 * ak - 8 * b - 0.5 + eps();
+            next[base + ((k + 1) % 3)] = state[base + ((k + 1) % 3)] + act(z, snapped);
+          }
+
+          const mArr = [m0, m1, m2];
+          for (let j = 0; j < 4; j++) {
+            let piVal = 0;
+            for (let k = 0; k < 3; k++) {
+              const km1 = (k + 2) % 3;
+              let ejk = 0;
+              for (let i = 0; i < j; i++) ejk += nm[i][km1];
+              const z = 2 * mArr[k] + 2 * nm[j][km1] - 2 * ejk - 2.5 + eps();
+              piVal += act(z, snapped);
+            }
+            next[base + 3 + j] = piVal;
+          }
+
+          let onAdd = 0;
+          for (let j = 0; j < 4; j++) {
+            const z = 2 * nOn[j] + 2 * nPiOpp[j] - 2 * onCur - 2.5 + eps();
+            onAdd += act(z, snapped);
+          }
+          next[base + 7] = onCur + onAdd;
+        }
+      }
+
+      state = next;
+      frames.push(new Float64Array(state));
+    }
+    return frames;
+  }
+
+  function recompute(keepT) {
+    shortestD = bfsDistance(gridSize, walls, startIdx, goalIdx);
+    const needed = shortestD > 0 ? Math.min(2 * shortestD + 12, 160) : gridSize * 3;
+    maxT = Math.max(needed, 24);
+    loopSlider.max = String(maxT);
+
+    const s = parseFloat(sharpSlider.value);
+    const eps = parseFloat(noiseSlider.value);
+    const snapped = snapToggle.checked;
+
+    exactFrames = runTransformer(gridSize, walls, startIdx, goalIdx, maxT, 100, 0, true);
+    liveFrames = runTransformer(gridSize, walls, startIdx, goalIdx, maxT, s, eps, snapped);
+
+    if (!keepT) currentT = 0;
+    else currentT = Math.min(currentT, maxT);
+    loopSlider.value = String(currentT);
+    renderAll();
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width * dpr));
+    const h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+  }
+
+  let mazeGeom = { ox: 0, oy: 0, cell: 20 };
+
+  function drawMaze() {
+    const { ctx, w, h } = setupCanvas(mazeCanvas);
+    const N = gridSize;
+    const pad = 10;
+    const cell = Math.floor(Math.min((w - pad * 2) / N, (h - pad * 2) / N));
+    const ox = Math.floor((w - cell * N) / 2);
+    const oy = Math.floor((h - cell * N) / 2);
+    mazeGeom = { ox, oy, cell };
+
+    ctx.clearRect(0, 0, w, h);
+
+    const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const wallCol = isDark ? "#2c2c2e" : "#1d1d1f";
+    const openCol = isDark ? "#151517" : "#f5f5f7";
+    const lineCol = cssVar("--line");
+    const mCols = [cssVar("--m0"), cssVar("--m1"), cssVar("--m2")];
+    const startCol = cssVar("--start");
+    const goalCol = cssVar("--goal");
+    const pathCol = cssVar("--path");
+    const textCol = cssVar("--text");
+
+    const st = liveFrames[currentT] || liveFrames[0];
+
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        const ci = r * N + c;
+        const x = ox + c * cell;
+        const y = oy + r * cell;
+        const base = ci * 8;
+
+        if (walls[ci]) {
+          ctx.fillStyle = wallCol;
+          ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+          continue;
+        }
+
+        ctx.fillStyle = openCol;
+        ctx.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+
+        const m0 = Math.max(0, Math.min(1, st[base]));
+        const m1 = Math.max(0, Math.min(1, st[base + 1]));
+        const m2 = Math.max(0, Math.min(1, st[base + 2]));
+        const mMax = Math.max(m0, m1, m2);
+        if (mMax > 0.04) {
+          const dom = m0 >= m1 && m0 >= m2 ? 0 : (m1 >= m2 ? 1 : 2);
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.42, 0.14 + 0.28 * mMax);
+          ctx.fillStyle = mCols[dom];
+          ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+          ctx.restore();
+        }
+
+        const onVal = st[base + 7];
+        if (onVal > 0.15 && ci !== startIdx && ci !== goalIdx) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (onVal - 0.1) / 0.9));
+          ctx.fillStyle = pathCol;
+          ctx.beginPath();
+          ctx.arc(x + cell / 2, y + cell / 2, cell * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        let bestPi = 0.25, bestDir = -1;
+        for (let j = 0; j < 4; j++) {
+          if (st[base + 3 + j] > bestPi) { bestPi = st[base + 3 + j]; bestDir = j; }
+        }
+        if (bestDir >= 0 && ci !== goalIdx && cell >= 16) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.85, bestPi);
+          ctx.fillStyle = onVal > 0.5 && ci !== startIdx ? (isDark ? "#000" : "#1d1d1f") : textCol;
+          ctx.font = "600 " + Math.max(9, Math.floor(cell * 0.44)) + "px -apple-system, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(DIRS[bestDir].sym, x + cell / 2, y + cell / 2 + 0.5);
+          ctx.restore();
+        }
+
+        if (ci === startIdx || ci === goalIdx) {
+          ctx.fillStyle = ci === startIdx ? startCol : goalCol;
+          ctx.beginPath();
+          ctx.roundRect(x + 2, y + 2, cell - 4, cell - 4, 5);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 " + Math.max(10, Math.floor(cell * 0.5)) + "px -apple-system, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ci === startIdx ? "S" : "G", x + cell / 2, y + cell / 2 + 0.5);
+        }
+
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+      }
+    }
+
+    if (hoveredCell >= 0 && hoveredCell < N * N) {
+      const hr = Math.floor(hoveredCell / N), hc = hoveredCell % N;
+      ctx.strokeStyle = cssVar("--accent");
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ox + hc * cell + 1, oy + hr * cell + 1, cell - 2, cell - 2);
+    }
+  }
+
+  function drawSnapPlot() {
+    const { ctx, w, h } = setupCanvas(snapCanvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { l: 42, r: 16, t: 18, b: 32 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    const xMin = -1.6, xMax = 2.6;
+    const yMin = -0.1, yMax = 1.15;
+    const X = v => pad.l + ((v - xMin) / (xMax - xMin)) * pw;
+    const Y = v => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+    const gridCol = cssVar("--grid");
+    const mutedCol = cssVar("--muted");
+    const c1 = cssVar("--c1");
+    const c2 = cssVar("--c2");
+    const goalCol = cssVar("--goal");
+
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = goalCol;
+    ctx.fillRect(X(xMin), pad.t, X(-0.5) - X(xMin), ph);
+    ctx.fillRect(X(1.5), pad.t, X(xMax) - X(1.5), ph);
+    ctx.restore();
+
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1;
+    for (const yv of [0, 0.5, 1]) {
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(yv)); ctx.lineTo(w - pad.r, Y(yv)); ctx.stroke();
+    }
+    for (const xv of [-1, -0.5, 0, 1, 1.5, 2]) {
+      ctx.beginPath(); ctx.moveTo(X(xv), pad.t); ctx.lineTo(X(xv), pad.t + ph); ctx.stroke();
+    }
+
+    ctx.strokeStyle = c2;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const z = xMin + (i / 120) * (xMax - xMin);
+      const y = act(z, false);
+      if (i === 0) ctx.moveTo(X(z), Y(y)); else ctx.lineTo(X(z), Y(y));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = c1;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const z = xMin + (i / 120) * (xMax - xMin);
+      const y = act(z, true);
+      if (i === 0) ctx.moveTo(X(z), Y(y)); else ctx.lineTo(X(z), Y(y));
+    }
+    ctx.stroke();
+
+    const eps = parseFloat(noiseSlider.value);
+    const snapped = snapToggle.checked;
+    for (const [z0, y0] of [[-0.5, 0], [1.5, 1]]) {
+      const breach = eps >= 0.5 || (!snapped && eps > 0);
+      if (eps > 0) {
+        ctx.strokeStyle = breach ? c2 : goalCol;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(X(Math.max(xMin, z0 - eps)), Y(y0));
+        ctx.lineTo(X(Math.min(xMax, z0 + eps)), Y(y0));
+        ctx.stroke();
+      }
+      ctx.fillStyle = c1;
+      ctx.beginPath();
+      ctx.arc(X(z0), Y(y0), 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = mutedCol;
+    ctx.font = "12px -apple-system, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const yv of [0, 0.5, 1]) ctx.fillText(yv.toFixed(1), pad.l - 6, Y(yv));
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (const xv of [-1, -0.5, 0, 1, 1.5, 2]) ctx.fillText(String(xv), X(xv), pad.t + ph + 8);
+  }
+
+  function drawBenchPlot() {
+    const { ctx, w, h } = setupCanvas(benchCanvas);
+    ctx.clearRect(0, 0, w, h);
+
+    const rows = [
+      { label: "Written (20K)", val: 100, col: cssVar("--accent") },
+      { label: "Written (928)", val: 100, col: cssVar("--accent") },
+      { label: "LDT (90×, trained)", val: 99.8, col: cssVar("--c3") },
+      { label: "GD + attn + round", val: 97.7, col: cssVar("--c4") },
+      { label: "GPT-6.2 Sol (text)", val: 94.0, col: cssVar("--c4") },
+      { label: "GD + Q,K given", val: 45.4, col: cssVar("--c2") },
+      { label: "Claude Opus 5.5", val: 26.0, col: cssVar("--c2") },
+      { label: "GD from scratch", val: 0.0, col: cssVar("--c2") },
+    ];
+
+    const pad = { l: 126, r: 46, t: 10, b: 14 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const rowH = ph / rows.length;
+    const barH = Math.min(18, rowH * 0.58);
+    const textCol = cssVar("--text");
+    const mutedCol = cssVar("--muted");
+    const gridCol = cssVar("--grid");
+
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1;
+    for (const p of [0, 50, 100]) {
+      const gx = pad.l + (p / 100) * pw;
+      ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, h - pad.b); ctx.stroke();
+    }
+
+    ctx.font = "12px -apple-system, system-ui, sans-serif";
+    rows.forEach((r, i) => {
+      const cy = pad.t + i * rowH + rowH / 2;
+      ctx.fillStyle = i < 2 ? textCol : mutedCol;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(r.label, pad.l - 8, cy);
+
+      const bw = Math.max(r.val > 0 ? 3 : 2, (r.val / 100) * pw);
+      ctx.fillStyle = r.col;
+      ctx.beginPath();
+      ctx.roundRect(pad.l, cy - barH / 2, bw, barH, 4);
+      ctx.fill();
+
+      ctx.fillStyle = textCol;
+      ctx.textAlign = "left";
+      ctx.fillText(r.val.toFixed(r.val === 100 || r.val === 0 ? 0 : 1) + "%", pad.l + bw + 6, cy);
+    });
+  }
+
+  function updateStats() {
+    const t = currentT;
+    loopOut.textContent = String(t);
+    sharpOut.textContent = parseFloat(sharpSlider.value).toFixed(1).replace(/\.0$/, "");
+    noiseOut.textContent = parseFloat(noiseSlider.value).toFixed(2);
+
+    const target2D = shortestD > 0 ? 2 * shortestD : 0;
+    stLoop.textContent = t + " / " + (target2D || "∞");
+    stDist.textContent = shortestD > 0 ? shortestD + " steps" : "No path";
+
+    let phase = "Wave from G";
+    if (shortestD < 0) phase = "Unreachable";
+    else if (t === 0) phase = "Init (G, S)";
+    else if (t < shortestD) phase = "Phase 1: Wave";
+    else if (t < 2 * shortestD) phase = "Phase 2: Path";
+    else phase = "Fixed point ✓";
+    stPhase.textContent = phase;
+
+    const st = liveFrames[t];
+    const ex = exactFrames[t];
+    let maxDrift = 0;
+    for (let i = 0; i < st.length; i++) {
+      const d = Math.abs(st[i] - ex[i]);
+      if (d > maxDrift) maxDrift = d;
+    }
+    stDrift.textContent = maxDrift.toFixed(3);
+
+    const N = gridSize;
+    let mismatches = 0;
+    for (let ci = 0; ci < N * N; ci++) {
+      if (walls[ci] || ci === startIdx || ci === goalIdx) continue;
+      const liveOn = st[ci * 8 + 7] > 0.5;
+      const exactOn = ex[ci * 8 + 7] > 0.5;
+      if (liveOn !== exactOn) mismatches++;
+    }
+
+    const s = parseFloat(sharpSlider.value);
+    const eps = parseFloat(noiseSlider.value);
+    const snapped = snapToggle.checked;
+    const targetWeight = 1 / (1 + 4 * Math.exp(-s));
+
+    if (shortestD < 0) {
+      verdictBox.className = "verdict bad";
+      verdictBox.textContent = "Walls currently block every path from Start (S) to Goal (G). Click a wall cell to open a route.";
+    } else if (maxDrift < 1e-3 && mismatches === 0) {
+      verdictBox.className = "verdict";
+      if (eps > 0 && snapped) {
+        verdictBox.textContent = "Snapping erased all noise (ε = " + eps.toFixed(2) + " < 0.5): state drift is 0.000 and the readout matches the exact shortest path (target attention weight " + targetWeight.toFixed(5) + ").";
+      } else {
+        verdictBox.textContent = "Exact written-weight regime: target neighbor attention weight is " + targetWeight.toFixed(6) + ", state drift is " + maxDrift.toFixed(3) + ", and the readout matches the exact shortest path.";
+      }
+    } else {
+      verdictBox.className = "verdict bad";
+      const why = !snapped ? "without ReLU snapping, small per-loop errors compound across loops." : (eps >= 0.5 ? "noise ε ≥ 0.5 breaches the snapping margin." : "low sharpness s lets attention leak beyond the 4 neighbors.");
+      verdictBox.textContent = "Error drift detected (max drift " + maxDrift.toFixed(2) + ", " + mismatches + " path-cell mismatch" + (mismatches === 1 ? "" : "es") + "): " + why;
+    }
+
+    if (hoveredCell >= 0) updateCellInspect(hoveredCell);
+  }
+
+  function updateCellInspect(ci) {
+    const N = gridSize;
+    const r = Math.floor(ci / N), c = ci % N;
+    if (walls[ci]) {
+      cellInspect.textContent = "Cell (" + r + ", " + c + "): wall (#). Click interior cells to toggle open/wall.";
+      return;
+    }
+    const st = liveFrames[currentT];
+    const b = ci * 8;
+    const mStr = "[" + st[b].toFixed(2) + ", " + st[b+1].toFixed(2) + ", " + st[b+2].toFixed(2) + "]";
+    let pStr = "none";
+    for (let j = 0; j < 4; j++) if (st[b+3+j] > 0.5) pStr = DIRS[j].sym;
+    cellInspect.textContent = "Cell (" + r + ", " + c + "): m(mod 3) = " + mStr + " · pointer π = " + pStr + " · path on = " + st[b+7].toFixed(2);
+  }
+
+  function renderAll() {
+    drawMaze();
+    drawSnapPlot();
+    drawBenchPlot();
+    updateStats();
+  }
+
+  function canvasToCell(ev) {
+    const rect = mazeCanvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    const c = Math.floor((x - mazeGeom.ox) / mazeGeom.cell);
+    const r = Math.floor((y - mazeGeom.oy) / mazeGeom.cell);
+    if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return -1;
+    return r * gridSize + c;
+  }
+
+  mazeCanvas.addEventListener("pointermove", ev => {
+    const ci = canvasToCell(ev);
+    if (ci !== hoveredCell) {
+      hoveredCell = ci;
+      drawMaze();
+      if (ci >= 0) updateCellInspect(ci);
+    }
+  });
+
+  mazeCanvas.addEventListener("pointerleave", () => {
+    hoveredCell = -1;
+    drawMaze();
+  });
+
+  mazeCanvas.addEventListener("click", ev => {
+    const ci = canvasToCell(ev);
+    if (ci < 0) return;
+    const r = Math.floor(ci / gridSize), c = ci % gridSize;
+    if (r === 0 || r === gridSize - 1 || c === 0 || c === gridSize - 1) return;
+    if (ci === startIdx || ci === goalIdx) return;
+    walls[ci] = walls[ci] ? 0 : 1;
+    recompute(true);
+  });
+
+  loopSlider.addEventListener("input", () => {
+    playing = false;
+    playBtn.textContent = "Play";
+    currentT = parseInt(loopSlider.value, 10);
+    renderAll();
+  });
+
+  sharpSlider.addEventListener("input", () => recompute(true));
+  noiseSlider.addEventListener("input", () => recompute(true));
+  snapToggle.addEventListener("change", () => recompute(true));
+
+  playBtn.addEventListener("click", () => {
+    playing = !playing;
+    playBtn.textContent = playing ? "Pause" : "Play";
+    if (playing && currentT >= maxT) {
+      currentT = 0;
+      loopSlider.value = "0";
+    }
+  });
+
+  stepBtn.addEventListener("click", () => {
+    playing = false;
+    playBtn.textContent = "Play";
+    currentT = Math.min(maxT, currentT + 1);
+    loopSlider.value = String(currentT);
+    renderAll();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    currentT = 0;
+    loopSlider.value = "0";
+    playing = true;
+    playBtn.textContent = "Pause";
+    renderAll();
+  });
+
+  newMazeBtn.addEventListener("click", () => {
+    mazeSeed = (mazeSeed + 7919) >>> 0;
+    walls = generateMaze(gridSize, mazeSeed);
+    recompute(false);
+    playing = true;
+    playBtn.textContent = "Pause";
+  });
+
+  sizeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      sizeBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      gridSize = parseInt(btn.dataset.size, 10);
+      walls = generateMaze(gridSize, mazeSeed);
+      recompute(false);
+      playing = true;
+      playBtn.textContent = "Pause";
+    });
+  });
+
+  window.addEventListener("resize", renderAll);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+
+  function animate(ts) {
+    if (playing && ts - lastTick > 140) {
+      lastTick = ts;
+      if (currentT < maxT) {
+        currentT++;
+        loopSlider.value = String(currentT);
+        renderAll();
+      } else {
+        playing = false;
+        playBtn.textContent = "Play";
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+
+  walls = generateMaze(gridSize, mazeSeed);
+  recompute(false);
+  currentT = shortestD > 0 ? Math.min(maxT, 2 * shortestD) : Math.floor(maxT / 2);
+  loopSlider.value = String(currentT);
+  playing = false;
+  playBtn.textContent = "Play";
+  renderAll();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
