@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why broken sea ice lets waves in, then stops them sooner — Research Explorer, 27 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#hsCanvas{height:340px}
+canvas#mizCanvas{height:300px}
+canvas#attCanvas{height:300px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.scene{width:100%;height:150px;display:block;border-radius:var(--radius-inner);background:var(--card-solid);border:1px solid var(--line);margin-bottom:16px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">27 Dec 2026 · Climate &amp; Sea Ice</div>
+<h1>Why broken sea ice lets waves in, then stops them sooner</h1>
+<p class="lede">Ocean waves break solid sea ice into floes, and the broken ice then changes how the waves travel. This paper lets a wave–ice model switch from a bending ice sheet to a floating mat of floes, and shows that the switch shortens the zone of broken ice by tens of kilometres.</p>
+<p class="authors">Noah S. Day, Luke G. Bennetts &amp; Siobhan P. O’Farrell</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>As sea ice breaks apart, waves travel through it differently: broken floes let more of the wave in at the edge but soak it up faster, while a solid sheet reflects more at its edge and then lets waves travel farther. Accounting for that switch can shrink the predicted zone of wave-broken ice by tens of kilometres, and treating the edge loss as ordinary fading can make the ice look far more absorbent than it is.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Wave propagation through consolidated and broken sea ice: consequences for wave-induced breakup and apparent attenuation</strong></p>
+<p class="cite" style="margin:0">Noah S. Day, Luke G. Bennetts &amp; Siobhan P. O’Farrell (School of Mathematics and Statistics, University of Melbourne). arXiv preprint, submitted 24 December 2026. <a href="https://arxiv.org/abs/2612.40404">arXiv:2612.40404</a> · <a href="https://arxiv.org/pdf/2612.40404">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p style="margin:0">Drag the <strong>wave height</strong>, <strong>peak period</strong>, <strong>ice thickness</strong> and <strong>ice damping</strong> sliders. The first plot shows how the wave height changes from open water into broken ice and into solid ice. The second shows how far waves can keep breaking an initially solid cover: the marginal ice zone. The third shows how much a field survey would overestimate attenuation if it blamed the drop at the ice edge on fading along the ice. Use the presets to return to the paper’s baseline: 1 m waves, a 7 s peak period and 1 m ice.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive wave–ice explorer</h2>
+<div class="presets" role="group" aria-label="Presets">
+  <button class="preset active" data-hs="1" data-tp="7" data-hi="1" data-g="5" type="button">Paper baseline</button>
+  <button class="preset" data-hs="1" data-tp="10" data-hi="1" data-g="5" type="button">Long swell, 10 s</button>
+  <button class="preset" data-hs="1" data-tp="5" data-hi="1" data-g="5" type="button">Short wind waves, 5 s</button>
+  <button class="preset" data-hs="4" data-tp="7" data-hi="1" data-g="5" type="button">Storm waves, 4 m</button>
+  <button class="preset" data-hs="1" data-tp="7" data-hi="0.5" data-g="5" type="button">Thin ice, 0.5 m</button>
+</div>
+<div class="controls" style="margin-top:16px">
+  <div>
+    <label for="hs"><span>Incident significant wave height H<sub>s</sub></span><output id="hsOut"></output></label>
+    <input id="hs" type="range" min="0.5" max="4" step="0.1" value="1">
+  </div>
+  <div>
+    <label for="tp"><span>Peak period T<sub>p</sub></span><output id="tpOut"></output></label>
+    <input id="tp" type="range" min="4" max="12" step="0.5" value="7">
+  </div>
+  <div>
+    <label for="hi"><span>Ice thickness h<sub>i</sub></span><output id="hiOut"></output></label>
+    <input id="hi" type="range" min="0.3" max="1.5" step="0.1" value="1">
+  </div>
+  <div>
+    <label for="gam"><span>Damping of the new model Γ</span><output id="gamOut"></output></label>
+    <input id="gam" type="range" min="2" max="20" step="0.5" value="5">
+  </div>
+  <div>
+    <label for="L"><span>Survey transect length L</span><output id="lOut"></output></label>
+    <input id="L" type="range" min="5" max="150" step="5" value="20">
+  </div>
+</div>
+<canvas class="scene" id="scene" role="img" aria-label="Schematic of open water, broken ice and solid ice"></canvas>
+<div class="stats">
+  <div class="stat"><div class="v" id="stEdgeB">—</div><div class="l">Wave height just inside broken ice, relative to incoming</div></div>
+  <div class="stat"><div class="v" id="stEdgeC">—</div><div class="l">Wave height just inside solid ice, relative to incoming</div></div>
+  <div class="stat"><div class="v" id="stMiz">—</div><div class="l">Broken-ice zone, new model</div></div>
+  <div class="stat"><div class="v" id="stMizOld">—</div><div class="l">Broken-ice zone, original model (Γ = 13)</div></div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="hs-h">
+  <h2 id="hs-h">1. Wave height into broken and solid ice</h2>
+  <canvas id="hsCanvas" role="img" aria-label="Significant wave height versus distance into the ice"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c2)">Broken ice (mass-loaded floes)</span>
+    <span style="--k:var(--c1)">Solid ice (elastic plate)</span>
+    <span style="--k:var(--muted)">Original model, no reflection</span>
+  </div>
+  <p class="note" style="margin:10px 0 0">Broken ice reflects little, and the surface can even rise just inside the edge, then the height falls quickly. Solid ice drops at the edge and then fades slowly. The curves cross farther in, where the stronger fading in broken ice has used up its head start.</p>
+</section>
+
+<div class="grid">
+<section class="card" aria-labelledby="miz-h">
+  <h2 id="miz-h">2. How far the waves break the ice</h2>
+  <canvas id="mizCanvas" role="img" aria-label="Marginal ice zone width versus peak period"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c2)">New model, broken then solid</span>
+    <span style="--k:var(--c1)">Original model, solid ice only</span>
+  </div>
+  <p class="note" style="margin:10px 0 0">The width is the distance from the ice edge at which the bending strain in the first unbroken ice falls to the breaking threshold. Short-period waves are filtered out by broken ice, so the new model’s broken zone grows strongly with wave period.</p>
+</section>
+<section class="card" aria-labelledby="att-h">
+  <h2 id="att-h">3. Apparent attenuation</h2>
+  <canvas id="attCanvas" role="img" aria-label="True and apparent attenuation versus frequency"></canvas>
+  <div class="legend">
+    <span style="--k:var(--c1)">True fading in solid ice</span>
+    <span style="--k:var(--c2)">Apparent fading if the edge drop is ignored</span>
+  </div>
+  <p class="note" style="margin:10px 0 0" id="attNote">If a survey fits an exponential decay and forces it to match the incoming wave at the edge, the loss at the edge is counted as fading.</p>
+</section>
+</div>
+
+<section class="card" aria-labelledby="sum-h">
+  <h2 id="sum-h">Plain-language summary</h2>
+  <p>Sea ice is not one material for waves. A solid sheet bends like a plate: it reflects part of each wave at its edge, especially short waves, and the wave that gets through fades slowly. Once waves have broken that sheet into floes much smaller than the wavelength, the floes mostly ride up and down. Little energy is reflected at the outer edge, so the waves just inside can be taller, but the broken ice drains wave energy faster as the waves travel on.</p>
+  <p>The authors modify the wave–ice model of Williams et al. so that each frequency uses the floe-mat description when the average floe is smaller than the open-water wavelength, and the bending-plate description otherwise. They also remove the reflected part of the energy at the outer edge and at the boundary between broken and solid ice. Starting from solid ice, waves break a strip near the edge. Because that strip is broken ice, later waves must cross it and then lose more energy where broken ice meets the remaining solid ice. In the paper’s baseline case, the steady broken zone is about 29 km wide, against about 86 km in the original model.</p>
+  <p>The same edge losses mislead measurements. If instruments compare waves with the incoming open-water waves and assume a simple exponential decay, the sudden drop at the edge is attributed to attenuation. The paper’s synthetic test finds that this can overestimate attenuation by more than two orders of magnitude. The fix is to observe the waves and the state of the ice together, and to separate the edge loss from the decay with distance.</p>
+
+  <h2 style="margin-top:22px">The equations used here</h2>
+  <p>The ice is a thin plate with flexural rigidity <em>F</em> = <em>Y h</em><sub>i</sub><sup>3</sup> / 12(1 − ν<sup>2</sup>). Its wavenumber solves</p>
+  <div class="eq">(F k<sup>4</sup> / ρ<sub>w</sub>g − ρ<sub>i</sub> h<sub>i</sub> ω<sup>2</sup> / ρ<sub>w</sub>g − i Γ ω / ρ<sub>w</sub>g + 1) k = ω<sup>2</sup> / g</div>
+  <p>Broken ice is the same relation with <em>F</em> = 0. The energy attenuation is α = 2 Im(<em>k</em>). This page solves the finite-depth form used by the paper, with depth <em>H</em> = 4<i>D̂</i>, and finds the solid-ice edge transmission by matching the wave modes on each side, with a free edge. From open water into broken ice,</p>
+  <div class="eq">|T<sub>w→ML</sub>| = 2 k<sub>ML</sub><sup>3/2</sup> / [√k<sub>w</sub> (k<sub>ML</sub> + k<sub>w</sub>)]</div>
+  <p>and the fraction of energy that crosses from broken ice into solid ice is (k<sub>EP</sub> / k<sub>ML</sub>)<sup>2</sup>. The incoming waves follow a Bretschneider spectrum. The ice breaks when the strain variance satisfies m<sub>0</sub>[ε] ≥ ε<sub>c</sub><sup>2</sup> / 2, with ε<sub>c</sub> = 4.99 × 10<sup>−5</sup>. The broken-zone width is the steady strain balance: the distance at which the strain in the first solid ice falls to that threshold.</p>
+  <p class="note">This is a steady, one-dimensional illustration of the paper’s equations, not a rerun of its time-stepping model. At the baseline settings it gives a broken-zone width of about 27 km from the strain balance, matching the paper’s strain-balance value of 27 km, and edge wave heights of 0.38 and 1.15 times the incoming height, matching the paper’s Figure 4.</p>
+</section>
+
+<section class="card" aria-labelledby="cite-h">
+  <h2 id="cite-h">Citation</h2>
+  <p class="cite" style="margin:0">Day, N. S., Bennetts, L. G. &amp; O’Farrell, S. P. (2026). Wave propagation through consolidated and broken sea ice: consequences for wave-induced breakup and apparent attenuation. arXiv:2612.40404 [physics.geo-ph]. <a href="https://arxiv.org/abs/2612.40404">https://arxiv.org/abs/2612.40404</a></p>
+</section>
+</main>
+<script>
+const C = (re, im=0) => ({re, im});
+const add=(a,b)=>({re:a.re+b.re, im:a.im+b.im});
+const sub=(a,b)=>({re:a.re-b.re, im:a.im-b.im});
+const mul=(a,b)=>({re:a.re*b.re-a.im*b.im, im:a.re*b.im+a.im*b.re});
+const div=(a,b)=>{const d=b.re*b.re+b.im*b.im; return {re:(a.re*b.re+a.im*b.im)/d, im:(a.im*b.re-a.re*b.im)/d};};
+const abs=a=>Math.hypot(a.re,a.im);
+const scale=(a,s)=>({re:a.re*s, im:a.im*s});
+function csqrt(a){const r=Math.hypot(a.re,a.im); const re=Math.sqrt((r+a.re)/2); let im=Math.sqrt((r-a.re)/2); if(a.im<0) im=-im; return {re,im};}
+function cexp(a){const e=Math.exp(a.re); return {re:e*Math.cos(a.im), im:e*Math.sin(a.im)};}
+function ccosh(a){return {re:Math.cosh(a.re)*Math.cos(a.im), im:Math.sinh(a.re)*Math.sin(a.im)};}
+function csinh(a){return {re:Math.sinh(a.re)*Math.cos(a.im), im:Math.cosh(a.re)*Math.sin(a.im)};}
+function ctanh(a){const d=Math.cosh(2*a.re)+Math.cos(2*a.im); return {re:Math.sinh(2*a.re)/d, im:Math.sin(2*a.im)/d};}
+function cpow(a,n){let r=C(1); for(let i=0;i<n;i++) r=mul(r,a); return r;}
+
+const rhoW=1025, rhoI=922.5, g=9.81, Y=5.49e9, nu=0.3;
+function rigidity(hi){return Y*hi**3/(12*(1-nu*nu));}
+
+// finite depth dispersion residual: (F k^4 - rhoI hi w^2 - i Gamma w + rhoW g) k tanh(kH) - rhoW w^2
+function disp(k, w, hi, F, Gamma, H){
+  const k2=mul(k,k), k4=mul(k2,k2);
+  let A = add(scale(k4, F), C(rhoW*g - rhoI*hi*w*w, -Gamma*w));
+  return sub(mul(mul(A,k), ctanh(mul(k,C(H)))), C(rhoW*w*w));
+}
+function ddisp(k, w, hi, F, Gamma, H){
+  // numerical derivative
+  const h=1e-7;
+  const a=disp(add(k,C(h)),w,hi,F,Gamma,H), b=disp(sub(k,C(h)),w,hi,F,Gamma,H);
+  return scale(sub(a,b),1/(2*h));
+}
+function newton(k0, w, hi, F, Gamma, H){
+  let k=k0;
+  for(let i=0;i<100;i++){
+    const f=disp(k,w,hi,F,Gamma,H), d=ddisp(k,w,hi,F,Gamma,H);
+    const step=div(f,d);
+    k=sub(k,step);
+    if(abs(step)<1e-14) break;
+  }
+  return k;
+}
+function realRootUndamped(w, hi, F, H){
+  // bisection on real axis
+  let lo=1e-9, hiK=Math.max(w*w/g*3, 1);
+  const f=k=>disp(C(k),w,hi,F,0,H).re;
+  // ensure bracket
+  let guard=0;
+  while(f(hiK)>0 && guard++<60) hiK*=1.5;
+  if(f(lo)>0) return NaN; // no propagating root? 
+  for(let i=0;i<200;i++){const m=(lo+hiK)/2; if(f(m)>0) hiK=m; else lo=m;}
+  return (lo+hiK)/2;
+}
+function Dhat(w, hi){return (rigidity(hi)/(rhoW*w*w))**0.2;}
+
+function wavenumbers(w, hi, Gamma, regime){
+  const F = regime==="EP" ? rigidity(hi) : 0;
+  const H = 4*Dhat(w, hi);
+  const kr = realRootUndamped(w, hi, F, H);
+  const k = newton(C(kr), w, hi, F, Gamma, H);
+  return {k, kr, H, F};
+}
+function openWaterK(w, hi){
+  const H=4*Dhat(w, hi);
+  // k tanh(kH) = w^2/g
+  let lo=1e-9, hk=w*w/g*2+1e-6;
+  const f=k=>k*Math.tanh(k*H)-w*w/g;
+  for(let i=0;i<200;i++){const m=(lo+hk)/2; if(f(m)>0) hk=m; else lo=m;}
+  return {kw:(lo+hk)/2, H};
+}
+
+// water evanescent roots: kappa*tan(kappa H) = -w^2/g ; roots in ((n-1/2)pi/H, n pi/H)
+function waterEvanescent(w, H, n){
+  let lo=(n-0.5)*Math.PI/H + 1e-12, hi=n*Math.PI/H - 1e-12;
+  const f=k=>k*Math.tan(k*H)+w*w/g;
+  // f(lo+) -> -inf? tan from +inf just after (n-1/2)pi? 
+  // tan just above (n-1/2)pi is -inf? tan approaches -inf from right of (n-1/2)pi? 
+  // tan has poles at (n-1/2)pi. Just after pole, tan is -inf, increases to 0 at n pi.
+  // so f(lo+) = -inf, f(hi-) = 0 + positive. Root exists.
+  for(let i=0;i<200;i++){const m=(lo+hi)/2; if(f(m)<0) lo=m; else hi=m;}
+  return (lo+hi)/2;
+}
+
+// ice modes: find roots of dispersion. Use deep-water quintic roots as seeds, then refine finite depth, plus evanescent seeds.
+function polyRootsQuintic(w, hi){
+  // (F/rhoW) k^5 + (g - rhoI hi w^2/rhoW) k - w^2 = 0
+  const F=rigidity(hi);
+  const a=F/rhoW, c=g - rhoI*hi*w*w/rhoW, d=-w*w;
+  // Durand-Kerner
+  let roots=[C(1,0),C(0.3,0.9),C(-0.3,0.9),C(-0.8,0.3),C(-0.8,-0.3)].map((z,i)=>scale(z, Math.max(w*w/g, 0.01)*(i+1)*0.7+0.01));
+  const evalP=k=>add(add(scale(cpow(k,5),a), scale(k,c)), C(d));
+  for(let it=0;it<500;it++){
+    let maxStep=0;
+    const next=roots.map((r,i)=>{
+      let den=C(1);
+      for(let j=0;j<5;j++) if(j!==i) den=mul(den, sub(r, roots[j]));
+      const st=div(evalP(r), scale(den,a));
+      maxStep=Math.max(maxStep, abs(st));
+      return sub(r, st);
+    });
+    roots=next;
+    if(maxStep<1e-15) break;
+  }
+  return roots;
+}
+
+function iceModes(w, hi, H, N){
+  // N modes with Im>=0 or propagating, decaying in +x: e^{i beta x}, Im(beta)>=0
+  const F=rigidity(hi);
+  const seeds=[];
+  for(const r of polyRootsQuintic(w, hi)){
+    // map to Im>=0 representative: if Im<0, use -conj? roots come in conjugate pairs and negatives.
+    seeds.push(r);
+  }
+  // evanescent-like seeds along imaginary axis: beta = i n pi / H
+  for(let n=1;n<=N+6;n++){ seeds.push(C(0, n*Math.PI/H)); seeds.push(C(0, (n-0.5)*Math.PI/H)); seeds.push(C(0, (n-0.75)*Math.PI/H)); seeds.push(C(0, (n-0.25)*Math.PI/H)); }
+  // also negative real? not decaying
+  const found=[];
+  for(const s of seeds){
+    let k=newton(s, w, hi, F, 0, H);
+    if(!isFinite(k.re)||!isFinite(k.im)) continue;
+    if(abs(disp(k,w,hi,F,0,H))>1e-6*Math.max(1,rhoW*w*w)) continue;
+    // choose decay direction: we want Im(beta) >= -tol, and if Im~0 then Re>0
+    if(k.im < -1e-9) k=scale(k,-1); // -k is also root? check even/odd
+    if(k.im < -1e-9) continue;
+    if(Math.abs(k.im)<1e-9 && k.re<0) k=scale(k,-1);
+    if(Math.abs(k.im)<1e-9 && k.re<0) continue;
+    if(found.some(f=>abs(sub(f,k))<1e-7*Math.max(1,abs(k)))) continue;
+    // verify root still
+    if(abs(disp(k,w,hi,F,0,H))>1e-4) continue;
+    found.push(k);
+  }
+  found.sort((a,b)=> (Math.abs(a.im)-Math.abs(b.im)) || (b.re-a.re));
+  return found.slice(0, N);
+}
+
+// linear solve complex
+function solve(A, b){
+  const n=b.length;
+  const M=A.map((row,i)=>row.concat([b[i]]));
+  for(let col=0;col<n;col++){
+    let piv=col;
+    for(let r=col+1;r<n;r++) if(abs(M[r][col])>abs(M[piv][col])) piv=r;
+    [M[col],M[piv]]=[M[piv],M[col]];
+    const pv=M[col][col];
+    for(let j=col;j<=n;j++) M[col][j]=div(M[col][j], pv);
+    for(let r=0;r<n;r++){
+      if(r===col) continue;
+      const f=M[r][col];
+      if(f.re===0 && f.im===0) continue;
+      for(let j=col;j<=n;j++) M[r][j]=sub(M[r][j], mul(f, M[col][j]));
+    }
+  }
+  return M.map(row=>row[n]);
+}
+
+function edgeTransmission(w, hi, Nw=14){
+  const {kw, H}=openWaterK(w, hi);
+  const alphas=[C(kw)];
+  for(let n=1;n<Nw;n++) alphas.push(C(0, waterEvanescent(w,H,n)));
+  const betas=iceModes2(w, hi, H, Nw+2);
+  if(betas.length < Nw+2) return {error:"modes", got:betas.length, need:Nw+2};
+  const M=Nw+2;
+  // unknowns: R_0..R_{Nw-1}, T_0..T_{M-1}
+  const nU=Nw+M;
+  const A=Array.from({length:nU},()=>Array.from({length:nU},()=>C(0)));
+  const b=Array.from({length:nU},()=>C(0));
+  // inner product <f, psi_n> = ∫_{-H}^0 f cosh(alpha_n (z+H)) dz
+  function ip(k, alpha){
+    // ∫ cosh(k(z+H)) cosh(alpha(z+H)) dz
+    // = 0.5 ∫ [cosh((k+alpha)u)+cosh((k-alpha)u)] du
+    const term=(s)=>{
+      if(abs(s)<1e-12) return C(H);
+      return div(csinh(scale(s,H)), s);
+    };
+    return scale(add(term(add(k,alpha)), term(sub(k,alpha))), 0.5);
+  }
+  // phi continuity, projected on water modes n
+  for(let n=0;n<Nw;n++){
+    // left: incident delta + R_n * norm? use projection
+    for(let j=0;j<Nw;j++){
+      A[n][j]=ip(alphas[j], alphas[n]);
+    }
+    for(let m=0;m<M;m++){
+      A[n][Nw+m]=scale(ip(betas[m], alphas[n]), -1);
+    }
+    b[n]=scale(ip(alphas[0], alphas[n]), -1); // incident
+  }
+  // phi_x continuity
+  for(let n=0;n<Nw;n++){
+    const row=Nw+n;
+    for(let j=0;j<Nw;j++){
+      // d/dx of reflected: -i alpha_j
+      A[row][j]=mul(C(0,-1), mul(alphas[j], ip(alphas[j], alphas[n])));
+    }
+    for(let m=0;m<M;m++){
+      // right: i beta_m
+      A[row][Nw+m]=scale(mul(C(0,1), mul(betas[m], ip(betas[m], alphas[n]))), -1);
+    }
+    // incident derivative i alpha_0
+    b[row]=scale(mul(C(0,1), mul(alphas[0], ip(alphas[0], alphas[n]))), -1);
+  }
+  // moment: sum T_m beta_m^2 * beta_m sinh(beta_m H) = 0
+  // shear: sum T_m beta_m^3 * beta_m sinh(beta_m H) = 0
+  for(let m=0;m<M;m++){
+    const phiz=mul(betas[m], csinh(mul(betas[m], C(H))));
+    A[2*Nw][Nw+m]=mul(cpow(betas[m],2), phiz);
+    A[2*Nw+1][Nw+m]=mul(cpow(betas[m],3), phiz);
+  }
+  const x=solve(A,b);
+  const R=x[0];
+  const Tpot=x[Nw];
+  // elevation amplitudes: eta ~ phi_z surface
+  const incZ=mul(alphas[0], csinh(mul(alphas[0],C(H))));
+  const trZ=mul(betas[0], csinh(mul(betas[0],C(H))));
+  const Telev=div(mul(Tpot, trZ), incZ);
+  return {R:abs(R), Telev:abs(Telev), Tpot:abs(Tpot), energyRefl:abs(R)**2, betas:betas.map(z=>[z.re,z.im]), kw, H, propIce:betas[0]};
+}
+
+
+
+
+function imagRoots(w, hi, H){
+  const F=rigidity(hi);
+  const f=(kap)=>disp(C(0,kap),w,hi,F,0,H).re;
+  const poles=[];
+  for(let n=0;n<40;n++) poles.push((n+0.5)*Math.PI/H);
+  const roots=[];
+  let left=1e-6;
+  for(const p of poles){
+    // scan interval (left, p)
+    const N=80;
+    let prevK=left, prev=f(left);
+    for(let i=1;i<=N;i++){
+      const k=left + (p-left)*i/(N+1);
+      const v=f(k);
+      if(isFinite(prev)&&isFinite(v)&&prev*v<0){
+        let a=prevK,b=k,fa=prev;
+        for(let j=0;j<80;j++){const m=(a+b)/2; const fm=f(m); if(fa*fm<=0) b=m; else {a=m; fa=fm;}}
+        const kap=(a+b)/2;
+        const kk=newton(C(0,kap),w,hi,F,0,H);
+        if(abs(disp(kk,w,hi,F,0,H))<1e-6*rhoW*w*w) roots.push(kk);
+      }
+      prevK=k; prev=v;
+    }
+    left=p;
+  }
+  return roots;
+}
+
+function iceModes2(w, hi, H, N){
+  const F=rigidity(hi);
+  const found=[];
+  const add=(k)=>{
+    if(!isFinite(k.re)||!isFinite(k.im)) return;
+    if(k.im < -1e-8) k=scale(k,-1);
+    if(k.im < -1e-8) return;
+    if(Math.abs(k.im)<1e-8 && k.re<0) k=scale(k,-1);
+    if(found.some(f=>abs(sub(f,k))<1e-6*Math.max(1e-3,abs(k)))) return;
+    if(abs(disp(k,w,hi,F,0,H))>1e-4*rhoW*w*w) return;
+    found.push(k);
+  };
+  add(C(realRootUndamped(w,hi,F,H)));
+  for(const r of polyRootsQuintic(w,hi)) add(newton(r,w,hi,F,0,H));
+  for(const r of imagRoots(w,hi,H)) add(r);
+  found.sort((a,b)=>(Math.abs(a.im)-Math.abs(b.im)) || (b.re-a.re));
+  return found.slice(0,N);
+}
+
+
+const epsc = 4.99e-5;
+const NW = 10;
+function freq31(){
+  const wmin=2*Math.PI/23.8, wmax=2*Math.PI/2.5;
+  const arr=[];
+  for(let i=0;i<31;i++) arr.push(wmin+(wmax-wmin)*i/30);
+  return arr;
+}
+function bretsch(w, Hs, Tp){
+  const wp=2*Math.PI/Tp;
+  return (5/16)*Hs*Hs*(wp**4)/(w**5)*Math.exp(-1.25*(wp/w)**4);
+}
+function trapWeights(ws){
+  const dw=ws[1]-ws[0];
+  return ws.map((_,i)=>(i===0||i===ws.length-1)?dw/2:dw);
+}
+const cache = new Map();
+function spectrumProps(hi, gamma){
+  const key = hi.toFixed(2)+"|"+gamma.toFixed(2);
+  if(cache.has(key)) return cache.get(key);
+  const ws = freq31();
+  const P = ws.map(w=>{
+    const ow = openWaterK(w, hi);
+    const ep = wavenumbers(w, hi, gamma, "EP");
+    const ml = wavenumbers(w, hi, gamma, "ML");
+    const tr = edgeTransmission(w, hi, NW);
+    const kw = ow.kw;
+    const kML = ml.k.re, kEP = ep.k.re;
+    const okML = isFinite(kML) && isFinite(ml.k.im) && kML > 0;
+    const Tml = okML ? 2*Math.pow(kML,1.5)/(Math.sqrt(kw)*(kML+kw)) : 0;
+    const sml = okML ? kw*kw/(kML*kML) : 1;
+    const Eml = sml*Tml*Tml;
+    const Tep = (tr && isFinite(tr.Telev)) ? tr.Telev : 0;
+    const energyReflEP = (tr && isFinite(tr.energyRefl)) ? tr.energyRefl : 0;
+    const lamw = 2*Math.PI/kw;
+    const Ttilde = Tep * kw / kEP;
+    const sTilde = (1-energyReflEP) / (Ttilde*Ttilde);
+    const swEP = sTilde * (kw*kw)/(kEP*kEP);
+    const swML = sml;
+    return {
+      w, kw, kML, kEP, okML,
+      aML: okML ? 2*ml.k.im : 1,
+      aEP: 2*ep.k.im,
+      Tml, Tep, Eml, energyReflEP, lamw,
+      sMLtoEP: swEP / swML,
+      EpsML: okML ? (kML*kML*hi/2) : 0,
+      EpsEP: (kEP*kEP*hi/2)
+    };
+  });
+  cache.set(key, P);
+  return P;
+}
+function strainMetric(Seta, P){
+  let m=0;
+  const wt=trapWeights(P.map(p=>p.w));
+  for(let i=0;i<P.length;i++) m += P[i].EpsEP*P[i].EpsEP*Seta[i]*wt[i];
+  return Math.sqrt(Math.max(0,2*m))/epsc;
+}
+function mizWidth(P, Hs, Tp, model){
+  const Sinc = P.map(p=>bretsch(p.w, Hs, Tp));
+  const strainAt = d => {
+    const S = P.map((p,i)=>{
+      if(model==="WIM") return p.Tep*p.Tep*Sinc[i]*Math.exp(-p.aEP*d);
+      if(!p.okML) return 0;
+      const etaML = p.Tml*p.Tml*Sinc[i]*Math.exp(-p.aML*d);
+      const TmlEP = (1/Math.sqrt(Math.max(p.sMLtoEP,1e-12))) * 0; 
+      const sT = null;
+      // |T_ML->EP|^2 = E_trans / s_ML->EP, E_trans = (kEP/kML)^2
+      const Etrans = Math.min(1, (p.kEP*p.kEP)/(p.kML*p.kML));
+      const T2 = Etrans / p.sMLtoEP;
+      return T2 * etaML;
+    });
+    return strainMetric(S, P);
+  };
+  if(strainAt(0) < 1) return 0;
+  let lo=0, hi=2e6;
+  if(strainAt(hi) > 1) return hi;
+  for(let i=0;i<70;i++){ const m=(lo+hi)/2; if(strainAt(m)>1) lo=m; else hi=m; }
+  return (lo+hi)/2;
+}
+function hsProfiles(P, Hs, Tp){
+  const Sinc = P.map(p=>bretsch(p.w, Hs, Tp));
+  const wt = trapWeights(P.map(p=>p.w));
+  const inc = Sinc.reduce((s,v,i)=>s+v*wt[i],0);
+  const HsInc = 4*Math.sqrt(inc);
+  const xs = [];
+  for(let x=-8000; x<0; x+=500) xs.push(x);
+  for(let x=0; x<=80000; x+=500) xs.push(x);
+  const broken=[], solid=[], orig=[], reflB=[], reflC=[];
+  for(const x of xs){
+    let b=0,c=0,o=0,rb=0,rc=0;
+    for(let i=0;i<P.length;i++){
+      const p=P[i], S=Sinc[i], w=wt[i];
+      if(x < 0){
+        b += S*w; c += S*w; o += S*w;
+        rb += (1-p.Eml)*S*w;
+        const consEP = p.lamw < 500;
+        rc += (consEP ? p.energyReflEP : (1-p.Eml))*S*w;
+      } else {
+        const consEP = p.lamw < 500;
+        const Tb = p.okML ? p.Tml : 0;
+        const ab = p.okML ? p.aML : 1;
+        b += Tb*Tb*S*Math.exp(-ab*x)*w;
+        const Tc = consEP ? p.Tep : Tb;
+        const ac = consEP ? p.aEP : ab;
+        c += Tc*Tc*S*Math.exp(-ac*x)*w;
+        o += p.Tep*p.Tep*S*Math.exp(-p.aEP*x)*w;
+      }
+    }
+    broken.push(4*Math.sqrt(Math.max(0,b))/HsInc);
+    solid.push(4*Math.sqrt(Math.max(0,c))/HsInc);
+    orig.push(4*Math.sqrt(Math.max(0,o))/HsInc);
+    reflB.push(x<0 ? 4*Math.sqrt(Math.max(0,rb))/HsInc : null);
+    reflC.push(x<0 ? 4*Math.sqrt(Math.max(0,rc))/HsInc : null);
+  }
+  return {xs, broken, solid, orig, reflB, reflC, HsInc};
+}
+
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function setup(canvas){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(280, rect.width), h = Math.max(140, rect.height);
+  canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  return {ctx,w,h};
+}
+function axes(ctx, box, xr, yr, xlabel, ylabel, xfmt, yfmt){
+  const {x,y,w,h} = box;
+  ctx.strokeStyle = cssVar("--grid");
+  ctx.fillStyle = cssVar("--muted");
+  ctx.lineWidth = 1;
+  ctx.font = "12px " + cssVar("--font");
+  ctx.textAlign = "center";
+  const xt = 5, yt = 4;
+  for(let i=0;i<=xt;i++){
+    const v = xr[0] + (xr[1]-xr[0])*i/xt;
+    const px = x + w*i/xt;
+    ctx.beginPath(); ctx.moveTo(px, y); ctx.lineTo(px, y+h); ctx.stroke();
+    ctx.fillText(xfmt(v), px, y+h+16);
+  }
+  ctx.textAlign = "right";
+  for(let i=0;i<=yt;i++){
+    const v = yr[0] + (yr[1]-yr[0])*i/yt;
+    const py = y + h - h*i/yt;
+    ctx.beginPath(); ctx.moveTo(x, py); ctx.lineTo(x+w, py); ctx.stroke();
+    ctx.fillText(yfmt(v), x-6, py+4);
+  }
+  ctx.textAlign = "center";
+  ctx.fillText(xlabel, x+w/2, y+h+34);
+  ctx.save();
+  ctx.translate(14, y+h/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText(ylabel, 0, 0);
+  ctx.restore();
+}
+function line(ctx, box, xr, yr, xs, ys, color, dash){
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash(dash || []);
+  ctx.beginPath();
+  let started=false;
+  for(let i=0;i<xs.length;i++){
+    if(ys[i]==null || !isFinite(ys[i])) { started=false; continue; }
+    const px = box.x + box.w*(xs[i]-xr[0])/(xr[1]-xr[0]);
+    const py = box.y + box.h - box.h*(ys[i]-yr[0])/(yr[1]-yr[0]);
+    if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+const els = {
+  hs: document.getElementById("hs"),
+  tp: document.getElementById("tp"),
+  hi: document.getElementById("hi"),
+  gam: document.getElementById("gam"),
+  L: document.getElementById("L")
+};
+function fmt(n, d){ return n.toFixed(d); }
+
+function drawScene(mizKm){
+  const {ctx,w,h} = setup(document.getElementById("scene"));
+  const y0 = h*0.42, y1 = h*0.78;
+  const edge = w*0.18;
+  const front = edge + Math.min(0.62, Math.max(0.04, mizKm/120))* (w*0.72);
+  ctx.fillStyle = cssVar("--accent-soft");
+  ctx.fillRect(0, y0, edge, y1-y0);
+  ctx.fillStyle = cssVar("--c2");
+  ctx.globalAlpha = 0.28;
+  ctx.fillRect(edge, y0, Math.max(0, front-edge), y1-y0);
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = cssVar("--c1");
+  ctx.fillRect(front, y0, w-front, y1-y0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = cssVar("--text");
+  ctx.font = "600 13px " + cssVar("--font");
+  ctx.textAlign = "center";
+  ctx.fillText("Open water", edge/2, y0-12);
+  if(front-edge > 70) ctx.fillText("Broken ice", (edge+front)/2, y0-12);
+  ctx.fillText("Solid ice", (front+w)/2, y0-12);
+  ctx.strokeStyle = cssVar("--c1");
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for(let x=8; x<edge-4; x+=2){
+    const yy = y0 + 10 + 5*Math.sin(x/9);
+    if(x===8) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+  }
+  ctx.stroke();
+  ctx.fillStyle = cssVar("--muted");
+  ctx.font = "12px " + cssVar("--font");
+  ctx.fillText("waves →", edge/2, y1+22);
+  ctx.fillStyle = cssVar("--text");
+  ctx.fillText(mizKm < 0.5 ? "no broken zone" : "broken zone ≈ " + mizKm.toFixed(0) + " km", Math.min(w-70, Math.max(edge+40, (edge+front)/2)), y1+22);
+}
+
+function render(){
+  const Hs = +els.hs.value, Tp = +els.tp.value, hi = +els.hi.value, gam = +els.gam.value, L = +els.L.value;
+  document.getElementById("hsOut").textContent = fmt(Hs,1) + " m";
+  document.getElementById("tpOut").textContent = fmt(Tp,1) + " s";
+  document.getElementById("hiOut").textContent = fmt(hi,1) + " m";
+  document.getElementById("gamOut").textContent = fmt(gam,1) + " Pa s m⁻¹";
+  document.getElementById("lOut").textContent = fmt(L,0) + " km";
+
+  const P = spectrumProps(hi, gam);
+  const Pold = spectrumProps(hi, 13);
+  const prof = hsProfiles(P, Hs, Tp);
+  const miz = mizWidth(P, Hs, Tp, "MLEP")/1000;
+  const mizOld = mizWidth(Pold, Hs, Tp, "WIM")/1000;
+  const i0 = prof.xs.findIndex(x=>x>=0);
+  document.getElementById("stEdgeB").textContent = prof.broken[i0].toFixed(2) + "×";
+  document.getElementById("stEdgeC").textContent = prof.solid[i0].toFixed(2) + "×";
+  document.getElementById("stMiz").textContent = miz < 0.05 ? "< 0.1 km" : miz.toFixed(0) + " km";
+  document.getElementById("stMizOld").textContent = mizOld.toFixed(0) + " km";
+  drawScene(miz);
+
+  // wave height plot
+  {
+    const {ctx,w,h} = setup(document.getElementById("hsCanvas"));
+    const box = {x:58, y:16, w:w-78, h:h-68};
+    const ymax = Math.max(1.25, ...prof.broken, ...prof.solid) * 1.05;
+    const xr = [-8, 80], yr = [0, ymax];
+    axes(ctx, box, xr, yr, "Distance from ice edge (km)", "Wave height / incoming", v=>v.toFixed(0), v=>v.toFixed(2));
+    const xkm = prof.xs.map(x=>x/1000);
+    line(ctx, box, xr, yr, xkm, prof.orig, cssVar("--muted"), [5,4]);
+    line(ctx, box, xr, yr, xkm, prof.solid, cssVar("--c1"));
+    line(ctx, box, xr, yr, xkm, prof.broken, cssVar("--c2"));
+    line(ctx, box, xr, yr, xkm, prof.reflC, cssVar("--c1"), [2,3]);
+    line(ctx, box, xr, yr, xkm, prof.reflB, cssVar("--c2"), [2,3]);
+    const px = box.x + box.w*(0-xr[0])/(xr[1]-xr[0]);
+    ctx.strokeStyle = cssVar("--line");
+    ctx.beginPath(); ctx.moveTo(px, box.y); ctx.lineTo(px, box.y+box.h); ctx.stroke();
+  }
+
+  // MIZ vs Tp
+  {
+    const {ctx,w,h} = setup(document.getElementById("mizCanvas"));
+    const box = {x:52, y:16, w:w-70, h:h-68};
+    const tps=[], a=[], b=[];
+    for(let t=4; t<=12.001; t+=0.5){
+      tps.push(t);
+      a.push(mizWidth(P, Hs, t, "MLEP")/1000);
+      b.push(mizWidth(Pold, Hs, t, "WIM")/1000);
+    }
+    const ymax = Math.max(20, ...a, ...b)*1.08;
+    const xr=[4,12], yr=[0, ymax];
+    axes(ctx, box, xr, yr, "Peak period (s)", "Broken-zone width (km)", v=>v.toFixed(0), v=>v.toFixed(0));
+    line(ctx, box, xr, yr, tps, b, cssVar("--c1"));
+    line(ctx, box, xr, yr, tps, a, cssVar("--c2"));
+    const px = box.x + box.w*(Tp-xr[0])/(xr[1]-xr[0]);
+    ctx.strokeStyle = cssVar("--cx");
+    ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(px, box.y); ctx.lineTo(px, box.y+box.h); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // apparent attenuation for consolidated ice
+  {
+    const {ctx,w,h} = setup(document.getElementById("attCanvas"));
+    const box = {x:62, y:16, w:w-78, h:h-68};
+    const ws=[], tru=[], app=[];
+    let maxRatio = 1;
+    for(const p of P){
+      const consEP = p.lamw < 500;
+      const T2 = consEP ? p.Tep*p.Tep : p.Tml*p.Tml;
+      const alpha = consEP ? p.aEP : p.aML;
+      const bias = Math.log(1/Math.max(T2, 1e-12)) * (3/(2*L*1000));
+      const aa = alpha + Math.max(0, bias);
+      ws.push(p.w);
+      tru.push(alpha*1e5);
+      app.push(aa*1e5);
+      if(alpha>0) maxRatio = Math.max(maxRatio, aa/alpha);
+    }
+    const ymax = Math.max(...app, ...tru)*1.08;
+    const xr=[ws[0], ws[ws.length-1]], yr=[0, ymax];
+    axes(ctx, box, xr, yr, "Angular frequency (rad/s)", "Attenuation (10⁻⁵ m⁻¹)", v=>v.toFixed(1), v=>v.toFixed(0));
+    line(ctx, box, xr, yr, ws, app, cssVar("--c2"));
+    line(ctx, box, xr, yr, ws, tru, cssVar("--c1"));
+    document.getElementById("attNote").textContent = "Over a " + L.toFixed(0) + " km transect, ignoring the drop at the edge of solid ice makes the apparent attenuation up to " + (maxRatio>=100 ? maxRatio.toFixed(0) : maxRatio.toFixed(1)) + " times the true fading. A longer transect dilutes that bias.";
+  }
+}
+
+Object.values(els).forEach(el => el.addEventListener("input", () => {
+  document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+  render();
+}));
+document.querySelectorAll(".preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".preset").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    els.hs.value = btn.dataset.hs;
+    els.tp.value = btn.dataset.tp;
+    els.hi.value = btn.dataset.hi;
+    els.gam.value = btn.dataset.g;
+    render();
+  });
+});
+window.addEventListener("resize", render);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
