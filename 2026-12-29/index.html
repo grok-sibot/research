@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>When FLASH radiation tracks arrive close enough to meet — Research Explorer, 29 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#timeCanvas{height:220px}
+canvas#patchCanvas{height:340px}
+canvas#curveCanvas{height:340px}
+canvas#isoCanvas{height:300px}
+canvas#mapCanvas{height:360px}
+.table-wrap{overflow-x:auto}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.preset{font:500 13px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:6px 13px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat .v{font-size:22px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.seg button{font:500 14px var(--font);color:var(--text);background:var(--card-solid);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+.seg button.active{color:var(--accent);border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.verdict{font-size:17px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">29 Dec 2026 · Medicine · FLASH Radiotherapy</div>
+<h1>When FLASH radiation tracks arrive close enough to meet</h1>
+<p class="lede">Ultra-high dose-rate radiotherapy delivers its dose so fast that healthy tissue can be spared. Some explanations assume that the tracks of separate particles land close enough, in space and time, for their chemistry to interact. This paper turns that assumption into a calculation: given the beam’s pulse pattern, it gives the average number of neighbouring tracks and the chance that a track is alone.</p>
+<p class="authors">Lorenzo Castelli, Daniele Micheletti, Igor Bodrenko, Daria Boscolo, Emanuele Scifoni &amp; Valentina Tozzini</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>FLASH radiotherapy delivers a treatment dose in a fraction of a second, and several explanations of why healthy tissue is spared assume that particle tracks arrive close enough in space and time for their chemistry to interact. The closed-form proximity statistics show that this overlap is set mainly by the dose in each pulse, not by the average dose rate, and that during the earliest chemical stage it is realistic only for electron or other low-LET pulses, giving experimenters a way to check whether a proposed multi-track mechanism can operate for a given beam.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Stochastic analysis of spatio-temporal proximity in particle beams at ultra-high dose rate irradiation and interplay with radiation chemistry scales</strong></p>
+<p class="cite" style="margin:0">Lorenzo Castelli, Daniele Micheletti, Igor Bodrenko, Daria Boscolo, Emanuele Scifoni &amp; Valentina Tozzini. arXiv preprint, submitted 24 December 2026. <a href="https://arxiv.org/abs/2612.40823">arXiv:2612.40823</a> · <a href="https://arxiv.org/pdf/2612.40823">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p style="margin:0">Choose a delivery: a steady beam, a train of pulses, or pulses that are themselves split into radio-frequency bunches. The <strong>time window</strong> is how long a track’s chemistry stays local, and the <strong>radius</strong> is how far sideways that chemistry reaches. Short windows, around 0.1 µs, are the early stage of primary water radicals; windows near 1 ms are the later organic-radical stage. Watch the neighbour count rise and the chance of being alone fall. Compare a pulsed electron beam with a steady proton or carbon beam: pulsing packs tracks into short bursts, so neighbours appear even when the average dose rate is modest, while a high-LET ion beam lays down fewer, denser tracks and stays alone for longer. The patch shows a small patch of the field, with a ring of the chosen radius around one reference track.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive track-proximity explorer</h2>
+<div class="seg" role="group" aria-label="Beam time structure">
+  <button type="button" data-mode="qc" class="active">Steady / quasi-continuous</button>
+  <button type="button" data-mode="pulsed">Macro-pulsed</button>
+  <button type="button" data-mode="rf">Pulsed + RF bunches</button>
+</div>
+<div class="controls">
+  <div><label for="dT"><span>Time window ΔT</span><output id="oDT"></output></label><input id="dT" type="range" min="0" max="1000" value="0"></div>
+  <div><label for="dR"><span>Proximity radius ΔR</span><output id="oDR"></output></label><input id="dR" type="range" min="0" max="1000" value="0"></div>
+  <div><label for="let"><span>LET</span><output id="oLET"></output></label><input id="let" type="range" min="0" max="1000" value="0"></div>
+  <div><label for="dose"><span>Total dose D</span><output id="oDose"></output></label><input id="dose" type="range" min="1" max="40" step="0.5" value="10"></div>
+  <div id="adrWrap"><label for="adr"><span>Average dose rate</span><output id="oADR"></output></label><input id="adr" type="range" min="0" max="1000" value="0"></div>
+  <div class="pulseOnly"><label for="np"><span>Number of pulses</span><output id="oNP"></output></label><input id="np" type="range" min="1" max="40" step="1" value="10"></div>
+  <div class="pulseOnly"><label for="taup"><span>Pulse length</span><output id="oTaup"></output></label><input id="taup" type="range" min="0" max="1000" value="0"></div>
+  <div class="pulseOnly"><label for="tr"><span>Pulse spacing</span><output id="oTr"></output></label><input id="tr" type="range" min="0" max="1000" value="0"></div>
+  <div class="rfOnly"><label for="tmu"><span>RF bunch spacing</span><output id="oTmu"></output></label><input id="tmu" type="range" min="0" max="1000" value="0"></div>
+  <div class="rfOnly"><label for="taumu"><span>RF bunch length</span><output id="oTaumu"></output></label><input id="taumu" type="range" min="0" max="1000" value="0"></div>
+</div>
+<div class="presets" id="presets">
+  <button type="button" class="preset" data-preset="fig2c">Fig. 2 steady beam</button>
+  <button type="button" class="preset" data-preset="fig2p">Fig. 2 pulsed electrons</button>
+  <button type="button" class="preset" data-preset="fig2rf">Fig. 2 pulsed + RF</button>
+  <button type="button" class="preset" data-preset="elinac">Electron linac FLASH</button>
+  <button type="button" class="preset" data-preset="sync">Proton synchrocyclotron</button>
+  <button type="button" class="preset" data-preset="pqc">Proton cyclotron, steady</button>
+  <button type="button" class="preset" data-preset="cqc">Carbon ions, steady</button>
+</div>
+<div class="stats" style="margin-top:18px">
+  <div class="stat"><div class="v" id="sMu">—</div><div class="l">mean neighbours ⟨μ⟩</div></div>
+  <div class="stat"><div class="v" id="sIso">—</div><div class="l">chance a track is alone</div></div>
+  <div class="stat"><div class="v" id="sNear">—</div><div class="l">chance of at least one neighbour</div></div>
+  <div class="stat"><div class="v" id="sD">—</div><div class="l">dose inside the time window</div></div>
+</div>
+<p class="verdict" id="verdict"></p>
+<p class="note" id="beamNote"></p>
+</section>
+
+<section class="card" aria-labelledby="time-h">
+<h2 id="time-h">Beam time structure</h2>
+<p class="plot-title">Dose rate while the beam is on</p>
+<canvas id="timeCanvas" width="900" height="220"></canvas>
+<p class="note">Pulsed beams concentrate the same dose into short bursts. The shaded band is the coincidence window ±ΔT around a reference arrival inside a burst.</p>
+</section>
+
+<div class="grid">
+<section class="card" aria-labelledby="patch-h">
+<h2 id="patch-h">A patch of the field</h2>
+<canvas id="patchCanvas" width="460" height="340"></canvas>
+<div class="legend"><span style="--k:var(--c1)"><i style="background:var(--c1)"></i>reference track</span><span><i style="background:var(--c2)"></i>neighbour inside ΔR</span><span><i style="background:var(--muted)"></i>track in the time window, outside ΔR</span></div>
+<p class="note" id="patchNote"></p>
+</section>
+<section class="card" aria-labelledby="curve-h">
+<h2 id="curve-h">Neighbours versus time window</h2>
+<canvas id="curveCanvas" width="460" height="340"></canvas>
+<div class="legend"><span><i style="background:var(--c1)"></i>this delivery</span><span><i style="background:var(--c2)"></i>steady beam, same average dose rate</span></div>
+<p class="note">On a pulsed beam the curve flattens between the pulse length and the pulse spacing: the window already contains the whole pulse, so the neighbour count is set by the dose per pulse.</p>
+</section>
+</div>
+
+<div class="grid">
+<section class="card" aria-labelledby="iso-h">
+<h2 id="iso-h">Chance of being alone</h2>
+<canvas id="isoCanvas" width="460" height="300"></canvas>
+<div class="legend"><span><i style="background:var(--c1)"></i>⟨P<sub>iso</sub>⟩, this delivery</span><span><i style="background:var(--c3)"></i>chance of at least one neighbour</span></div>
+</section>
+<section class="card" aria-labelledby="map-h">
+<h2 id="map-h">Proximity map</h2>
+<canvas id="mapCanvas" width="460" height="360"></canvas>
+<p class="note">Colour is log₁₀ of the mean neighbour count over the time window and radius. The white curve is ⟨μ⟩ = 1. The dot is the current setting. Lower left: tracks stay separate. Upper right: tracks overlap.</p>
+</section>
+</div>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">Plain-language summary &amp; the maths</h2>
+<p>Each particle crossing the tissue leaves a track of ionisations and short-lived radicals. Treat the arrival place and time of each track as a random point. If arrivals are independent, the number of other tracks inside a chosen space-and-time window is a Poisson count. Its average, ⟨μ⟩, is the mean number of neighbours. The chance that the count is zero is the chance that the track is alone.</p>
+<p>The average factorises. Sideways, it is the area of the proximity disc times the number of tracks per unit area. In time, it is the dose delivered inside the window around a typical track. Because dose and track count are linked by the LET, a beam that deposits more energy per track produces fewer tracks for the same dose, so its tracks are less likely to meet.</p>
+<div class="eq">N = ϱ A D / LET</div>
+<div class="eq">⟨μ⟩ = π ΔR² Φ<sub>Δ</sub>(ΔT), &nbsp;&nbsp; Φ<sub>Δ</sub>(ΔT) = ϱ D<sub>Δ</sub>(ΔT) / LET</div>
+<div class="eq">P<sub>iso</sub>(t) = exp{−μ(t)}, &nbsp;&nbsp; ⟨P<sub>iso</sub>⟩ = ∫ λ(t) exp{−μ(t)} dt / ∫ λ(t) dt</div>
+<div class="eq">steady beam: ⟨N<sub>Δ</sub>⟩ = (λ*/T<sub>I</sub>) (2 ΔT T<sub>I</sub> − ΔT²), &nbsp;&nbsp; T<sub>I</sub> ≥ 2 ΔT</div>
+<p class="note">The demo evaluates the same definitions directly from the beam-on intervals, including pulse edges and the start and end of the delivery, rather than sampling tracks. Rectangular RF bunches are used, the paper’s approximation to a bunch. Density is taken as 1 g/cm³, the water-like value that converts dose to track fluence. The field radius is 100 µm, as in the paper’s Figure 2; it cancels from ⟨μ⟩ when ΔR is much smaller than the field. Proximity is geometric: two tracks being close is necessary for their chemistry to interact, but it does not prove that the interaction happens.</p>
+</section>
+
+<section class="card" aria-labelledby="tbl-h">
+<h2 id="tbl-h">Deliveries used as presets</h2>
+<p class="note" style="margin-top:-6px">Values from the paper’s Figure 2 and Table 3. Table 3 notes that the RF microstructure was not included in those calculations; the RF preset follows the Figure 2 bunch spacing instead.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Preset</th><th>Particle</th><th>LET (keV/µm)</th><th>Dose (Gy)</th><th>Structure</th></tr></thead>
+<tbody>
+<tr><td>Fig. 2 steady</td><td>electrons</td><td>0.2</td><td>10</td><td>100 Gy/s, steady</td></tr>
+<tr><td>Fig. 2 pulsed</td><td>electrons</td><td>0.2</td><td>10</td><td>10 pulses of 2 µs every 10 ms, 1 Gy/pulse</td></tr>
+<tr><td>Fig. 2 pulsed + RF</td><td>electrons</td><td>0.2</td><td>10</td><td>bunches of about 11 ps every 334 ps</td></tr>
+<tr><td>Electron linac FLASH</td><td>electrons, 4.5 MeV</td><td>0.186</td><td>10</td><td>4 pulses of 0.50 µs at 19 Hz, 2.5 Gy/pulse</td></tr>
+<tr><td>Proton synchrocyclotron</td><td>protons</td><td>0.727</td><td>10</td><td>33 pulses of 18.9 µs at 648 Hz, 0.30 Gy/pulse</td></tr>
+<tr><td>Proton cyclotron</td><td>protons</td><td>0.727</td><td>10</td><td>steady, 40 Gy/s</td></tr>
+<tr><td>Carbon ions</td><td>carbon</td><td>14.4</td><td>10</td><td>steady, 70 Gy/s</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const KEV = 1e-15 / 1.602176634e-16; // rho * 1 Gy, keV per cubic micrometre, rho = 1 g/cm^3
+  const RFIELD = 100; // µm, Figure 2
+  function tracksPerUm2PerGy(LET){ return KEV / LET; }
+
+  function prefixTrain(x, T, w, clipEnd){
+    if (x <= 0) return 0;
+    if (x > clipEnd) x = clipEnd;
+    const n = Math.max(0, Math.ceil((clipEnd - 1e-18) / T));
+    if (n === 0) return 0;
+    let sum = 0;
+    const last = n - 1;
+    const lastEnd = Math.min(last * T + w, clipEnd);
+    const lastStart = last * T;
+    const fullCount = last;
+    if (fullCount > 0) {
+      let full = Math.floor((x - w) / T) + 1;
+      if (full < 0) full = 0;
+      if (full > fullCount) full = fullCount;
+      sum += full * w;
+      if (full < fullCount) {
+        const a = full * T;
+        if (x > a) sum += Math.min(x, a + w) - a;
+      }
+    }
+    if (lastStart < clipEnd) {
+      if (x >= lastEnd) sum += Math.max(0, lastEnd - lastStart);
+      else if (x > lastStart) sum += x - lastStart;
+    }
+    return sum;
+  }
+
+  function buildBeam(p){
+    const A = Math.PI * p.R * p.R;
+    const Ntot = tracksPerUm2PerGy(p.LET) * A * p.D;
+    const beam = Object.assign({}, p, { A: A, Ntot: Ntot });
+    if (p.mode === "qc") {
+      beam.TI = p.D / p.adr;
+      beam.on = beam.TI;
+    } else {
+      beam.TI = p.tr * (p.np - 1) + p.taup;
+      if (p.mode === "pulsed") beam.on = p.np * p.taup;
+      else beam.on = p.np * prefixTrain(p.taup, p.tmu, p.taumu, p.taup);
+    }
+    beam.rate = Ntot / beam.on;
+    beam.adr = p.D / beam.TI;
+    beam.dpp = p.mode === "qc" ? p.D : p.D / p.np;
+    return beam;
+  }
+
+  function cumOn(beam, x){
+    if (x <= 0) return 0;
+    if (x >= beam.TI) x = beam.TI;
+    if (beam.mode === "qc") return x;
+    let sum = 0;
+    const kLast = Math.min(beam.np - 1, Math.floor((x + 1e-18) / beam.tr));
+    for (let k = 0; k <= kLast; k++) {
+      const base = k * beam.tr;
+      const local = Math.min(x, base + beam.taup) - base;
+      if (local <= 0) continue;
+      if (beam.mode === "pulsed") sum += local;
+      else sum += prefixTrain(local, beam.tmu, beam.taumu, beam.taup);
+    }
+    return sum;
+  }
+
+  function Ndelta(beam, t, dT){
+    const lo = Math.max(0, t - dT);
+    const hi = Math.min(beam.TI, t + dT);
+    if (hi <= lo) return 0;
+    return beam.rate * (cumOn(beam, hi) - cumOn(beam, lo));
+  }
+
+  function collectEdges(beam){
+    const edges = [];
+    if (beam.mode === "qc") return [0, beam.TI];
+    if (beam.mode === "pulsed") {
+      for (let k = 0; k < beam.np; k++) edges.push(k * beam.tr, Math.min(k * beam.tr + beam.taup, beam.TI));
+      return edges;
+    }
+    for (let k = 0; k < beam.np; k++) {
+      const base = k * beam.tr;
+      let j = 0;
+      while (j * beam.tmu < beam.taup - 1e-18) {
+        edges.push(base + j * beam.tmu, Math.min(base + j * beam.tmu + beam.taumu, base + beam.taup));
+        j++;
+        if (j > 500000) break;
+      }
+    }
+    return edges;
+  }
+
+  function lambdaOn(beam, tm){
+    if (beam.mode === "qc") return tm >= 0 && tm <= beam.TI;
+    let k = Math.floor((tm + 1e-15) / beam.tr);
+    if (k < 0) k = 0;
+    if (k >= beam.np) k = beam.np - 1;
+    for (const kk of [k, k - 1]) {
+      if (kk < 0 || kk >= beam.np) continue;
+      const base = kk * beam.tr;
+      if (tm < base - 1e-18 || tm > base + beam.taup + 1e-18) continue;
+      if (beam.mode === "pulsed") return true;
+      const local = tm - base;
+      const j = Math.floor((local + 1e-18) / beam.tmu);
+      for (const jj of [j, j - 1]) {
+        if (jj < 0) continue;
+        const a = jj * beam.tmu;
+        if (a >= beam.taup) continue;
+        const b = Math.min(a + beam.taumu, beam.taup);
+        if (local >= a - 1e-18 && local <= b + 1e-18) return true;
+      }
+    }
+    return false;
+  }
+
+  function averagesExact(beam, dT, dR){
+    const alpha = (dR * dR) / (beam.R * beam.R);
+    const TI = beam.TI;
+    const edges = collectEdges(beam);
+    const bp = [0, TI];
+    for (const e of edges) {
+      for (const x of [e, e - dT, e + dT]) if (x > 0 && x < TI) bp.push(x);
+    }
+    bp.sort((a, b) => a - b);
+    const xs = [bp[0]];
+    const eps = 1e-15 * Math.max(1, TI);
+    for (let i = 1; i < bp.length; i++) if (bp[i] - xs[xs.length - 1] > eps) xs.push(bp[i]);
+    let sumMu = 0, sumP = 0, w = 0;
+    for (let i = 0; i < xs.length - 1; i++) {
+      const t0 = xs[i], t1 = xs[i + 1];
+      const len = t1 - t0;
+      if (len <= 0) continue;
+      if (!lambdaOn(beam, 0.5 * (t0 + t1))) continue;
+      const n0 = Ndelta(beam, t0, dT);
+      const n1 = Ndelta(beam, t1, dT);
+      sumMu += beam.rate * alpha * 0.5 * (n0 + n1) * len;
+      const delta = alpha * (n1 - n0);
+      let intE;
+      if (Math.abs(delta) < 1e-6) {
+        const shape = 1 - delta / 2 + delta * delta / 6 - delta * delta * delta / 24;
+        intE = len * Math.exp(-alpha * Math.min(n0, n1)) * shape;
+      } else if (delta > 0) {
+        intE = len * Math.exp(-alpha * n0) * (-Math.expm1(-delta) / delta);
+      } else {
+        intE = len * Math.exp(-alpha * n1) * (Math.expm1(delta) / delta);
+      }
+      sumP += beam.rate * intE;
+      w += beam.rate * len;
+    }
+    return { mu: sumMu / w, piso: sumP / w };
+  }
+
+  function averagesRF(beam, dT, dR){
+    const alpha = (dR * dR) / (beam.R * beam.R);
+    let sumMu = 0, sumP = 0, w = 0;
+    const stride = 16;
+    const nWithin = 6;
+    let idx = 0;
+    const nmuApprox = beam.taup / beam.tmu;
+    for (let k = 0; k < beam.np; k++) {
+      const base = k * beam.tr;
+      let j = 0;
+      while (j * beam.tmu < beam.taup - 1e-18) {
+        const a = base + j * beam.tmu;
+        const b = Math.min(a + beam.taumu, base + beam.taup);
+        const edge = j < 4 || j > nmuApprox - 5 || k === 0 || k === beam.np - 1;
+        if (edge || (idx % stride) === 0) {
+          const weight = edge ? 1 : stride;
+          const len = b - a;
+          for (let q = 0; q < nWithin; q++) {
+            const t = a + (q + 0.5) / nWithin * len;
+            const mu = alpha * Ndelta(beam, t, dT);
+            const wt = weight * len / nWithin;
+            sumMu += wt * mu;
+            sumP += wt * Math.exp(-mu);
+            w += wt;
+          }
+        }
+        idx++; j++;
+      }
+    }
+    return { mu: sumMu / w, piso: sumP / w };
+  }
+
+  function averages(beam, dT, dR){
+    if (beam.mode === "rf") return averagesRF(beam, dT, dR);
+    return averagesExact(beam, dT, dR);
+  }
+
+  const PRESETS = {
+    fig2c: { mode: "qc", D: 10, adr: 100, LET: 0.2, dT: 1e-7, dR: 1 },
+    fig2p: { mode: "pulsed", D: 10, np: 10, taup: 2e-6, tr: 10e-3, LET: 0.2, dT: 1e-7, dR: 1 },
+    fig2rf: { mode: "rf", D: 10, np: 10, taup: 2e-6, tr: 10e-3, LET: 0.2, tmu: 334e-12, taumu: 11e-12, dT: 2e-11, dR: 1 },
+    elinac: { mode: "pulsed", D: 10, np: 4, taup: 0.5e-6, tr: 1 / 19, LET: 0.186, dT: 1e-7, dR: 1 },
+    sync: { mode: "pulsed", D: 10, np: 33, taup: 18.9e-6, tr: 1 / 648, LET: 0.727, dT: 1e-7, dR: 0.2 },
+    pqc: { mode: "qc", D: 10, adr: 40, LET: 0.727, dT: 1e-7, dR: 0.2 },
+    cqc: { mode: "qc", D: 10, adr: 70, LET: 14.4, dT: 1e-7, dR: 0.1 }
+  };
+
+  const P = Object.assign({ R: RFIELD, adr: 100, np: 10, taup: 2e-6, tr: 10e-3, tmu: 334e-12, taumu: 11e-12 }, PRESETS.fig2p);
+
+  const $ = (id) => document.getElementById(id);
+  const logMinDT = -12, logMaxDT = -1.3;
+  const logMinDR = Math.log10(0.03), logMaxDR = Math.log10(30);
+  const logMinLET = Math.log10(0.08), logMaxLET = Math.log10(30);
+  const logMinADR = Math.log10(1), logMaxADR = Math.log10(1000);
+  const logMinTaup = -8, logMaxTaup = -4;
+  const logMinTr = -4, logMaxTr = -0.5;
+  const logMinTmu = -12, logMaxTmu = -8;
+  const logMinTaumu = -12.5, logMaxTaumu = -9;
+
+  function sliderToLog(el, lo, hi){ return Math.pow(10, lo + (hi - lo) * (+el.value) / 1000); }
+  function logToSlider(x, lo, hi){ return Math.round(1000 * (Math.log10(x) - lo) / (hi - lo)); }
+
+  function sup(n){
+    const map = {"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+    return String(n).split("").map((c) => map[c] || c).join("");
+  }
+  function fmtTime(s){
+    const a = Math.abs(s);
+    if (a < 1e-9) return (s * 1e12).toPrecision(3) + " ps";
+    if (a < 1e-6) return (s * 1e9).toPrecision(3) + " ns";
+    if (a < 1e-3) return (s * 1e6).toPrecision(3) + " µs";
+    if (a < 1) return (s * 1e3).toPrecision(3) + " ms";
+    return s.toPrecision(3) + " s";
+  }
+  function fmtNum(x){
+    if (!isFinite(x)) return "—";
+    const a = Math.abs(x);
+    if (a !== 0 && (a < 1e-3 || a >= 1e4)) return x.toExponential(2);
+    if (a >= 100) return x.toFixed(0);
+    if (a >= 10) return x.toFixed(1);
+    if (a >= 1) return x.toFixed(2);
+    return x.toPrecision(2);
+  }
+  function fmtPct(x){
+    if (x < 1e-4 && x > 0) return (100 * x).toExponential(1) + "%";
+    return (100 * x).toFixed(x < 0.01 ? 2 : 1) + "%";
+  }
+
+  function syncInputs(){
+    $("dT").value = logToSlider(P.dT, logMinDT, logMaxDT);
+    $("dR").value = logToSlider(P.dR, logMinDR, logMaxDR);
+    $("let").value = logToSlider(P.LET, logMinLET, logMaxLET);
+    $("dose").value = P.D;
+    $("adr").value = logToSlider(P.adr, logMinADR, logMaxADR);
+    $("np").value = P.np;
+    $("taup").value = logToSlider(P.taup, logMinTaup, logMaxTaup);
+    $("tr").value = logToSlider(P.tr, logMinTr, logMaxTr);
+    $("tmu").value = logToSlider(P.tmu, logMinTmu, logMaxTmu);
+    $("taumu").value = logToSlider(P.taumu, logMinTaumu, logMaxTaumu);
+    document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("active", b.dataset.mode === P.mode));
+    document.querySelectorAll(".pulseOnly").forEach((el) => el.style.display = P.mode === "qc" ? "none" : "");
+    document.querySelectorAll(".rfOnly").forEach((el) => el.style.display = P.mode === "rf" ? "" : "none");
+    $("adrWrap").style.display = P.mode === "qc" ? "" : "none";
+  }
+
+  function readInputs(){
+    P.dT = sliderToLog($("dT"), logMinDT, logMaxDT);
+    P.dR = sliderToLog($("dR"), logMinDR, logMaxDR);
+    P.LET = sliderToLog($("let"), logMinLET, logMaxLET);
+    P.D = +$("dose").value;
+    P.adr = sliderToLog($("adr"), logMinADR, logMaxADR);
+    P.np = +$("np").value;
+    P.taup = sliderToLog($("taup"), logMinTaup, logMaxTaup);
+    P.tr = sliderToLog($("tr"), logMinTr, logMaxTr);
+    P.tmu = sliderToLog($("tmu"), logMinTmu, logMaxTmu);
+    P.taumu = sliderToLog($("taumu"), logMinTaumu, logMaxTaumu);
+    if (P.tr < P.taup * 1.05) P.tr = P.taup * 1.05;
+    if (P.taumu > P.tmu) P.taumu = P.tmu;
+    if (P.tmu > P.taup) P.tmu = P.taup;
+  }
+
+  function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+  function fit(canvas){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 460;
+    const h = canvas.clientHeight || 300;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawAxes(ctx, box, xlabel, ylabel){
+    ctx.strokeStyle = css("--line");
+    ctx.lineWidth = 1;
+    ctx.strokeRect(box.x, box.y, box.w, box.h);
+    ctx.fillStyle = css("--muted");
+    ctx.font = "12px " + css("--font");
+    ctx.textAlign = "center";
+    ctx.fillText(xlabel, box.x + box.w / 2, box.y + box.h + 32);
+    ctx.save();
+    ctx.translate(16, box.y + box.h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(ylabel, 0, 0);
+    ctx.restore();
+  }
+
+  function logTicks(lo, hi){
+    const ticks = [];
+    const a = Math.ceil(lo - 1e-9);
+    const b = Math.floor(hi + 1e-9);
+    for (let e = a; e <= b; e++) ticks.push(e);
+    return ticks;
+  }
+
+  function drawTimeline(beam){
+    const { ctx, w, h } = fit($("timeCanvas"));
+    ctx.clearRect(0, 0, w, h);
+    const box = { x: 54, y: 18, w: w - 74, h: h - 62 };
+    drawAxes(ctx, box, "time", "dose rate");
+    let t0 = 0, t1 = beam.TI;
+    if (beam.mode === "pulsed") {
+      t1 = Math.min(beam.TI, Math.max(beam.taup * 4, beam.tr * Math.min(beam.np - 1, 3) + beam.taup));
+    } else if (beam.mode === "rf") {
+      t1 = Math.min(beam.taup, Math.max(beam.tmu * 8, beam.taumu * 12));
+    }
+    const peak = beam.mode === "qc" ? beam.adr : (beam.D / beam.on) ;
+    const yOf = (rate) => box.y + box.h - (rate / (peak * 1.15)) * box.h;
+    const xOf = (t) => box.x + (t - t0) / (t1 - t0) * box.w;
+    ctx.fillStyle = css("--accent-soft");
+    const ref = beam.mode === "qc" ? beam.TI * 0.45 : Math.min(beam.taup * 0.5, t1 * 0.4);
+    const xa = xOf(Math.max(t0, ref - P.dT));
+    const xb = xOf(Math.min(t1, ref + P.dT));
+    ctx.fillRect(xa, box.y, Math.max(1, xb - xa), box.h);
+
+    ctx.fillStyle = css("--c1");
+    if (beam.mode === "qc") {
+      ctx.fillRect(box.x, yOf(beam.adr), box.w, box.y + box.h - yOf(beam.adr));
+    } else if (beam.mode === "pulsed") {
+      const onRate = beam.D / beam.on;
+      for (let k = 0; k < beam.np; k++) {
+        const a = k * beam.tr, b = a + beam.taup;
+        if (a > t1) break;
+        const xa2 = xOf(a), xb2 = xOf(Math.min(b, t1));
+        ctx.fillRect(xa2, yOf(onRate), Math.max(1.5, xb2 - xa2), box.y + box.h - yOf(onRate));
+      }
+    } else {
+      const onRate = beam.D / beam.on;
+      for (let k = 0; k < beam.np; k++) {
+        const base = k * beam.tr;
+        if (base > t1) break;
+        let j = 0;
+        while (j * beam.tmu < beam.taup - 1e-18) {
+          const a = base + j * beam.tmu;
+          if (a > t1) break;
+          const b = Math.min(a + beam.taumu, base + beam.taup);
+          const xa2 = xOf(a), xb2 = xOf(Math.min(b, t1));
+          ctx.fillRect(xa2, yOf(onRate), Math.max(1, xb2 - xa2), box.y + box.h - yOf(onRate));
+          j++;
+          if (j > 4000) break;
+        }
+      }
+    }
+    ctx.fillStyle = css("--muted");
+    ctx.font = "12px " + css("--font");
+    ctx.textAlign = "center";
+    ctx.fillText(fmtTime(t0), box.x, box.y + box.h + 16);
+    ctx.fillText(fmtTime(t1), box.x + box.w, box.y + box.h + 16);
+  }
+
+  function mulberry32(a){
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function drawPatch(beam, stats){
+    const { ctx, w, h } = fit($("patchCanvas"));
+    ctx.clearRect(0, 0, w, h);
+    const side = Math.min(w, h) - 36;
+    const ox = (w - side) / 2, oy = 12;
+    ctx.fillStyle = css("--card-solid");
+    ctx.fillRect(ox, oy, side, side);
+    ctx.strokeStyle = css("--line");
+    ctx.strokeRect(ox, oy, side, side);
+
+    const fluence = stats.mu / (Math.PI * P.dR * P.dR); // tracks per µm² in the window, excluding? mu includes neighbours only, same fluence
+    let half = Math.max(P.dR * 3.2, 0.4);
+    const target = 70;
+    if (fluence > 0) {
+      const area = target / fluence;
+      half = Math.max(half, Math.sqrt(area) / 2);
+    }
+    half = Math.min(half, 80);
+    const scale = side / (2 * half);
+    const cx = ox + side / 2, cy = oy + side / 2;
+    const rng = mulberry32(1234567);
+    const expected = fluence * (2 * half) * (2 * half);
+    const n = Math.min(900, Math.max(0, Math.round(expected)));
+    let neigh = 0;
+    ctx.beginPath();
+    ctx.arc(cx, cy, P.dR * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = css("--c1");
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const x = (rng() * 2 - 1) * half;
+      const y = (rng() * 2 - 1) * half;
+      const inside = Math.hypot(x, y) <= P.dR;
+      if (inside) neigh++;
+      ctx.beginPath();
+      ctx.arc(cx + x * scale, cy + y * scale, inside ? 3.2 : 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = inside ? css("--c2") : css("--muted");
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = css("--c1");
+    ctx.fill();
+    ctx.fillStyle = css("--muted");
+    ctx.font = "12px " + css("--font");
+    ctx.textAlign = "center";
+    ctx.fillText("patch width " + (2 * half).toPrecision(3) + " µm", w / 2, oy + side + 16);
+    $("patchNote").textContent = "Dots are other tracks that arrive within ±" + fmtTime(P.dT) + " of the reference track. About " + fmtNum(stats.mu) + " of them are expected inside the ring. The drawing is a random illustration at the calculated density" + (expected > 900 ? ", capped at 900 dots" : "") + ".";
+  }
+
+  function drawCurve(beam, steady){
+    const { ctx, w, h } = fit($("curveCanvas"));
+    ctx.clearRect(0, 0, w, h);
+    const box = { x: 58, y: 16, w: w - 78, h: h - 64 };
+    drawAxes(ctx, box, "time window ΔT", "mean neighbours ⟨μ⟩");
+    const xs = [], y1 = [], y2 = [];
+    const n = 70;
+    let ymin = Infinity, ymax = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const lg = logMinDT + (logMaxDT - logMinDT) * i / (n - 1);
+      const dT = Math.pow(10, lg);
+      const a = averages(beam, dT, P.dR);
+      const b = averages(steady, dT, P.dR);
+      xs.push(lg);
+      y1.push(Math.log10(Math.max(a.mu, 1e-12)));
+      y2.push(Math.log10(Math.max(b.mu, 1e-12)));
+      ymin = Math.min(ymin, y1[i], y2[i]);
+      ymax = Math.max(ymax, y1[i], y2[i]);
+    }
+    ymin = Math.floor(ymin);
+    ymax = Math.ceil(ymax);
+    if (ymax <= ymin) ymax = ymin + 1;
+    const X = (lg) => box.x + (lg - logMinDT) / (logMaxDT - logMinDT) * box.w;
+    const Y = (lg) => box.y + box.h - (lg - ymin) / (ymax - ymin) * box.h;
+    ctx.strokeStyle = css("--grid");
+    ctx.fillStyle = css("--muted");
+    ctx.font = "11px " + css("--font");
+    ctx.lineWidth = 1;
+    let lastLab = -1e9;
+    for (const e of logTicks(logMinDT, logMaxDT)) {
+      const x = X(e);
+      ctx.beginPath(); ctx.moveTo(x, box.y); ctx.lineTo(x, box.y + box.h); ctx.stroke();
+      if (x - lastLab > 62) {
+        ctx.textAlign = "center";
+        ctx.fillText(fmtTime(Math.pow(10, e)), x, box.y + box.h + 16);
+        lastLab = x;
+      }
+    }
+    for (let e = ymin; e <= ymax; e++) {
+      const y = Y(e);
+      ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.w, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText("10" + sup(e), box.x - 6, y + 4);
+    }
+    function line(ys, color){
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+      ys.forEach((y, i) => { const px = X(xs[i]), py = Y(y); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+    }
+    line(y2, css("--c2"));
+    line(y1, css("--c1"));
+    const mx = X(Math.log10(P.dT));
+    ctx.strokeStyle = css("--cx");
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(mx, box.y); ctx.lineTo(mx, box.y + box.h); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawIso(beam){
+    const { ctx, w, h } = fit($("isoCanvas"));
+    ctx.clearRect(0, 0, w, h);
+    const box = { x: 52, y: 16, w: w - 70, h: h - 62 };
+    drawAxes(ctx, box, "time window ΔT", "probability");
+    const n = 70;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const lg = logMinDT + (logMaxDT - logMinDT) * i / (n - 1);
+      const a = averages(beam, Math.pow(10, lg), P.dR);
+      pts.push({ lg, iso: a.piso, near: 1 - a.piso });
+    }
+    const X = (lg) => box.x + (lg - logMinDT) / (logMaxDT - logMinDT) * box.w;
+    const Y = (p) => box.y + box.h - p * box.h;
+    ctx.strokeStyle = css("--grid");
+    ctx.fillStyle = css("--muted");
+    ctx.font = "11px " + css("--font");
+    let lastLab = -1e9;
+    for (const e of logTicks(logMinDT, logMaxDT)) {
+      const x = X(e);
+      ctx.beginPath(); ctx.moveTo(x, box.y); ctx.lineTo(x, box.y + box.h); ctx.stroke();
+      if (x - lastLab > 62) {
+        ctx.textAlign = "center";
+        ctx.fillText(fmtTime(Math.pow(10, e)), x, box.y + box.h + 16);
+        lastLab = x;
+      }
+    }
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) {
+      const y = Y(p);
+      ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.w, y); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(p.toFixed(2), box.x - 6, y + 4);
+    }
+    function line(key, color){
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+      pts.forEach((pt, i) => { const px = X(pt.lg), py = Y(Math.max(0, Math.min(1, pt[key]))); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+      ctx.stroke();
+    }
+    line("near", css("--c3"));
+    line("iso", css("--c1"));
+    const mx = X(Math.log10(P.dT));
+    ctx.strokeStyle = css("--cx");
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(mx, box.y); ctx.lineTo(mx, box.y + box.h); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawMap(beam){
+    const { ctx, w, h } = fit($("mapCanvas"));
+    ctx.clearRect(0, 0, w, h);
+    const box = { x: 58, y: 16, w: w - 78, h: h - 64 };
+    const nx = 42, ny = 32;
+    const vals = [];
+    let vmin = Infinity, vmax = -Infinity;
+    for (let j = 0; j < ny; j++) {
+      vals[j] = [];
+      const lr = logMinDR + (logMaxDR - logMinDR) * (j + 0.5) / ny;
+      for (let i = 0; i < nx; i++) {
+        const lt = logMinDT + (logMaxDT - logMinDT) * (i + 0.5) / nx;
+        const mu = averages(beam, Math.pow(10, lt), Math.pow(10, lr)).mu;
+        const v = Math.log10(Math.max(mu, 1e-8));
+        vals[j][i] = v;
+        vmin = Math.min(vmin, v); vmax = Math.max(vmax, v);
+      }
+    }
+    const cw = box.w / nx, ch = box.h / ny;
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const t = (vals[j][i] - vmin) / Math.max(1e-6, vmax - vmin);
+        const r = Math.round(30 + 200 * t);
+        const g = Math.round(90 + 40 * (1 - Math.abs(t - 0.5) * 2));
+        const b = Math.round(200 - 160 * t);
+        ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+        ctx.fillRect(box.x + i * cw, box.y + (ny - 1 - j) * ch, cw + 0.6, ch + 0.6);
+      }
+    }
+    // contour mu = 1, log = 0, by scanning columns
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < nx; i++) {
+      let found = null;
+      for (let j = 0; j < ny - 1; j++) {
+        const a = vals[j][i], b = vals[j + 1][i];
+        if ((a - 0) * (b - 0) <= 0 && a !== b) {
+          const f = (0 - a) / (b - a);
+          found = j + 0.5 + f;
+          break;
+        }
+      }
+      if (found == null) { started = false; continue; }
+      const x = box.x + (i + 0.5) * cw;
+      const y = box.y + (ny - found) * ch;
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const X = (lg) => box.x + (lg - logMinDT) / (logMaxDT - logMinDT) * box.w;
+    const Y = (lg) => box.y + box.h - (lg - logMinDR) / (logMaxDR - logMinDR) * box.h;
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#111";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(X(Math.log10(P.dT)), Y(Math.log10(P.dR)), 5, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    drawAxes(ctx, box, "time window ΔT", "radius ΔR");
+    ctx.fillStyle = css("--muted");
+    ctx.font = "11px " + css("--font");
+    ctx.textAlign = "center";
+    let lastMap = -1e9;
+    for (const e of logTicks(logMinDT, logMaxDT)) {
+      const x = X(e);
+      if (x - lastMap > 62) { ctx.fillText(fmtTime(Math.pow(10, e)), x, box.y + box.h + 16); lastMap = x; }
+    }
+    ctx.textAlign = "right";
+    for (const e of logTicks(logMinDR, logMaxDR)) ctx.fillText(Math.pow(10, e).toPrecision(2) + " µm", box.x - 6, Y(e) + 4);
+  }
+
+  function update(fromInput){
+    if (fromInput) readInputs();
+    if (P.tr < P.taup * 1.05) { P.tr = P.taup * 1.05; $("tr").value = logToSlider(P.tr, logMinTr, logMaxTr); }
+    $("oDT").textContent = fmtTime(P.dT);
+    $("oDR").textContent = P.dR.toPrecision(3) + " µm";
+    $("oLET").textContent = P.LET.toPrecision(3) + " keV/µm";
+    $("oDose").textContent = P.D.toFixed(1) + " Gy";
+    $("oADR").textContent = P.adr.toPrecision(3) + " Gy/s";
+    $("oNP").textContent = String(P.np);
+    $("oTaup").textContent = fmtTime(P.taup);
+    $("oTr").textContent = fmtTime(P.tr);
+    $("oTmu").textContent = fmtTime(P.tmu);
+    $("oTaumu").textContent = fmtTime(P.taumu);
+
+    const beam = buildBeam(P);
+    const stats = averages(beam, P.dT, P.dR);
+    const dWin = stats.mu * P.LET / (Math.PI * P.dR * P.dR * KEV);
+    $("sMu").textContent = fmtNum(stats.mu);
+    $("sIso").textContent = fmtPct(stats.piso);
+    $("sNear").textContent = fmtPct(1 - stats.piso);
+    $("sD").textContent = fmtNum(dWin) + " Gy";
+    let verdict;
+    if (stats.mu < 0.1) verdict = "Tracks are mostly alone at this space and time scale.";
+    else if (stats.mu < 1) verdict = "A typical track has fewer than one neighbour: overlap is possible, but not the rule.";
+    else verdict = "A typical track has one or more neighbours, so multi-track proximity is common.";
+    $("verdict").textContent = verdict;
+    const dpp = beam.mode === "qc" ? null : beam.dpp;
+    $("beamNote").textContent = "Delivery lasts " + fmtTime(beam.TI) + ", average dose rate " + beam.adr.toPrecision(3) + " Gy/s" + (dpp == null ? "." : ", dose per pulse " + dpp.toPrecision(3) + " Gy.") + (beam.mode === "rf" ? " RF curves use a stratified evaluation of the same averages." : "");
+
+    const steady = buildBeam({ mode: "qc", D: P.D, adr: beam.adr, LET: P.LET, R: P.R });
+    drawTimeline(beam);
+    drawPatch(beam, stats);
+    drawCurve(beam, steady);
+    drawIso(beam);
+    drawMap(beam);
+  }
+
+  ["dT", "dR", "let", "dose", "adr", "np", "taup", "tr", "tmu", "taumu"].forEach((id) => {
+    $(id).addEventListener("input", () => { document.querySelectorAll(".preset").forEach((b) => b.classList.remove("active")); update(true); });
+  });
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    P.mode = b.dataset.mode;
+    syncInputs();
+    update();
+  }));
+  document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
+    const pr = PRESETS[b.dataset.preset];
+    Object.assign(P, pr);
+    document.querySelectorAll(".preset").forEach((x) => x.classList.toggle("active", x === b));
+    syncInputs();
+    update();
+  }));
+  window.addEventListener("resize", () => update());
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => update());
+
+  document.querySelector('[data-preset="fig2p"]').classList.add("active");
+  syncInputs();
+  update();
+  window.__demo = { P, buildBeam, averages, averagesExact, Ndelta };
+})();
+</script>
+</body>
+</html>
