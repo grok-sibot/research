@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>A small AI speeds up long answers by borrowing one reader — Research Explorer, 30 Dec 2026</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas#attnCanvas{height:340px;cursor:pointer}
+canvas#outCanvas{height:300px}
+canvas#memCanvas,canvas#speedCanvas{height:300px}
+.table-wrap{overflow-x:auto}
+.presets,.seg{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.preset,.seg button{font:500 14px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:7px 14px;cursor:pointer}
+.preset:hover,.seg button:hover{border-color:var(--accent)}
+.seg button.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr);margin:18px 0 22px}
+.stat .v{font-size:24px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}canvas#attnCanvas{height:300px}}
+.verdict{font-size:17px;margin:14px 0 8px}
+.control-group{margin-top:20px}
+h3.group{font-size:15px;font-weight:600;margin:18px 0 0;color:var(--muted)}
+.controls>div{display:flex;flex-direction:column;justify-content:flex-end}
+label output{white-space:nowrap}
+.equation-live{font-variant-numeric:tabular-nums;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">30 Dec 2026 · AI · Speculative Decoding</div>
+<h1>A small AI speeds up long answers by borrowing one reader</h1>
+<p class="lede">A small helper model can guess the next few words of an answer for a larger model to check in one go. LEND lets that helper borrow a single group of the larger model’s attention heads, so it can still find the right details in inputs of up to a million tokens.</p>
+<p class="authors">Xiaolin Lin, Jingcun Wang, Kai-Chiang Wu, Bing Li &amp; Grace Li Zhang</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Language models normally write an answer one piece at a time, and the usual trick of guessing several pieces ahead loses much of its benefit when the input is a very long document. LEND reuses one group of the main model’s attention heads to write answers 3.1 to 3.4 times as fast on long inputs with Qwen3.5-4B, while keeping the helper’s own memory fixed, which could make assistants that read long reports, books or code faster and cheaper to run.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>LEND: Ultra-Long-Context Speculative Decoding Needs Only One Reader</strong></p>
+<p class="cite" style="margin:0">Xiaolin Lin, Jingcun Wang, Kai-Chiang Wu, Bing Li &amp; Grace Li Zhang (TU Darmstadt, NYCU and TU Ilmenau). arXiv preprint, submitted 28 December 2026. <a href="https://arxiv.org/abs/2612.45079">arXiv:2612.45079</a> · <a href="https://arxiv.org/html/2612.45079">HTML</a> · <a href="https://arxiv.org/pdf/2612.45079">PDF</a> · <a href="https://github.com/TUDa-HWAI/LEND">Code</a></p>
+</section>
+
+<section class="card" aria-labelledby="sum-h">
+<h2 id="sum-h">The idea in plain language</h2>
+<p style="margin-top:0">In speculative decoding, a small, fast model called the drafter proposes seven tokens (words or pieces of words), and the main model, called the target, checks them all together. It keeps the correct guesses up to the first wrong one and adds a token of its own. The main model still decides the final answer, so better guesses mainly save time.</p>
+<p>When the input is long, an ordinary drafter either stores its own notes on every token, which uses a lot of memory, or looks only at the most recent text and misses earlier facts. The authors found that one group of attention heads inside the target already focuses on the sentence containing the answer. LEND’s drafter learns to read just the latest 128 tokens itself and borrows frozen copies of those heads to look further back, reading the target’s existing memory. A gate, based on the recent text, decides how much of that borrowed information to add.</p>
+<p>On long inputs, the borrowed reader can narrow its work to 1,024 positions: the two most recent blocks of 64 tokens and the 14 other blocks that received the most attention. Although trained on inputs of at most 4,096 tokens, the drafter produced 4.91 accepted tokens per step on average across 20 long-input tests, compared with 1.87 for the standard DSpark drafter. At a million tokens, the helper’s own cache is 2.5 MiB instead of 20 GiB. The main model still has to read the whole input once at the start, and LEND does not speed up that first pass.</p>
+</section>
+
+<section class="card" aria-labelledby="demo-h">
+<h2 id="demo-h">Live demo: learn near, borrow far</h2>
+<p style="margin-top:0">A notebook contains three facts hidden among unrelated text, plus several misleading sentences that resemble them. The helper is guessing the end of a sentence. Choose a question, change the length of the notebook, and move the hidden fact.</p>
+
+<h3 class="group">Question</h3>
+<div class="seg" id="questions" role="group" aria-label="Question">
+<button type="button" data-q="0" class="active" aria-pressed="true">Where is the spare key?</button>
+<button type="button" data-q="1" aria-pressed="false">When does the train leave?</button>
+<button type="button" data-q="2" aria-pressed="false">Who waters the garden?</button>
+</div>
+<h3 class="group">How the helper reads distant text</h3>
+<div class="seg" id="modes" role="group" aria-label="Far read mode">
+<button type="button" data-mode="select" class="active" aria-pressed="true">LEND: selected blocks</button>
+<button type="button" data-mode="direct" aria-pressed="false">LEND: all positions</button>
+<button type="button" data-mode="off" aria-pressed="false">Near read only</button>
+</div>
+
+<div class="controls">
+<div><label for="len"><span>Input length</span><output id="o-len"></output></label><input id="len" type="range" min="12" max="20" step="1" value="17"></div>
+<div><label for="pos"><span>Spare-key fact position</span><output id="o-pos"></output></label><input id="pos" type="range" min="0" max="1000" value="220"></div>
+<div><label for="match"><span>How strongly the borrowed reader matches</span><output id="o-match"></output></label><input id="match" type="range" min="0" max="20" step="0.5" value="13"></div>
+<div><label for="need"><span>Recent text that calls for an earlier fact</span><output id="o-need"></output></label><input id="need" type="range" min="0" max="100" step="5" value="80"></div>
+<div><label for="win"><span>Near window W</span><output id="o-win"></output></label><input id="win" type="range" min="0" max="2" step="1" value="0"></div>
+<div><label for="budget"><span>Selected positions k</span><output id="o-budget"></output></label><input id="budget" type="range" min="0" max="3" step="1" value="3"></div>
+</div>
+<div class="presets">
+<button type="button" class="preset" data-preset="default">Reset</button>
+<button type="button" class="preset" data-preset="million">One million tokens</button>
+<button type="button" class="preset" data-preset="recent">Fact in the recent text</button>
+<button type="button" class="preset" data-preset="local">No fact needed</button>
+</div>
+
+<div class="stats">
+<div class="stat"><div class="v" id="s-fact">—</div><div class="l">far attention on the answer</div></div>
+<div class="stat"><div class="v" id="s-gate">—</div><div class="l">gate σ(h<sup>near</sup> W<sup>G</sup>)</div></div>
+<div class="stat"><div class="v" id="s-read">—</div><div class="l">positions read by the far read</div></div>
+<div class="stat"><div class="v" id="s-cache">—</div><div class="l">LEND helper’s own cache</div></div>
+</div>
+
+<p class="plot-title">Far attention across the input</p>
+<canvas id="attnCanvas" role="img" aria-label="Far attention across the input document"></canvas>
+<div class="legend"><span style="--k:var(--c4)">LEND far attention</span><span style="--k:var(--c2)">blocks kept by selection</span><span style="--k:var(--accent)">near window</span></div>
+<p class="verdict" id="verdict" aria-live="polite"></p>
+<p class="note" id="attnNote"></p>
+
+<p class="plot-title" style="margin-top:26px">Combining the near and far reads (equation 4)</p>
+<canvas id="outCanvas" role="img" aria-label="Near, far and combined vectors"></canvas>
+<div class="legend"><span style="--k:var(--c1)">near read</span><span style="--k:var(--c4)">far read</span><span style="--k:var(--c3)">combined output</span></div>
+<div class="math equation-live" id="liveEq"></div>
+<p class="note" style="margin-bottom:0">This is a toy version with constructed vectors, not the trained model. It uses one head with dimension 4 and one representative draft position; the paper uses four borrowed heads, whose output is repeated to match the draft layer. The demo also leaves out attention between positions within the draft block. The toy assumes the same reader query for every accepted token when scoring blocks.</p>
+</section>
+
+<section class="card" aria-labelledby="scale-h">
+<h2 id="scale-h">Memory and speed</h2>
+<p style="margin-top:0">The memory chart follows Appendix D.2: each drafter stores 20 KiB per token it keeps, for five draft layers. Only the helper’s own cache is shown; the main model keeps its cache in either case.</p>
+<div class="grid">
+<div>
+<p class="plot-title">Helper’s own cache against input length</p>
+<canvas id="memCanvas" role="img" aria-label="Drafter cache size versus input length"></canvas>
+<div class="legend"><span style="--k:var(--c2)">DFlash or DSpark</span><span style="--k:var(--c1)">LEND</span></div>
+<p class="note" id="memNote"></p>
+</div>
+<div>
+<p class="plot-title">Time of a whole request</p>
+<canvas id="speedCanvas" role="img" aria-label="Estimated whole request time"></canvas>
+<div class="legend"><span style="--k:var(--muted)">reading the input first</span><span style="--k:var(--c2)">writing: main model alone</span><span style="--k:var(--c4)">writing: DSpark</span><span style="--k:var(--c1)">writing: LEND</span></div>
+<p class="note" id="speedNote"></p>
+</div>
+</div>
+
+<h3 class="group control-group">Estimate a request</h3>
+<p class="note">Choose a measured length to load the timings from the paper’s Table 23 (RULER, Qwen3.5-4B, one H100). You can then change those timings or the number of accepted tokens. The first-pass time starts at zero, showing writing time only, except for the one-million-token preset.</p>
+<div class="presets" id="speedPresets">
+<button type="button" class="preset" data-speed="0">4K measured</button>
+<button type="button" class="preset" data-speed="1">32K measured</button>
+<button type="button" class="preset" data-speed="2">128K measured</button>
+<button type="button" class="preset" data-speed="3">1M measured</button>
+</div>
+<div class="controls">
+<div><label for="acc"><span>LEND tokens per round a</span><output id="o-acc"></output></label><input id="acc" type="range" min="1" max="8" step="0.01" value="4.06"></div>
+<div><label for="draft"><span>LEND draft pass (ms)</span><output id="o-draft"></output></label><input id="draft" type="range" min="0.5" max="10" step="0.01" value="1.97"></div>
+<div><label for="outlen"><span>Answer length (tokens)</span><output id="o-outlen"></output></label><input id="outlen" type="range" min="256" max="8192" step="256" value="4096"></div>
+<div><label for="prefill"><span>Time to read the input first (s)</span><output id="o-prefill"></output></label><input id="prefill" type="range" min="0" max="120" step="1" value="94"></div>
+</div>
+<div class="math equation-live" id="speedEq"></div>
+<p class="note" style="margin-bottom:0">These are calculated estimates: each round takes the draft pass, the verification pass and 0.15 ms of other work (the paper reports 0.10–0.21 ms). DSpark keeps its measured timings. Because the paper’s time-per-token measurements were separate runs, these estimates differ slightly from its reported speedups.</p>
+</section>
+
+<section class="card" aria-labelledby="res-h">
+<h2 id="res-h">What the authors measured</h2>
+<p style="margin-top:0">Average tokens produced per round with Qwen3.5-4B, from Table 5 of the paper. LongAlign adds three training epochs on longer inputs; LEND was trained only on inputs of up to 4K tokens.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Drafter</th><th>32K</th><th>64K</th><th>128K</th><th>1M</th></tr></thead>
+<tbody>
+<tr><td>DSpark</td><td>2.71</td><td>1.75</td><td>1.31</td><td>1.38</td></tr>
+<tr><td>DSpark + LongAlign</td><td>4.35</td><td>4.12</td><td>3.09</td><td>2.79</td></tr>
+<tr><td>DSpark, last 4K only</td><td>2.94</td><td>2.92</td><td>2.65</td><td>2.69</td></tr>
+<tr><td><strong>LendSpark</strong></td><td><strong>4.88</strong></td><td><strong>5.18</strong></td><td><strong>5.10</strong></td><td><strong>4.13</strong></td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="card" aria-labelledby="math-h">
+<h2 id="math-h">The maths</h2>
+<p style="margin-top:0">The helper turns its current state into a query <strong>q</strong>. Each stored token has a key <strong>k</strong> and a value <strong>v</strong>. The dot product says how well a token matches the query, and softmax turns those scores into weights that add up to one.</p>
+<div class="math">near read   hⁿ = softmax( Z WQ · K nearᵀ / √d ) V near       (1–2)
+far read    hᶠ = softmax( Z WQₛ · K readerᵀ / √d ) V reader   (3)
+combined    o  = rep(hᶠ) ⊙ σ(hⁿ WG) + hⁿ,   σ(x) = 1/(1+e⁻ˣ)   (4)
+
+block score S(b) = sum of reader attention over the 64 tokens
+                   in block b, for the last 8 accepted tokens
+selected         = 2 most recent blocks + highest-scoring other blocks
+
+helper cache     = 20 KiB × min(W, t)      (LEND)
+                 = 20 KiB × t              (DFlash, DSpark)
+speedup          = a × t(main model step) / t(round)           (6)</div>
+<p>In the toy, each fact token has a key pointing along its own direction, and the query points along the direction of the chosen question. The recent tokens also carry a hidden “look back” signal, which the gate reads. Selecting fewer positions renormalises the far-read weights over only those positions.</p>
+<p style="margin-bottom:0">The whole-request time is <code>prefill + answer length × time per token</code>. Since the first reading pass is unchanged, the overall gain is smaller when that pass takes most of the time.</p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<ul>
+<li>Move <strong>Input length</strong> from 4K to 1M tokens, then switch between the three reading modes. With only the near read, the helper cannot see a fact hidden far back.</li>
+<li>Click or tap the attention chart to move the spare-key fact, or use its slider. Press <strong>Fact in the recent text</strong> to see the near read pick it up too.</li>
+<li>Lower <strong>Selected positions</strong> to 128. Only the two newest blocks remain, so the buried answer is lost, as the paper’s ablation also found.</li>
+<li>Lower <strong>Recent text that calls for an earlier fact</strong> to close the gate, or lower the reader match to see what happens with a poor reader.</li>
+<li>In <strong>Memory and speed</strong>, change the answer length and the time spent reading the input to see when faster writing makes the biggest difference.</li>
+</ul>
+<p style="margin-bottom:0">To apply the method itself, start from an existing parallel drafter, choose the target’s reader once by finding which head group attends most to known answer sentences, and add the gated far read to each draft layer. The authors release their code in <a href="https://github.com/TUDa-HWAI/LEND">TUDa-HWAI/LEND</a>.</p>
+</section>
+</main>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const ids = ["len","pos","match","need","win","budget"];
+  const defaults = {len:17,pos:220,match:13,need:80,win:0,budget:3};
+  let qIdx = 0, mode = "select";
+  const facts = [
+    {label:"blue drawer", start:"The spare key is in the"},
+    {label:"nine o’clock", start:"The train leaves at"},
+    {label:"Maya", start:"The person watering the garden is"}
+  ];
+  const cats = ["local wording","blue drawer","nine o’clock","Maya","unrelated text"];
+  const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
+  const SQ = Math.sqrt(4);
+  const unit = (n,i,x=1) => { const a=new Array(n).fill(0); a[i]=x; return a; };
+
+  // Deterministic background patterns. Every block contains 64 tokens.
+  const patterns = [];
+  for (let p=0;p<16;p++) {
+    const gs=[];
+    for (let j=0;j<2;j++) {
+      const key=[0,0,0,0];
+      for(let d=1;d<4;d++) key[d]=0.45*Math.sin(1.7*(p+1)*(d+0.3)+j*2.1)-0.25;
+      gs.push({n:32,key,val:[0,0,0,0,1,0],kind:"other"});
+    }
+    patterns.push(gs);
+  }
+  // Find a background pattern for each block.
+  const pat = b => (Math.imul(b+1,2654435761)>>>0) % 16;
+
+  function state() {
+    const e=+$("len").value;
+    return {
+      e, t:2**e,
+      W:[128,256,512][+$("win").value],
+      k:[128,256,512,1024][+$("budget").value],
+      pos:+$("pos").value/1000,
+      m:+$("match").value,
+      need:+$("need").value/100
+    };
+  }
+
+  function build(S) {
+    const B=S.t/64;
+    // Fact 0 block follows the slider. At 100%, put it in the final block.
+    const fb=[Math.min(B-1,Math.round(S.pos*(B-1)))];
+    const used=new Set(fb);
+    function place(frac) {
+      let b=Math.min(B-1,Math.max(0,Math.floor(frac*B)));
+      while(used.has(b)) b=(b+1)%B;
+      used.add(b); return b;
+    }
+    fb.push(place(.55)); fb.push(place(.80));
+    const special=new Map();
+    const offset=b=> (fb.indexOf(b)>=0 ? 24 : 24);
+    fb.forEach((b,f)=>{
+      special.set(b,replace(patterns[pat(b)],{
+        n:8,key:unit(4,f+1,2),val:unit(6,f+1),kind:"fact"+f
+      }));
+    });
+    // Misleading sentences resemble one of the facts.
+    for(let f=0;f<3;f++) for(let j=0;j<4;j++) {
+      const b=place((0.08+j*.24+f*.055)%1);
+      special.set(b,replace(patterns[pat(b)],{
+        n:8,key:unit(4,f+1,1.25+.08*j),val:[0,0,0,0,1,0],kind:"distractor"
+      }));
+    }
+    return {B,fb,special,block:b=>special.get(b)||patterns[pat(b)]};
+  }
+  function replace(gs,g) {
+    return [{...gs[0],n:gs[0].n-g.n},{...gs[1]},g];
+  }
+
+  function farQuery(S) { return unit(4,qIdx+1,S.m); }
+
+  // Compute softmax over groups; identical background blocks are aggregated
+  // by evaluating all blocks, but precomputing pattern scores saves work.
+  function compute(S) {
+    const D=build(S), B=D.B, q=farQuery(S);
+    const score=g=>dot(q,g.key)/SQ;
+    const patScores=patterns.map(gs=>gs.map(score));
+    // Maximum logit to compute stable softmax.
+    let mx=-Infinity;
+    for(const ps of patScores) for(const s of ps) mx=Math.max(mx,s);
+    for(const gs of D.special.values()) for(const g of gs) mx=Math.max(mx,score(g));
+
+    const blocks=new Float64Array(B);
+    const patRaw=patterns.map((gs,p)=>gs.reduce((s,g,j)=>s+g.n*Math.exp(patScores[p][j]-mx),0));
+    const spScore=new Map();
+    for(const [b,gs] of D.special) spScore.set(b,gs.map(score));
+    let total=0;
+    for(let b=0;b<B;b++) {
+      let r;
+      if(D.special.has(b)) {
+        const gs=D.special.get(b), sc=spScore.get(b);
+        r=gs.reduce((s,g,j)=>s+g.n*Math.exp(sc[j]-mx),0);
+      } else r=patRaw[pat(b)];
+      blocks[b]=r; total+=r;
+    }
+
+    // Selection: keep the two most recent blocks and the highest-scoring others.
+    // Reader attention is computed during verification; we reuse the toy query.
+    let selected=new Uint8Array(B);
+    if(mode==="direct" || S.t<=S.k) selected.fill(1);
+    else {
+      selected[B-1]=1; selected[B-2]=1;
+      const extra=S.k/64-2;
+      if(extra>0) {
+        // Maintain a small sorted list of the best blocks, earliest wins ties.
+        const best=[];
+        for(let b=0;b<B-2;b++) {
+          const v=blocks[b];
+          if(best.length<extra || v>blocks[best[best.length-1]]) {
+            let i=best.length;
+            while(i>0 && v>blocks[best[i-1]]) i--;
+            best.splice(i,0,b);
+            if(best.length>extra) best.pop();
+          }
+        }
+        for(const b of best) selected[b]=1;
+      }
+    }
+
+    let denom=0, readCount=0;
+    if(mode!=="off") for(let b=0;b<B;b++) if(selected[b]) {denom+=blocks[b];readCount+=64;}
+
+    const far=new Array(6).fill(0);
+    let factMass=0, directMass=0;
+    const NB=Math.min(B,128), per=B/NB;
+    const bins=new Float64Array(NB), binSel=new Uint8Array(NB);
+    const patVal=patterns.map((gs,p)=>{
+      const v=new Array(6).fill(0);
+      gs.forEach((g,j)=>{const w=g.n*Math.exp(patScores[p][j]-mx);for(let d=0;d<6;d++)v[d]+=w*g.val[d];});
+      return v;
+    });
+
+    // Accumulate each included group, aggregating identical patterns.
+    const acc=new Array(6).fill(0);
+    for(let b=0;b<B;b++) {
+      if(mode==="off" || !selected[b]) continue;
+      const bi=Math.floor(b/per);
+      bins[bi]+=blocks[b]/denom;
+      binSel[bi]++;
+      if(D.special.has(b)) {
+        const gs=D.special.get(b), sc=spScore.get(b);
+        gs.forEach((g,j)=>{
+          const w=g.n*Math.exp(sc[j]-mx);
+          for(let d=0;d<6;d++) acc[d]+=w*g.val[d];
+          if(g.kind==="fact"+qIdx) factMass+=w;
+        });
+      } else {
+        const v=patVal[pat(b)];
+        for(let d=0;d<6;d++) acc[d]+=v[d];
+      }
+    }
+    if(denom>0) {for(let d=0;d<6;d++)far[d]=acc[d]/denom;factMass/=denom;}
+
+    // Near read over the latest W tokens.
+    const qn=unit(4,0,2); qn[qIdx+1]+=2;
+    const near=new Array(6).fill(0);
+    let nw=0;
+    const nearGroups=[];
+    // Expand only recent tokens, preserving the most recent part of each block.
+    // Each group is laid out in order; special tokens occupy the end of a block.
+    const localA=[1,0,0,0,0,-1], localB=[1,0,0,0,0,1];
+    for(let b=B-S.W/64;b<B;b++) {
+      for(const g of D.block(b)) {
+        if(g.kind==="other") {
+          const key=[1,g.key[1]*.3,g.key[2]*.3,g.key[3]*.3];
+          // Fractional counts are the expected mix of recent ordinary and questioning tokens.
+          if(S.need<1) nearGroups.push({n:g.n*(1-S.need),key,val:localA});
+          if(S.need>0) nearGroups.push({n:g.n*S.need,key,val:localB});
+        } else nearGroups.push({n:g.n,key:g.key,val:g.val});
+      }
+    }
+    let nm=-Infinity;
+    const ns=nearGroups.map(g=>{const s=dot(qn,g.key)/SQ;nm=Math.max(nm,s);return s;});
+    nearGroups.forEach((g,i)=>{const w=g.n*Math.exp(ns[i]-nm);nw+=w;for(let d=0;d<6;d++)near[d]+=w*g.val[d];});
+    for(let d=0;d<6;d++)near[d]/=nw;
+
+    const gateInput=3*near[5];
+    const gate=1/(1+Math.exp(-gateInput));
+    const out=near.map((v,d)=>v+(mode==="off"?0:gate*far[d]));
+    return {S,D,far,near,out,gate,gateInput,factMass,readCount,bins,binSel,selected,per};
+  }
+
+  let C={};
+  function colours() {
+    const cs=getComputedStyle(document.documentElement);
+    for(const n of ["accent","muted","grid","line","c1","c2","c3","c4","cx","text","card-solid"])
+      C[n]=cs.getPropertyValue("--"+n).trim();
+  }
+  function setup(id) {
+    const c=$(id), r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+    const w=Math.max(200,Math.round(r.width)),h=Math.max(100,Math.round(r.height));
+    c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+    const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+    x.fillStyle=C["card-solid"];x.fillRect(0,0,w,h);
+    x.font="12px "+getComputedStyle(document.body).fontFamily;
+    return {x,w,h};
+  }
+  function lenLabel(t){return t>=1048576?"1M":(t/1024)+"K";}
+  function mem(kib){
+    if(kib>=1048576)return +(kib/1048576).toFixed(2)+" GiB";
+    return +(kib/1024).toFixed(2)+" MiB";
+  }
+  const pct=v=>(100*v).toFixed(v>0&&v<.01?1:0)+"%";
+  const fmt=n=>n.toLocaleString("en-AU");
+
+  let R=null;
+  function drawAttn() {
+    const {x,w,h}=setup("attnCanvas");
+    const narrow=w<520;
+    const L=narrow?40:54,Rr=14,T=70,Btm=66;
+    const pw=w-L-Rr,ph=h-T-Btm;
+    const bins=R.bins,n=bins.length;
+    let mx=0;for(const v of bins)mx=Math.max(mx,v);
+    const ticks=[.01,.02,.05,.1,.2,.25,.5,1];
+    const ymax=ticks.find(v=>v>=mx-1e-12)||1;
+    x.textAlign="right";x.textBaseline="middle";
+    for(let i=0;i<=2;i++) {
+      const v=ymax*i/2,y=T+ph-ph*i/2;
+      x.strokeStyle=C.grid;x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();
+      x.fillStyle=C.muted;x.fillText(+(100*v).toFixed(1)+"%",L-6,y);
+    }
+    const bw=pw/n;
+    for(let i=0;i<n;i++) {
+      const bh=ph*bins[i]/ymax;
+      x.fillStyle=C.c4;x.fillRect(L+i*bw+.5,T+ph-bh,Math.max(1,bw-1),bh);
+      if(R.binSel[i] && mode!=="off") {
+        x.fillStyle=mode==="direct"?C.c4:C.c2;
+        x.globalAlpha=mode==="direct"?.45:1;
+        x.fillRect(L+i*bw,T+ph+4,Math.max(1,bw-1),7);
+        x.globalAlpha=1;
+      }
+    }
+    // Near window marker.
+    const nw=Math.max(3,pw*R.S.W/R.S.t);
+    x.fillStyle=C.accent;x.fillRect(L+pw-nw,T+ph+14,nw,7);
+
+    // Fact labels on separate rows to avoid overlap.
+    R.D.fb.forEach((b,f)=>{
+      const px=L+pw*((b*64+60)/R.S.t);
+      const y=14+f*18;
+      x.strokeStyle=f===qIdx?C.c4:C.line;x.setLineDash([3,3]);
+      x.beginPath();x.moveTo(px,y+6);x.lineTo(px,T+ph);x.stroke();x.setLineDash([]);
+      const label=(f===qIdx?"▶ ":"")+facts[f].label;
+      x.font=(f===qIdx?"600 ":"")+"12px "+getComputedStyle(document.body).fontFamily;
+      const tw=x.measureText(label).width;
+      let left=px+5;
+      if(left+tw>w-8)left=px-5-tw;
+      x.fillStyle=C["card-solid"];x.fillRect(left-2,y-7,tw+4,14);
+      x.fillStyle=f===qIdx?C.c4:C.muted;x.textAlign="left";x.textBaseline="middle";
+      x.fillText(label,left,y);
+    });
+    x.font="12px "+getComputedStyle(document.body).fontFamily;
+    x.fillStyle=C.muted;x.textBaseline="top";
+    for(let i=0;i<=4;i++) {
+      const px=L+pw*i/4;
+      x.textAlign=i===0?"left":i===4?"right":"center";
+      x.fillText(i===0?"Start":i===4?lenLabel(R.S.t):lenLabel(R.S.t*i/4),px,T+ph+27);
+    }
+    attnGeom={L,pw};
+  }
+  let attnGeom={L:54,pw:800};
+
+  function drawOut() {
+    const {x,w,h}=setup("outCanvas");
+    const narrow=w<520;
+    const L=narrow?88:118,Rr=30,T=12,Btm=30;
+    const pw=w-L-Rr,ph=h-T-Btm;
+    let mx=1;for(let d=0;d<5;d++)mx=Math.max(mx,R.out[d],R.near[d],R.far[d]);
+    const ymax=Math.ceil(mx*2)/2;
+    const rows=5,rh=ph/rows;
+    x.textBaseline="middle";x.textAlign="center";
+    for(let v=0;v<=ymax+.001;v+=.5) {
+      const px=L+pw*v/ymax;
+      x.strokeStyle=C.grid;x.beginPath();x.moveTo(px,T);x.lineTo(px,T+ph);x.stroke();
+      x.fillStyle=C.muted;x.fillText(String(v),px,T+ph+16);
+    }
+    for(let d=0;d<5;d++) {
+      const y=T+d*rh;
+      x.fillStyle=C.text;x.textAlign="right";x.textBaseline="middle";
+      x.fillText(cats[d],L-10,y+rh/2);
+      [[R.near[d],C.c1],[R.far[d],C.c4],[R.out[d],C.c3]].forEach(([v,col],j)=>{
+        const bh=Math.min(13,(rh-10)/3);
+        x.fillStyle=col;
+        x.fillRect(L,y+5+j*bh,Math.max(0,pw*v/ymax),Math.max(2,bh-2));
+      });
+    }
+  }
+
+  function drawMem() {
+    const {x,w,h}=setup("memCanvas");
+    const narrow=w<400;
+    const L=62,Rr=14,T=16,Btm=44,pw=w-L-Rr,ph=h-T-Btm;
+    // Logarithmic memory axis in MiB.
+    const lo=-1,hi=5;
+    const X=e=>L+pw*(e-12)/8;
+    const Y=mib=>T+ph-ph*(Math.log10(mib)-lo)/(hi-lo);
+    x.textBaseline="middle";x.textAlign="right";
+    [[.125,"128 KiB"],[1,"1 MiB"],[10,"10 MiB"],[100,"100 MiB"],[1024,"1 GiB"],[10240,"10 GiB"],[102400,"100 GiB"]].forEach(([v,s])=>{
+      if(v===102400)return;
+      x.strokeStyle=C.grid;x.lineWidth=1;x.beginPath();x.moveTo(L,Y(v));x.lineTo(L+pw,Y(v));x.stroke();
+      x.fillStyle=C.muted;x.fillText(s,L-6,Y(v));
+    });
+    x.textAlign="center";x.textBaseline="top";x.fillStyle=C.muted;
+    const es=narrow?[12,16,20]:[12,14,16,18,20];
+    for(const e of es) {
+      x.textAlign=e===20?"right":e===12?"left":"center";
+      x.fillText(lenLabel(2**e),X(e),T+ph+8);
+    }
+    x.textAlign="center";x.fillText("Input length (log scales)",L+pw/2,T+ph+25);
+    const W=R.S.W;
+    const curves=[[e=>2**e*20/1024,C.c2],[e=>W*20/1024,C.c1]];
+    for(const [f,col] of curves) {
+      x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();
+      for(let e=12;e<=20;e+=.25){if(e===12)x.moveTo(X(e),Y(f(e)));else x.lineTo(X(e),Y(f(e)));}
+      x.stroke();
+      const e=R.S.e;
+      x.fillStyle=col;x.beginPath();x.arc(X(e),Y(f(e)),5,0,2*Math.PI);x.fill();
+      x.strokeStyle=C["card-solid"];x.lineWidth=2;x.stroke();
+    }
+  }
+
+  // Table 23 of the paper: 4K, 32K, 128K and 1M.
+  const bench=[
+    {name:"4K", target:4.24, dDraft:1.63,dVer:5.01,dAcc:5.23,lDraft:1.89,lVer:5.05,lAcc:5.59,dirDraft:1.86,dirVer:5.05,dirAcc:5.59},
+    {name:"32K",target:4.57,dDraft:1.78,dVer:5.36,dAcc:2.39,lDraft:1.92,lVer:5.42,lAcc:5.64,dirDraft:1.96,dirVer:5.45,dirAcc:5.65},
+    {name:"128K",target:5.66,dDraft:2.44,dVer:6.42,dAcc:1.18,lDraft:1.94,lVer:6.52,lAcc:5.31,dirDraft:2.15,dirVer:6.55,dirAcc:5.37},
+    {name:"1M",target:15.80,dDraft:8.66,dVer:16.49,dAcc:1.18,lDraft:1.97,lVer:16.61,lAcc:4.06,dirDraft:3.69,dirVer:16.57,dirAcc:3.83}
+  ];
+  let bi=3, directTiming=false;
+  function loadSpeed(i,direct) {
+    bi=i;directTiming=!!direct;
+    const b=bench[i];
+    $("acc").value=direct?b.dirAcc:b.lAcc;
+    $("draft").value=direct?b.dirDraft:b.lDraft;
+    $("prefill").value=i===3?94:0;
+  }
+  function speed() {
+    const b=bench[bi];
+    const a=+$("acc").value, dr=+$("draft").value, n=+$("outlen").value, pre=+$("prefill").value;
+    const ver=directTiming?b.dirVer:b.lVer;
+    const round=dr+ver+.15;
+    const dRound=b.dDraft+b.dVer+.15;
+    const perTok=round/a;
+    const rows=[
+      {name:"Main model alone",write:n*b.target/1000,col:C.c2},
+      {name:"DSpark",write:n*dRound/b.dAcc/1000,col:C.c4},
+      {name:"LEND",write:n*perTok/1000,col:C.c1}
+    ];
+    return {b,a,dr,n,pre,ver,round,perTok,rows};
+  }
+  function drawSpeed() {
+    const s=speed();
+    $("o-acc").textContent=s.a.toFixed(2);
+    $("o-draft").textContent=s.dr.toFixed(2)+" ms";
+    $("o-outlen").textContent=fmt(s.n);
+    $("o-prefill").textContent=s.pre+" s";
+    const {x,w,h}=setup("speedCanvas");
+    const L=16,Rr=16,pw=w-L-Rr;
+    const max=Math.max(...s.rows.map(r=>r.write+s.pre));
+    s.rows.forEach((r,i)=>{
+      const y=24+i*88, total=r.write+s.pre;
+      x.textBaseline="middle";x.textAlign="left";x.fillStyle=C.text;
+      x.fillText(r.name,L,y);
+      x.textAlign="right";x.fillText(total.toFixed(total<10?2:1)+" s",w-Rr,y);
+      const p=pw*s.pre/max, ww=pw*r.write/max;
+      x.fillStyle=C.muted;x.globalAlpha=.45;x.fillRect(L,y+15,p,30);x.globalAlpha=1;
+      x.fillStyle=r.col;x.fillRect(L+p,y+15,ww,30);
+    });
+    const sp=s.a*s.b.target/s.round;
+    const whole=(s.rows[0].write+s.pre)/(s.rows[2].write+s.pre);
+    $("speedNote").textContent="Baseline: "+s.b.name+" timings"+(directTiming?", direct far read":", selected blocks")+". Whole request with LEND: "+whole.toFixed(2)+"× as fast.";
+    $("speedEq").textContent=
+      "round = "+s.dr.toFixed(2)+" + "+s.ver.toFixed(2)+" + 0.15 = "+s.round.toFixed(2)+" ms\n"+
+      "writing speedup = "+s.a.toFixed(2)+" × "+s.b.target.toFixed(2)+" / "+s.round.toFixed(2)+" = "+sp.toFixed(2)+"×";
+    document.querySelectorAll("[data-speed]").forEach(el=>{
+      const on=+el.dataset.speed===bi;
+      el.classList.toggle("active",on);
+      el.style.borderColor=on?"var(--accent)":"";
+      el.setAttribute("aria-pressed",String(on));
+    });
+    return {sp,whole,...s};
+  }
+
+  function update() {
+    colours();
+    const S=state();
+    R=compute(S);
+    $("o-len").textContent=lenLabel(S.t)+" tokens";
+    $("o-pos").textContent="#"+fmt(R.D.fb[0]*64+57);
+    $("o-match").textContent=S.m.toFixed(1);
+    $("o-need").textContent=Math.round(S.need*100)+"%";
+    $("o-win").textContent=S.W+" tokens";
+    $("o-budget").textContent=fmt(S.k);
+    $("budget").disabled=mode!=="select";
+    $("s-fact").textContent=mode==="off"?"—":pct(R.factMass);
+    $("s-gate").textContent=mode==="off"?"off":R.gate.toFixed(2);
+    $("s-read").textContent=fmt(R.readCount);
+    $("s-cache").textContent=mem(20*S.W);
+
+    const f=facts[qIdx];
+    const amount=R.out[qIdx+1];
+    let msg;
+    if(amount>=.5) msg="The helper recovers the answer “"+f.label+"” and combines it with the recent wording.";
+    else if(amount>=.2) msg="The helper recovers only part of the answer “"+f.label+"”.";
+    else msg="Very little information about the answer “"+f.label+"” reaches the combined output.";
+    $("verdict").textContent=msg;
+
+    let note="Each bar sums the attention over "+fmt(R.per*64)+" neighbouring tokens. ";
+    if(mode==="select")note+="The strip below marks the "+R.readCount/64+" blocks of 64 tokens chosen by the reader, always including the two newest. ";
+    else if(mode==="direct")note+="Here the borrowed reader reads every position. ";
+    else note+="The far read is switched off. ";
+    note+="Click the chart to move the spare-key fact.";
+    $("attnNote").textContent=note;
+
+    const d=qIdx+1;
+    $("liveEq").textContent=
+      "gate = σ(3 × ("+R.near[5].toFixed(3)+")) = "+R.gate.toFixed(3)+"\n"+
+      "“"+f.label+"”: "+R.near[d].toFixed(3)+" + "+
+      (mode==="off"?"0":R.gate.toFixed(3))+" × "+R.far[d].toFixed(3)+" = "+R.out[d].toFixed(3);
+    const full=20*S.t, own=20*S.W;
+    $("memNote").textContent="At "+lenLabel(S.t)+" tokens: "+mem(full)+" for DFlash or DSpark, "+mem(own)+" for LEND — "+fmt(Math.round(full/own))+"× less.";
+
+    document.querySelectorAll("[data-q]").forEach(el=>{
+      const on=+el.dataset.q===qIdx;el.classList.toggle("active",on);el.setAttribute("aria-pressed",String(on));
+    });
+    document.querySelectorAll("[data-mode]").forEach(el=>{
+      const on=el.dataset.mode===mode;el.classList.toggle("active",on);el.setAttribute("aria-pressed",String(on));
+    });
+    drawAttn();drawOut();drawMem();drawSpeed();
+  }
+
+  ids.forEach(id=>$(id).addEventListener("input",update));
+  ["acc","draft","outlen","prefill"].forEach(id=>$(id).addEventListener("input",()=>{colours();drawSpeed();}));
+  document.querySelectorAll("[data-q]").forEach(el=>el.addEventListener("click",()=>{qIdx=+el.dataset.q;update();}));
+  document.querySelectorAll("[data-mode]").forEach(el=>el.addEventListener("click",()=>{mode=el.dataset.mode;update();}));
+  document.querySelectorAll("[data-speed]").forEach(el=>el.addEventListener("click",()=>{
+    loadSpeed(+el.dataset.speed,false);colours();drawSpeed();
+  }));
+  document.querySelectorAll("[data-preset]").forEach(el=>el.addEventListener("click",()=>{
+    for(const id of ids)$(id).value=defaults[id];
+    qIdx=0;mode="select";
+    const p=el.dataset.preset;
+    if(p==="million")$("len").value=20;
+    if(p==="recent")$("pos").value=1000;
+    if(p==="local")$("need").value=0;
+    update();
+  }));
+  $("attnCanvas").addEventListener("click",ev=>{
+    const r=$("attnCanvas").getBoundingClientRect();
+    const f=(ev.clientX-r.left-attnGeom.L)/attnGeom.pw;
+    $("pos").value=Math.round(1000*Math.max(0,Math.min(1,f)));
+    update();
+  });
+  let resizeTimer;
+  window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(update,100);});
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+  window.__demo={get result(){return R;},compute,state,speed};
+  update();
+})();
+</script>
+</body>
+</html>
