@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Forecasting extreme El Niños from past ocean patterns — Research Explorer, 31 Dec 2026</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../assets/style.css">
+<style>
+#forecastCanvas{height:360px}
+#analogCanvas,#weightCanvas{height:290px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.preset{font:500 14px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:8px 15px;min-height:38px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent);font-weight:600}
+.stats{grid-template-columns:repeat(4,1fr)}
+.stat .v{font-size:23px}
+.table-wrap{overflow-x:auto}
+.grid>section{min-width:0}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.card{padding:20px}.stat .v{font-size:20px}}
+.toggle{justify-content:flex-start}
+.lede{margin-bottom:12px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">31 Dec 2026 · Climate &amp; Oceans</div>
+<h1>Forecasting extreme El Niños from past ocean patterns</h1>
+<p class="lede">A new study found that the 2026–27 El Niño could be anticipated months ahead by comparing today’s Pacific Ocean temperatures with similar patterns in the historical record.</p>
+<p class="authors">Gary Froyland, Dimitrios Giannakis, Benjamin Lintner &amp; Joanna Slawinska</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Extreme El Niños disrupt rainfall, farming and fisheries around the world, so an early warning gives communities more time to prepare. The authors found that a relatively inexpensive calculation using only the history of central Pacific sea temperatures signalled the 2026–27 El Niño as early as January 2026, although their earliest forecasts underestimated its strength.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Monitoring and forecasting Super El Niños with operator-theoretic techniques</strong></p>
+<p class="cite" style="margin:0">Gary Froyland (UNSW Sydney), Dimitrios Giannakis (Dartmouth College), Benjamin Lintner (Rutgers University) &amp; Joanna Slawinska (Dartmouth College). arXiv preprint, submitted 28 December 2026. <a href="https://arxiv.org/abs/2612.45659">arXiv:2612.45659</a> · <a href="https://arxiv.org/pdf/2612.45659">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p style="margin:0">Choose one of the three extreme El Niño events, then move <strong>Forecast starts in</strong> from January towards October to see how the forecast changes as new observations arrive. Use <strong>Months of history</strong>, <strong>Similarity bandwidth</strong> and <strong>Basis functions</strong> to change how the model learns from the past. Move <strong>Adjust input temperatures</strong> to create a hypothetical warmer or cooler ocean, and move <strong>Inspect forecast lead</strong> to examine one future month. This is a simplified educational model: its curves are not the forecasts published in the paper.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive El Niño forecaster</h2>
+<div class="presets" role="group" aria-label="El Niño event">
+<button class="preset" type="button" data-year="1997" aria-pressed="false">1997–98</button>
+<button class="preset" type="button" data-year="2015" aria-pressed="false">2015–16</button>
+<button class="preset active" type="button" data-year="2026" aria-pressed="true">2026–27</button>
+<button class="preset" type="button" id="reset">Reset controls</button>
+</div>
+<div class="controls" style="margin-top:16px">
+<div><label for="month"><span>Forecast starts in</span><output id="monthOut"></output></label><input id="month" type="range" min="1" max="10" step="1" value="6"></div>
+<div><label for="lags"><span>Months of history (Q)</span><output id="lagsOut"></output></label><input id="lags" type="range" min="5" max="20" step="1" value="20"></div>
+<div><label for="bw"><span>Similarity bandwidth</span><output id="bwOut"></output></label><input id="bw" type="range" min="0.6" max="2" step="0.1" value="1"></div>
+<div><label for="basis"><span>Basis functions (L)</span><output id="basisOut"></output></label><input id="basis" type="range" min="1" max="30" step="1" value="20"></div>
+<div><label for="shift"><span>Adjust input temperatures</span><output id="shiftOut"></output></label><input id="shift" type="range" min="-1" max="1" step="0.1" value="0"></div>
+<div><label for="lead"><span>Inspect forecast lead</span><output id="leadOut"></output></label><input id="lead" type="range" min="1" max="24" step="1" value="6"></div>
+</div>
+<div class="stats">
+<div class="stat"><div class="v" id="stPeak">—</div><div class="l">Highest forecast in the first 12 months</div></div>
+<div class="stat"><div class="v" id="stLead">—</div><div class="l" id="stLeadLabel">Forecast at selected lead</div></div>
+<div class="stat"><div class="v" id="stErr">—</div><div class="l">Forecast error against available observations (RMSE)</div></div>
+<div class="stat"><div class="v" id="stBase">—</div><div class="l">Error if temperature stayed unchanged (RMSE)</div></div>
+</div>
+<p class="note" id="status" role="status" style="margin:14px 0 0"></p>
+</section>
+
+<section class="card" aria-labelledby="forecast-h">
+<h2 id="forecast-h">1. What happened next</h2>
+<p class="plot-title">Niño 3.4 sea temperature difference from normal (°C)</p>
+<canvas id="forecastCanvas" role="img" aria-label="Historical and forecast Niño 3.4 sea temperature anomalies"></canvas>
+<div class="legend">
+<span style="--k:var(--c1)">Kernel analog forecast</span>
+<span style="--k:var(--cx)">Observed three-month average</span>
+<span style="--k:var(--c2)">Unchanged temperature baseline</span>
+<span style="--k:var(--c4)">Other January–August forecasts</span>
+</div>
+<label class="toggle" for="others" style="margin-top:12px"><input id="others" type="checkbox" checked> Show forecasts starting in other months (January–August)</label>
+<p class="note" style="margin:10px 0 0" id="forecastNote"></p>
+</section>
+
+<div class="grid">
+<section class="card" aria-labelledby="analog-h">
+<h2 id="analog-h">2. The closest historical matches</h2>
+<p class="plot-title">Monthly temperature anomalies, aligned by start date (°C)</p>
+<canvas id="analogCanvas" role="img" aria-label="Current temperature history compared with three similar historical periods and their subsequent evolution"></canvas>
+<div class="legend" id="analogLegend"></div>
+<p class="note" style="margin:10px 0 0">The three closest matches are chosen from different periods, at least 12 months apart. Their later temperatures show why similar histories can be useful, even when they do not all end the same way.</p>
+</section>
+<section class="card" aria-labelledby="weight-h">
+<h2 id="weight-h">3. How much each past period counts</h2>
+<p class="plot-title">Kernel similarity weight across the training record (%)</p>
+<canvas id="weightCanvas" role="img" aria-label="Normalized kernel similarity weights for historical training dates"></canvas>
+<div class="legend"><span style="--k:var(--c1)">Similarity to the selected forecast input</span></div>
+<p class="note" style="margin:10px 0 0" id="weightNote"></p>
+</section>
+</div>
+
+<section class="card" aria-labelledby="detail-h">
+<h2 id="detail-h">4. Building the selected forecast</h2>
+<p id="detailText" style="margin-top:0"></p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Basis functions used</th><th>Forecast (°C)</th><th>Change from previous row (°C)</th></tr></thead>
+<tbody id="buildBody"></tbody>
+</table>
+</div>
+<p class="note">The first basis function is constant: it gives the weighted average of the training record. Additional basis functions add increasingly detailed corrections for the current pattern. Too few smooth away important signals; too many can make an unusual input produce an unstable forecast.</p>
+</section>
+
+<section class="card" aria-labelledby="sum-h">
+<h2 id="sum-h">Plain-language summary</h2>
+<p>During El Niño, surface water in the central and eastern tropical Pacific becomes unusually warm. The authors track the Niño 3.4 region, between 5° N and 5° S and between 170° W and 120° W. An anomaly is the difference between the temperature and the usual temperature for that time of year.</p>
+<p>Their forecasting method, kernel analog forecasting, takes the current ocean temperature pattern and the preceding 20 months and compares this history with patterns recorded since 1940. It learns a set of functions that describe recurring patterns, then learns which temperatures followed each one. The forecast is an estimate of the average outcome for similar situations, extending up to 24 months ahead.</p>
+<p>Comparing the events of 1997–98, 2015–16 and 2026–27, the authors found the current event the easiest to predict and 2015–16 the hardest. In 2026, forecasts made in June or later pointed to a historic event. The paper reports that forecasts place the peak in December or January and indicate a return to neutral conditions around June 2027, with some later forecasts suggesting a following La Niña. </p>
+<p>A second analysis extracted repeating patterns and longer-term trends from temperatures across the Indian and Pacific Oceans. The 1997–98 event was mainly an eastern Pacific El Niño, while 2015–16 also had a strong central Pacific component. The 2026 event resembles the eastern Pacific pattern more closely, but less exclusively than in 1997–98.</p>
+</section>
+
+<section class="card" aria-labelledby="eq-h">
+<h2 id="eq-h">The equations used here</h2>
+<p>Following Section 2.2, each input is a backward-looking history of monthly observations:</p>
+<div class="eq">X(t) = (h(t), h(t − 1), …, h(t − Q))</div>
+<p>This page measures similarity with the Gaussian kernel described in the paper and divides each row by its total, giving a Markov kernel:</p>
+<div class="eq">κ(x, xₙ) = exp(−‖x − xₙ‖² / ε²), &nbsp;&nbsp; k(x, xₙ) = κ(x, xₙ) / ∑ₗ κ(x, xₗ)</div>
+<p>The training matrix K has eigenvectors φⱼ with eigenvalues λⱼ. These define functions that can be evaluated for a new input, and coefficients that connect each function to the temperature r months later:</p>
+<div class="eq">φⱼ(x) = (1 / λⱼ) ∑ₙ k(x, xₙ) φₙⱼ</div>
+<div class="eq">cⱼ⁽ʳ⁾ = ∑ₙ wₙ φₙⱼ yₙ⁽ʳ⁾, &nbsp;&nbsp; ŷ(t + r) = ∑ⱼ₌₀ᴸ⁻¹ cⱼ⁽ʳ⁾ φⱼ(X(t))</div>
+<p class="note">Equation (2) of the paper also multiplies its kernel by the weights wₙ. This page uses the equivalent normalised-row convention shown above, so the weights are already accounted for. Here wₙ describes how often the normalised kernel visits each training sample, and makes the basis functions orthonormal.</p>
+<p class="note">Differences from the paper: the authors used 561 ocean grid points from the ERA5 reanalysis, an anisotropic kernel tuned automatically, and 400 or 512 basis functions. This browser model uses the spatial average of the Niño 3.4 region from <a href="https://psl.noaa.gov/data/timeseries/month/data/nino34.long.anom.data">NOAA PSL’s Niño 3.4 index (HadISST)</a>, available through October 2026, with 130 training histories spread across the record and at most 30 basis functions. The bandwidth is a multiple of the median distance between training histories, and the same training histories are used for every lead. Consequently, this demo generally underestimates early forecasts more than the paper does. It is not an operational climate forecast.</p>
+</section>
+
+<section class="card" aria-labelledby="cite-h">
+<h2 id="cite-h">Citation</h2>
+<p class="cite" style="margin:0">Froyland, G., Giannakis, D., Lintner, B. &amp; Slawinska, J. (2026). Monitoring and forecasting Super El Niños with operator-theoretic techniques. arXiv:2612.45659 [physics.ao-ph]. <a href="https://arxiv.org/abs/2612.45659">https://arxiv.org/abs/2612.45659</a></p>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+const RAW=[1.18,1.38,1.19,0.8,0.34,0.55,0.21,0.75,0.05,0.32,0.7,1.39,1.38,1.34,1.41,1.36,1.32,0.88,0.73,0.79,0.68,0.99,1.17,1.27,0.61,0.53,0.25,0.57,-0.1,-0.52,-0.55,-0.96,-1.17,-1.32,-1.5,-1.24,-1.2,-1.18,-1.1,-0.6,-0.36,-0.11,-0.09,0.05,-0.24,-0.44,-0.5,-0.42,-0.42,0.16,-0.21,0.11,0.14,0.03,0.08,0.0,-0.31,-0.22,-0.35,-0.26,-0.36,-0.47,-0.79,-0.76,-0.46,-0.59,-0.61,-0.84,-0.82,-0.86,-0.42,-0.54,-0.44,-0.24,-0.36,-0.48,-0.39,0.15,0.03,-0.52,-0.19,-0.01,-0.18,0.03,0.39,-0.13,0.28,-0.07,-0.55,0.07,-0.39,-0.37,-1.05,-0.82,-0.73,0.18,0.05,0.37,0.63,0.25,0.31,0.06,-0.06,-0.02,-0.02,-0.68,-0.3,0.38,-0.46,0.26,-0.55,0.19,-0.07,-0.72,-0.39,-0.32,-0.65,-0.72,-1.33,-1.2,-1.05,-1.5,-1.07,-0.91,-1.3,-0.86,-1.08,-0.63,-1.1,-0.83,-1.38,-1.04,-1.13,-0.74,-0.77,-0.17,-0.1,-0.09,0.66,0.9,0.67,0.79,0.78,0.71,0.39,0.24,0.04,0.41,-0.38,-0.66,-0.59,-0.42,-0.35,-0.04,-0.32,-0.55,0.36,0.24,0.22,0.77,0.35,0.41,0.2,0.04,0.67,0.11,0.31,0.15,0.39,0.21,0.01,-0.32,-0.53,-0.8,-1.02,-1.08,-1.03,-0.91,-1.17,-0.79,-0.66,-0.79,-0.8,-0.95,-1.23,-1.2,-1.32,-0.91,-1.33,-1.59,-1.91,-1.52,-1.23,-0.98,-0.93,-0.78,-0.59,-0.83,-0.94,-0.81,-0.91,-0.69,-1.01,-0.58,-0.56,-0.24,0.08,0.42,0.45,0.53,0.69,0.79,0.53,0.74,1.09,1.18,1.54,1.4,0.99,0.31,0.32,0.3,0.04,0.24,-0.31,-0.03,0.05,0.3,0.43,0.5,0.26,0.27,-0.01,-0.33,-0.28,-0.41,-0.53,0.11,-0.17,-0.05,0.02,-0.24,-0.08,0.01,0.05,-0.2,-0.25,-0.0,0.04,-0.07,-0.38,0.02,-0.15,0.04,-0.1,0.13,-0.01,0.1,-0.32,-0.25,-0.52,-0.71,-0.19,-0.29,-0.25,-0.16,-0.41,-0.32,-0.42,-0.22,-0.3,-0.13,-0.56,-0.33,-0.43,-0.49,-0.32,-0.26,-0.06,-0.06,-0.0,0.12,0.72,0.9,0.65,0.84,0.75,1.05,0.76,0.55,-0.16,-0.53,-0.74,-0.88,-0.65,-0.76,-0.93,-1.0,-1.1,-1.07,-0.57,-0.36,-0.34,-0.09,0.19,0.45,0.81,1.25,1.26,1.61,1.54,1.45,1.13,0.83,0.83,0.54,-0.06,0.14,0.23,-0.1,-0.05,-0.05,-0.37,-0.26,-0.55,-0.56,-0.47,-0.53,-0.24,-0.12,-0.1,-0.31,-0.59,-0.38,-0.34,-0.35,-0.6,-0.74,-0.76,-0.47,-0.44,0.19,0.31,0.33,0.05,0.32,0.76,0.76,0.9,1.02,0.61,0.33,0.39,0.26,0.1,0.52,0.47,0.66,0.75,0.68,0.55,0.36,0.26,0.18,0.01,-0.3,-0.98,-0.95,-0.78,-0.65,-0.85,-1.11,-1.47,-1.28,-1.29,-0.97,-0.82,-0.78,-0.64,-0.65,-0.75,-0.78,-0.85,-0.89,-0.58,-0.22,-0.25,0.21,0.33,0.66,0.83,1.3,1.19,1.77,1.87,2.19,1.6,1.08,0.58,-0.07,-0.56,-0.86,-1.14,-1.21,-1.4,-1.58,-2.07,-2.18,-2.02,-1.5,-1.44,-1.0,-0.79,-0.7,-0.65,-0.32,-0.35,-0.75,-0.96,-0.86,-0.37,-0.33,-0.59,-0.59,-1.0,-1.25,-1.24,-1.16,-1.44,-1.47,-1.46,-1.64,-1.8,-1.05,-0.68,-0.42,-0.49,0.0,0.15,0.31,0.57,0.86,0.88,0.64,0.84,0.55,0.4,-0.25,-0.03,0.36,0.45,0.25,0.44,0.89,1.03,1.09,0.72,0.51,0.06,-0.37,-0.5,-0.45,-0.48,-0.62,-0.6,-0.34,-0.15,0.07,0.05,0.09,0.13,0.17,-0.09,0.04,-0.2,0.21,0.48,0.32,0.35,0.69,0.55,0.33,0.09,0.2,0.13,0.37,0.02,-0.23,-0.12,-0.11,0.1,0.36,-0.46,-0.45,-0.02,-0.17,-0.11,-0.15,-0.43,-0.18,-0.07,-0.03,-0.27,0.07,-0.04,-0.13,-0.02,0.24,0.65,0.92,0.64,0.93,1.39,2.0,2.07,2.33,2.43,2.22,1.69,1.12,1.12,0.62,-0.11,-0.13,-0.5,-1.03,-1.13,-0.95,-0.8,-0.53,-0.48,-0.6,-0.64,-0.9,-0.4,-0.4,-0.35,-0.83,-1.18,-1.53,-0.89,-0.91,-0.96,-0.98,-0.9,-0.76,-0.61,-0.49,-0.57,-0.64,-0.43,-0.4,-0.79,-0.64,-0.51,-0.41,-0.47,-0.08,0.16,0.24,0.59,0.9,1.04,0.98,1.19,1.17,1.24,0.89,0.91,1.24,1.34,1.48,1.53,1.36,1.29,1.05,0.69,0.35,0.29,-0.49,-1.05,-1.46,-1.54,-1.44,-1.33,-2.09,-2.18,-1.98,-1.95,-1.37,-1.33,-1.11,-0.8,-0.64,-0.47,-0.58,-0.38,-0.4,-0.3,-0.13,0.02,0.36,0.2,0.26,0.32,0.0,0.15,0.17,0.12,0.13,0.08,0.32,0.51,0.32,0.1,0.21,0.44,0.65,0.62,0.43,0.22,0.91,1.14,1.62,1.61,1.62,1.5,1.41,1.27,0.53,0.27,-0.15,-0.14,-0.35,-0.14,0.04,0.28,0.42,0.47,0.92,0.93,0.64,0.33,0.16,0.26,0.36,0.28,0.19,0.04,-0.16,-0.06,0.03,0.14,0.27,0.16,0.52,0.4,0.9,1.14,1.21,1.1,0.87,0.49,0.27,0.03,0.08,0.03,-0.38,-0.57,-0.72,-0.78,-0.72,-0.65,-0.66,-0.48,-0.34,-0.4,-0.12,-0.14,-0.3,-0.34,-0.28,-0.3,-0.43,-0.43,-0.24,-0.06,0.34,0.87,1.15,1.6,1.94,2.1,2.29,2.42,2.3,2.42,2.08,1.49,0.9,0.68,-0.39,-0.73,-0.83,-0.82,-1.19,-1.23,-1.51,-1.53,-1.41,-0.92,-0.81,-0.87,-0.95,-0.84,-0.98,-0.84,-1.03,-1.41,-1.54,-1.79,-1.53,-1.26,-0.8,-0.8,-0.75,-0.57,-0.36,-0.39,-0.55,-0.75,-0.92,-0.88,-0.63,-0.48,-0.3,-0.3,-0.11,0.01,-0.07,-0.28,-0.26,-0.28,-0.46,-0.14,0.0,0.11,0.14,0.21,0.68,0.57,0.7,0.82,1.16,1.41,1.41,0.98,0.64,0.48,-0.03,-0.52,-0.19,0.14,0.05,0.15,0.46,0.39,0.32,0.26,0.17,-0.1,0.06,0.1,0.14,0.41,0.66,0.67,0.73,0.62,0.71,0.56,0.26,0.28,0.28,0.3,0.22,-0.01,-0.04,-0.08,-0.15,-0.44,-0.75,-0.98,-0.71,-0.73,-0.3,-0.11,0.09,0.03,0.37,0.62,0.76,0.98,1.1,0.59,0.12,-0.15,-0.16,-0.39,-0.16,-0.37,-0.57,-1.04,-1.41,-1.58,-1.61,-1.79,-1.7,-1.17,-0.89,-0.64,-0.44,-0.04,-0.04,-0.28,-0.3,-0.37,-0.9,-1.0,-0.71,-0.72,-0.25,0.17,0.49,0.69,0.62,0.68,0.96,1.49,1.81,1.43,1.18,1.07,0.56,-0.15,-0.62,-0.89,-1.33,-1.56,-1.65,-1.57,-1.63,-1.7,-1.26,-0.98,-0.74,-0.53,-0.25,-0.23,-0.66,-0.76,-0.93,-1.09,-1.05,-0.93,-0.61,-0.48,-0.29,-0.18,0.14,0.44,0.66,0.44,0.23,0.33,-0.13,-0.42,-0.4,-0.14,-0.08,-0.28,-0.33,-0.28,-0.29,-0.09,-0.24,-0.02,-0.09,-0.42,-0.45,-0.07,0.28,0.45,0.48,0.13,0.14,0.37,0.48,0.89,0.77,0.59,0.57,0.48,0.9,1.04,1.28,1.56,1.87,2.01,2.21,2.57,2.56,2.56,2.11,1.6,1.05,0.45,0.06,-0.25,-0.48,-0.46,-0.75,-0.63,-0.51,-0.34,-0.01,-0.09,0.22,0.3,0.22,0.22,-0.18,-0.56,-0.52,-0.84,-0.85,-0.86,-0.73,-0.73,-0.36,-0.12,0.12,0.27,0.05,0.3,0.84,1.0,0.97,0.51,0.62,0.81,0.67,0.61,0.66,0.41,0.19,0.11,0.55,0.74,0.51,0.64,0.48,0.36,0.49,-0.12,-0.21,-0.04,-0.42,-0.66,-1.19,-1.01,-0.98,-1.04,-0.94,-0.72,-0.55,-0.41,-0.06,-0.2,-0.38,-0.5,-0.78,-0.88,-1.07,-0.77,-0.68,-0.84,-0.9,-1.02,-0.77,-0.56,-0.96,-1.06,-0.99,-0.76,-0.86,-0.78,-0.62,-0.13,0.24,0.47,0.95,1.2,1.56,1.65,1.59,2.01,1.81,1.71,1.47,1.1,0.93,0.41,0.25,0.2,0.02,-0.11,-0.24,-0.05,-0.58,-0.76,-0.39,0.05,-0.08,-0.08,0.01,-0.03,-0.11,-0.3,-0.5,-0.68,-0.49,-0.54,-0.25,-0.12,0.38,0.8,1.37,1.9,2.37,2.63,2.94];
+const $=id=>document.getElementById(id);
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const idx=(y,m)=>(y-1940)*12+m-1;
+const date=i=>MONTHS[((i%12)+12)%12]+" "+(1940+Math.floor(i/12));
+const defaults={month:6,lags:20,bw:1,basis:20,shift:0,lead:6};
+let year=2026;
+const cache=new Map();
+const LIM=30, NTRAIN=130;
+
+function symmetric(a,n){
+ // Cyclic Jacobi; a is destroyed. Returns ascending ordering-independent values and column vectors.
+ const v=new Float64Array(n*n);
+ for(let i=0;i<n;i++)v[i*n+i]=1;
+ for(let sweep=0;sweep<60;sweep++){
+  let off=0;
+  for(let p=0;p<n;p++)for(let q=p+1;q<n;q++)off+=a[p*n+q]*a[p*n+q];
+  if(off<1e-24)break;
+  for(let p=0;p<n-1;p++)for(let q=p+1;q<n;q++){
+   const apq=a[p*n+q];
+   if(Math.abs(apq)<1e-15)continue;
+   const tau=(a[q*n+q]-a[p*n+p])/(2*apq);
+   const t=(tau>=0?1:-1)/(Math.abs(tau)+Math.sqrt(1+tau*tau));
+   const c=1/Math.sqrt(1+t*t),s=t*c;
+   a[p*n+p]-=t*apq;a[q*n+q]+=t*apq;
+   a[p*n+q]=a[q*n+p]=0;
+   for(let k=0;k<n;k++){
+    if(k!==p&&k!==q){
+     const akp=a[k*n+p],akq=a[k*n+q];
+     a[k*n+p]=a[p*n+k]=c*akp-s*akq;
+     a[k*n+q]=a[q*n+k]=s*akp+c*akq;
+    }
+    const vkp=v[k*n+p],vkq=v[k*n+q];
+    v[k*n+p]=c*vkp-s*vkq;
+    v[k*n+q]=s*vkp+c*vkq;
+   }
+  }
+ }
+ return {values:Array.from({length:n},(_,i)=>a[i*n+i]),v};
+}
+
+
+function fit(yr,Q,bw){
+ const key=yr+"|"+Q+"|"+bw;
+ if(cache.has(key)){
+   const m=cache.get(key);cache.delete(key);cache.set(key,m);return m;
+ }
+ const end=idx(yr,1);
+ const a=RAW.map((v,i)=>v);
+ for(let m=0;m<12;m++){
+   let sum=0,count=0;
+   for(let i=m;i<=end;i+=12){sum+=RAW[i];count++;}
+   for(let i=m;i<a.length;i+=12)a[i]=RAW[i]-sum/count;
+ }
+ const y=new Array(a.length).fill(NaN);
+ for(let i=1;i<a.length-1;i++)y[i]=(a[i-1]+a[i]+a[i+1])/3;
+
+ // Every target, including its centred three-month window, precedes the training cutoff.
+ const first=20,last=end-25,n=NTRAIN;
+ const ts=Array.from({length:n},(_,i)=>Math.round(first+i*(last-first)/(n-1)));
+ const X=ts.map(t=>Float64Array.from({length:Q+1},(_,q)=>a[t-q]));
+ const D=new Float64Array(n*n),pairs=[];
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+   let s=0;for(let q=0;q<=Q;q++){const v=X[i][q]-X[j][q];s+=v*v;}
+   D[i*n+j]=D[j*n+i]=s;pairs.push(s);
+ }
+ pairs.sort((a,b)=>a-b);
+ const mid=pairs.length>>1;
+ const median=pairs.length%2?pairs[mid]:(pairs[mid-1]+pairs[mid])/2;
+ const eps2=median*bw*bw;
+ const kap=new Float64Array(n*n),d=new Float64Array(n);
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+   const v=Math.exp(-D[i*n+j]/eps2);kap[i*n+j]=v;d[i]+=v;
+ }
+ const S=new Float64Array(n*n);
+ for(let i=0;i<n;i++)for(let j=0;j<=i;j++)S[i*n+j]=S[j*n+i]=kap[i*n+j]/Math.sqrt(d[i]*d[j]);
+ const eg=symmetric(S,n);
+ const order=Array.from({length:n},(_,i)=>i).sort((a,b)=>eg.values[b]-eg.values[a]);
+ const sumD=d.reduce((s,v)=>s+v,0);
+ const w=Float64Array.from(d,v=>v/sumD);
+
+ // Basis-major storage for rapid evaluation.
+ const phi=new Float64Array(LIM*n),C=new Float64Array(LIM*25),lambda=[];
+ for(let j=0;j<LIM;j++){
+   const col=order[j];lambda.push(eg.values[col]);
+   for(let i=0;i<n;i++)phi[j*n+i]=eg.v[i*n+col]*Math.sqrt(sumD/d[i]);
+   for(let r=0;r<=24;r++){
+     let c=0;for(let i=0;i<n;i++)c+=w[i]*phi[j*n+i]*y[ts[i]+r];
+     C[j*25+r]=c;
+   }
+ }
+ const model={yr,Q,bw,end,a,y,ts,X,n,eps2,phi,C,lambda,w};
+ cache.set(key,model);
+ if(cache.size>8)cache.delete(cache.keys().next().value);
+ return model;
+}
+
+function predict(m,t,L,shift){
+ const {n,Q,X,a}=m;
+ const x=Float64Array.from({length:Q+1},(_,q)=>a[t-q]+shift);
+ const dist=new Float64Array(n);
+ let min=Infinity;
+ for(let i=0;i<n;i++){
+   let s=0;for(let q=0;q<=Q;q++){const v=X[i][q]-x[q];s+=v*v;}
+   dist[i]=s;if(s<min)min=s;
+ }
+ // Subtracting the minimum keeps the normalised weights stable for unusual inputs.
+ const weights=new Float64Array(n);let total=0;
+ for(let i=0;i<n;i++){weights[i]=Math.exp(-(dist[i]-min)/m.eps2);total+=weights[i];}
+ for(let i=0;i<n;i++)weights[i]/=total;
+ const features=new Float64Array(L);
+ for(let j=0;j<L;j++){
+   let s=0;for(let i=0;i<n;i++)s+=weights[i]*m.phi[j*n+i];
+   features[j]=s/m.lambda[j];
+ }
+ const f=new Array(25).fill(0);
+ for(let r=0;r<=24;r++)for(let j=0;j<L;j++)f[r]+=features[j]*m.C[j*25+r];
+ return {x,dist,weights,features,f};
+}
+
+const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function fmt(v,digits=2){
+ if(!Number.isFinite(v))return "—";
+ const z=Math.abs(v)<.5*Math.pow(10,-digits)?0:v;
+ return (z>0?"+":z<0?"−":"")+Math.abs(z).toFixed(digits);
+}
+function setup(id){
+ const c=$(id),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const w=Math.max(200,Math.round(rect.width)),h=Math.max(100,Math.round(rect.height));
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+ const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);
+ ctx.font="12px "+css("--font");
+ return {c,ctx,w,h};
+}
+function ticks(lo,hi,target=6){
+ const raw=(hi-lo)/target, p=Math.pow(10,Math.floor(Math.log10(raw)));
+ const f=raw/p,step=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;
+ const out=[];
+ for(let v=Math.ceil(lo/step-1e-8)*step;v<=hi+step*1e-8;v+=step)out.push(Math.abs(v)<1e-9?0:v);
+ return out;
+}
+function linePlot(id,series,opt){
+ const {ctx,w,h}=setup(id);
+ const p={l:w<420?43:49,r:16,t:26,b:38};
+ let lo=opt.ylo,hi=opt.yhi;
+ if(lo===undefined){
+   lo=-1;hi=1;
+   for(const s of series)for(const pt of s.points)if(Number.isFinite(pt[1])){lo=Math.min(lo,pt[1]);hi=Math.max(hi,pt[1]);}
+   // Keep unstable cases readable while explicitly clipping the plotted lines.
+   lo=Math.max(-6,lo);hi=Math.min(6,hi);
+   lo=Math.floor(lo-.1);hi=Math.ceil(hi+.1);
+ }
+ const xmin=opt.xmin,xmax=opt.xmax;
+ const X=x=>p.l+(x-xmin)/(xmax-xmin)*(w-p.l-p.r);
+ const Y=y=>p.t+(hi-y)/(hi-lo)*(h-p.t-p.b);
+ if(opt.future!==undefined){
+   ctx.fillStyle=css("--accent-soft");
+   ctx.globalAlpha=.45;ctx.fillRect(X(opt.future),p.t,X(xmax)-X(opt.future),h-p.t-p.b);ctx.globalAlpha=1;
+   ctx.fillStyle=css("--muted");ctx.textAlign="left";ctx.fillText("Forecast →",X(opt.future)+6,16);
+ }
+ ctx.textAlign="right";ctx.textBaseline="middle";
+ for(const v of ticks(lo,hi)){
+   ctx.strokeStyle=v===0?css("--muted"):css("--grid");ctx.lineWidth=1;
+   ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(w-p.r,Y(v));ctx.stroke();
+   ctx.fillStyle=css("--muted");ctx.fillText(opt.yFormat?opt.yFormat(v):String(v),p.l-7,Y(v));
+ }
+ if(opt.thresholds){
+   ctx.setLineDash([3,4]);ctx.strokeStyle=css("--muted");ctx.globalAlpha=.65;
+   for(const v of [-.4,.4]){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(w-p.r,Y(v));ctx.stroke();}
+   ctx.setLineDash([]);ctx.globalAlpha=1;
+ }
+ ctx.textBaseline="alphabetic";
+ for(const tk of opt.xticks){
+   ctx.textAlign="center";ctx.fillStyle=css("--muted");
+   const xx=X(tk[0]);
+   ctx.fillText(tk[1],Math.max(p.l+18,Math.min(w-p.r-20,xx)),h-13);
+ }
+ ctx.save();ctx.beginPath();ctx.rect(p.l,p.t,w-p.l-p.r,h-p.t-p.b);ctx.clip();
+ if(opt.marker!==undefined){
+   ctx.strokeStyle=css("--muted");ctx.setLineDash([4,4]);ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(X(opt.marker),p.t);ctx.lineTo(X(opt.marker),h-p.b);ctx.stroke();ctx.setLineDash([]);
+ }
+ for(const s of series){
+   ctx.strokeStyle=css(s.color);ctx.fillStyle=css(s.color);
+   ctx.lineWidth=s.width||2;ctx.globalAlpha=s.alpha===undefined?1:s.alpha;
+   ctx.setLineDash(s.dash||[]);
+   if(s.bars){
+     for(const pt of s.points){
+       if(!Number.isFinite(pt[1]))continue;
+       ctx.fillRect(X(pt[0])-1.3,Y(pt[1]),2.6,Math.max(.5,Y(0)-Y(pt[1])));
+     }
+   }else{
+     ctx.beginPath();let started=false;
+     for(const pt of s.points){
+       if(!Number.isFinite(pt[1])){started=false;continue;}
+       const yy=Y(Math.max(lo-100,Math.min(hi+100,pt[1])));
+       if(!started){ctx.moveTo(X(pt[0]),yy);started=true;}else ctx.lineTo(X(pt[0]),yy);
+     }
+     ctx.stroke();
+   }
+ }
+ if(opt.marker!==undefined&&Number.isFinite(opt.markerY)){
+   ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle=css("--c1");
+   ctx.beginPath();ctx.arc(X(opt.marker),Y(Math.max(lo,Math.min(hi,opt.markerY))),4.5,0,2*Math.PI);ctx.fill();
+ }
+ ctx.restore();ctx.globalAlpha=1;
+}
+
+let R=null;
+let hover=null;
+function update(){
+ const st={year};
+ for(const k of Object.keys(defaults))st[k]=Number($(k).value);
+ const m=fit(year,st.lags,st.bw),t=idx(year,st.month);
+ const p=predict(m,t,st.basis,st.shift);
+ const {a,y}=m,f=p.f,r=st.lead;
+ const base=(a[t]+a[t-1]+a[t-2])/3;
+ let se=0,sb=0,count=0;
+ for(let k=1;k<=24;k++)if(Number.isFinite(y[t+k])){
+   se+=(f[k]-y[t+k])**2;sb+=(base-y[t+k])**2;count++;
+ }
+ const rmse=count?Math.sqrt(se/count):NaN,baseRmse=count?Math.sqrt(sb/count):NaN;
+ let peak=0;for(let k=1;k<=12;k++)if(f[k]>f[peak])peak=k;
+ let run=0,long=false;
+ for(let k=0;k<=24;k++){run=f[k]>.4?run+1:0;if(run>=6)long=true;}
+
+ $("monthOut").textContent=date(t);
+ $("lagsOut").textContent=st.lags+(st.lags===1?" month":" months");
+ $("bwOut").textContent=st.bw.toFixed(1)+" × median";
+ $("basisOut").textContent=String(st.basis);
+ $("shiftOut").textContent=fmt(st.shift,1)+" °C";
+ $("leadOut").textContent="+"+r+(r===1?" month":" months");
+ $("stPeak").textContent=fmt(f[peak])+" °C";
+ $("stLead").textContent=fmt(f[r])+" °C";
+ $("stLeadLabel").textContent="Forecast for "+date(t+r)+" · observed "+(Number.isFinite(y[t+r])?fmt(y[t+r])+" °C":"not available");
+ $("stErr").textContent=count?rmse.toFixed(2)+" °C":"—";
+ $("stBase").textContent=count?baseRmse.toFixed(2)+" °C":"—";
+
+ const extreme=f.some(v=>Math.abs(v)>6);
+ let status="Training record: Jan 1940–Jan "+year+", using "+m.n+" historical inputs. The selected input's highest forecast within 12 months occurs in "+date(t+peak)+". ";
+ status+=long?"This demo predicts at least six consecutive months above +0.4 °C, the temperature threshold used in the paper.":"This demo does not predict six consecutive months above +0.4 °C.";
+ if(st.shift!==0)status+=" The input is hypothetical, so comparison with the recorded observations is illustrative only.";
+ if(!count)status+=" No later three-month observations are available to score this forecast.";
+ if(extreme)status+=" Warning: this setting produces an unstable forecast beyond ±6 °C. Use more history, a wider bandwidth or fewer basis functions; values outside the chart are clipped.";
+ $("status").textContent=status;
+ $("status").className=extreme?"warn":"note";
+
+ const narrow=window.innerWidth<500;
+ const timeTicks=offset=>{
+   const step=narrow?12:6,out=[];
+   for(let k=-12;k<=24;k+=step)out.push([k,date(t+k)]);
+   if(st.lags>12)out.unshift([-20,date(t-20)]);
+   return out;
+ };
+ // Show the same historical window for every lag setting.
+ const xmin=-20,xmax=24;
+ const xt=[];
+ for(const k of (narrow?[-18,-6,6,18]:[-18,-12,-6,0,6,12,18,24]))xt.push([k,date(t+k)]);
+ // Avoid overly crowded labels on medium screens.
+ const series=[];
+ const others=[];
+ if($("others").checked){
+   for(let mo=1;mo<=8;mo++){
+     if(mo===st.month)continue;
+     const ot=idx(year,mo),op=predict(m,ot,st.basis,st.shift);
+     others.push({month:mo,f:op.f});
+     series.push({points:op.f.map((v,k)=>[ot+k-t,v]).filter(pt=>pt[0]>=xmin&&pt[0]<=xmax),color:"--c4",width:1,alpha:.28});
+   }
+ }
+ series.push({points:f.map((v,k)=>[k,base]),color:"--c2",width:1.5,dash:[6,5]});
+ const observed=[];
+ for(let k=xmin;k<=xmax;k++)observed.push([k,t+k<a.length?y[t+k]:NaN]);
+ series.push({points:observed,color:"--cx",width:2.4});
+ series.push({points:f.map((v,k)=>[k,v]),color:"--c1",width:3});
+ linePlot("forecastCanvas",series,{xmin,xmax,xticks:xt,future:0,marker:hover===null?r:hover,markerY:f[hover===null?r:hover],thresholds:true});
+ $("forecastNote").textContent="Anomalies are relative to each calendar month’s average over the training record. Faint dotted horizontal lines mark ±0.4 °C. The dashed vertical line marks the inspected month; click the forecast area to inspect another month. The unchanged-temperature baseline is the average of the three most recent monthly readings at the forecast start. Scoring uses only future months "+(count?"with available observations ("+count+" months).":"with available observations.")+ (Number.isFinite(y[t+24])?"":" The embedded NOAA record ends in October 2026, so September 2026 is the last complete centred three-month average.");
+
+ const ranked=Array.from({length:m.n},(_,i)=>i).sort((i,j)=>p.dist[i]-p.dist[j]);
+ const analogs=[];
+ for(const i of ranked){
+   if(analogs.every(j=>Math.abs(m.ts[i]-m.ts[j])>=12))analogs.push(i);
+   if(analogs.length===3)break;
+ }
+ const colors=["--c2","--c3","--c4"];
+ const hist=Array.from({length:45},(_,j)=>{
+   const k=j-20;
+   return [k,k<=0?a[t+k]+st.shift:NaN];
+ });
+ const as=analogs.map((i,j)=>({points:Array.from({length:45},(_,z)=>{const k=z-20;return [k,a[m.ts[i]+k]];}),color:colors[j],width:1.8,dash:j===0?[]:j===1?[5,3]:[2,3]}));
+ as.push({points:hist,color:"--cx",width:3});
+ linePlot("analogCanvas",as,{xmin:-20,xmax:24,xticks:[[-20,"−20"],[-10,"−10"],[0,"0"],[12,"+12"],[24,"+24 mo"]],future:0});
+ $("analogLegend").innerHTML='<span style="--k:var(--cx)">Selected input</span>'+analogs.map((i,j)=>'<span style="--k:var('+colors[j]+')">'+date(m.ts[i])+'</span>').join("");
+
+ const maxW=Math.max(...p.weights)*100;
+ const wmax=Math.max(1,Math.ceil(maxW*1.1));
+ const years=[];
+ for(let yy=1940;yy<=year;yy+=20)years.push([idx(yy,1),String(yy)]);
+ linePlot("weightCanvas",[{points:m.ts.map((tt,i)=>[tt,p.weights[i]*100]),color:"--c1",bars:true}],{xmin:0,xmax:m.end,xticks:years,ylo:0,yhi:wmax,yFormat:v=>String(+v.toFixed(1))});
+ const effective=1/p.weights.reduce((s,v)=>s+v*v,0);
+ $("weightNote").textContent="Weights sum to 100%. Effective number of similar training periods: "+effective.toFixed(1)+" of "+m.n+". A wider bandwidth spreads the weights across more of the historical record. These are the initial similarity weights; the spectral forecast also accounts for relationships among the learned basis functions.";
+
+ const chosen=[...new Set([1,5,10,20,25,30].filter(v=>v<=st.basis).concat([st.basis]))].sort((a,b)=>a-b);
+ let previous=NaN,html="";
+ for(const l of chosen){
+   let v=0;for(let j=0;j<l;j++)v+=p.features[j]*m.C[j*25+r];
+   html+="<tr><th scope=\"row\" style=\"text-align:left\">"+l+"</th><td>"+fmt(v)+"</td><td>"+(Number.isFinite(previous)?fmt(v-previous):"—")+"</td></tr>";
+   previous=v;
+ }
+ $("buildBody").innerHTML=html;
+ $("detailText").textContent="Starting in "+date(t)+", this is the forecast for "+date(t+r)+", "+r+(r===1?" month":" months")+" ahead, rebuilt step by step from the model’s basis functions.";
+ document.querySelectorAll("[data-year]").forEach(b=>{
+   const active=Number(b.dataset.year)===year;
+   b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+ });
+ R={state:st,model:m,prediction:p,rmse,baseRmse,count,analogs};
+}
+
+let pending=false;
+function schedule(){
+ if(pending)return;pending=true;
+ setTimeout(()=>{pending=false;update();},20);
+}
+Object.keys(defaults).forEach(k=>$(k).addEventListener("input",schedule));
+$("others").addEventListener("change",schedule);
+document.querySelectorAll("[data-year]").forEach(b=>b.addEventListener("click",()=>{year=Number(b.dataset.year);update();}));
+$("reset").addEventListener("click",()=>{
+ for(const [k,v] of Object.entries(defaults))$(k).value=v;
+ $("others").checked=true;update();
+});
+const fc=$("forecastCanvas");
+function leadAt(ev){
+ const rect=fc.getBoundingClientRect(),w=rect.width;
+ const l=w<420?43:49;
+ const k=-20+(ev.clientX-rect.left-l)/(w-l-16)*44;
+ return Math.round(k);
+}
+fc.addEventListener("click",ev=>{
+ const k=leadAt(ev);
+ if(k>=1&&k<=24){$("lead").value=k;update();}
+});
+let resizeTimer;
+window.addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(update,100);});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+window.__demo={update,fit,predict,get result(){return R;}};
+update();
+})();
+</script>
+</body>
+</html>
