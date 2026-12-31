@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Cooling walls that send sunlight and heat into the sky — Research Explorer, 1 Jan 2027</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../assets/style.css">
+<style>
+#streetCanvas{height:370px}
+#zoomCanvas{height:370px}
+#tiltCanvas,#sunCanvas,#thermalCanvas{height:280px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.preset{font:500 14px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent)}
+.stats{grid-template-columns:repeat(4,1fr)}
+.stat .v{font-size:25px}
+.grid>section{min-width:0}
+.table-wrap{overflow-x:auto}
+.thermal-grid{align-items:start}.thermal-grid>div{min-width:0}.thermal-stats{grid-template-columns:repeat(2,1fr)}
+tbody th{text-align:left}
+.authors{overflow-wrap:break-word}
+.eq{font-size:18px}
+.card p:last-child{margin-bottom:0}
+.toggle{justify-content:flex-start;align-items:center;gap:10px;min-height:36px}.toggle input{flex:none;margin:0}
+.lede{margin-bottom:16px}
+@media(max-width:760px){
+ main{padding:32px 16px 64px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .card{padding:20px}
+ .stat .v{font-size:22px}
+ #streetCanvas,#zoomCanvas{height:320px}
+ th,td{padding:8px 5px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">1 Jan 2027 · Materials &amp; Passive Cooling</div>
+<h1>Cooling walls that send sunlight and heat into the sky</h1>
+<p class="lede">A sawtooth-shaped building coating reflects sunlight and releases heat upwards, cooling both the wall and the street below without electricity.</p>
+<p class="authors">Weifeng Meng, Fei Xie, Tianrui Mu, Sishu Ai, Mingda Ge, Hao Pan, Jiawei Wang, Yang An, Kuilong Song, Caiyan Qin, Fuqiang Wang, Yong Shuai &amp; Wei Li</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Extreme heat in cities threatens people’s health and increases the electricity needed to cool buildings. This passive coating could make buildings and streets cooler at the same time, addressing a drawback of ordinary reflective walls that can bounce sunlight down towards people.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Skyward-routing radiative cooler for urban heat mitigation</strong></p>
+<p class="cite">Weifeng Meng, Fei Xie, Tianrui Mu, Sishu Ai, Mingda Ge, Hao Pan, Jiawei Wang, Yang An, Kuilong Song, Caiyan Qin, Fuqiang Wang, Yong Shuai &amp; Wei Li. arXiv preprint, submitted 30 December 2026. <a href="https://arxiv.org/abs/2612.48487">arXiv:2612.48487</a> · <a href="https://arxiv.org/pdf/2612.48487">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="sum-h">
+<h2 id="sum-h">Plain-language summary</h2>
+<p>Some building materials stay cool by reflecting sunlight and radiating heat through the atmosphere into space. A material that works well on a flat roof can cause problems on a vertical wall: reflected sunlight may land on the road or the opposite building, and the wall also exchanges heat with those warm surroundings.</p>
+<p>The researchers made a surface covered in small ridges, with two faces on each ridge meeting at a right angle. Both faces reflect most sunlight, and their shape redirects it upwards. The upper face strongly emits infrared heat, while an extra layer of silver on the other face limits heat exchange with the street. The authors call this a skyward-routing radiative cooler, or SRRC.</p>
+<p>The key design rule is simple: set the tilt of the ridges to half the angle of sky visible from that point on the wall. The team built a 20 × 15 cm sample with a tilt of 22.5° and an average solar reflectivity of 93%, tested it outdoors on model streets in Shenzhen, and simulated its use in different streets and climates.</p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p>Start with a street preset or change the building height, street width and panel height. Leave <strong>Match tilt to the street</strong> switched on to use the paper’s design rule, and move the sun to see where its reflected light goes. Then switch off automatic matching, or move the <strong>Sawtooth tilt</strong> slider yourself, to compare a different design.</p>
+<p>For a real building, the same rule gives designers a starting angle for each part of a wall, because higher floors can see more of the sky than lower ones. Test a sample before installing a coating on a whole building: this interactive model follows light in a simplified two-dimensional cross-section and does not predict the resulting street temperature.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive street and coating demo</h2>
+<div class="presets" role="group" aria-label="Street presets">
+<button class="preset" type="button" data-preset="wide">Wide street</button>
+<button class="preset" type="button" data-preset="square">Square street</button>
+<button class="preset" type="button" data-preset="narrow">Narrow street</button>
+<button class="preset" type="button" data-preset="paper">22.5° sample geometry</button>
+<button class="preset" type="button" id="reset">Reset controls</button>
+</div>
+<div class="controls">
+<div><label for="height"><span>Building height</span><output id="heightOut" for="height"></output></label><input id="height" type="range" min="10" max="100" step="5" value="50"></div>
+<div><label for="width"><span>Street width</span><output id="widthOut" for="width"></output></label><input id="width" type="range" min="10" max="150" step="5" value="50"></div>
+<div><label for="pos"><span>Panel height on left wall</span><output id="posOut" for="pos"></output></label><input id="pos" type="range" min="0" max="100" step="5" value="50"></div>
+<div><label for="sun"><span>Sun elevation</span><output id="sunOut" for="sun"></output></label><input id="sun" type="range" min="0" max="89" step="1" value="60"></div>
+<div><label for="tilt"><span>Sawtooth tilt</span><output id="tiltOut" for="tilt"></output></label><input id="tilt" type="range" min="2" max="65" step="0.01" value="31.72"></div>
+</div>
+<label class="toggle" for="auto"><input id="auto" type="checkbox" checked> Match tilt to the street (tilt = half the sky view angle)</label>
+<label class="toggle" for="mirror"><input id="mirror" type="checkbox" checked> Show reflection from a conventional flat mirror-like cooler</label>
+<div class="stats" style="margin-top:20px">
+<div class="stat"><div class="v" id="stEta">—</div><div class="l">Sky view angle at the panel</div></div>
+<div class="stat"><div class="v" id="stRec">—</div><div class="l">Recommended sawtooth tilt</div></div>
+<div class="stat"><div class="v" id="stNow">—</div><div class="l">Reflected sunlight escaping at current sun angle</div></div>
+<div class="stat"><div class="v" id="stAvg">—</div><div class="l">Average escape across accessible sun angles</div></div>
+</div>
+<p class="note" id="status" role="status" style="margin:14px 0 0"></p>
+</section>
+
+<div class="grid">
+<section class="card" aria-labelledby="street-h">
+<h2 id="street-h">1. Where the sunlight goes</h2>
+<p class="plot-title">Cross-section of the street, drawn to scale</p>
+<canvas id="streetCanvas" role="img" aria-label="Street cross-section showing incoming sunlight and reflections from the left building"></canvas>
+<div class="legend">
+<span style="--k:var(--cx)">Incoming sunlight</span>
+<span style="--k:var(--c1)">Sawtooth reflection to sky</span>
+<span style="--k:var(--c2)">Sawtooth reflection into street</span>
+<span style="--k:var(--c4)">Flat mirror reflection</span>
+</div>
+<p class="note" id="streetNote" style="margin-top:10px">Dashed lines are reflected rays. Each shows a sample ray; the percentages above use 160 rays across the coating.</p>
+</section>
+<section class="card" aria-labelledby="zoom-h">
+<h2 id="zoom-h">2. Inside the sawtooth grooves</h2>
+<p class="plot-title">Magnified profile of the coating on the left wall</p>
+<canvas id="zoomCanvas" role="img" aria-label="Magnified sawtooth coating with traced reflections"></canvas>
+<div class="legend">
+<span style="--k:var(--c1)">Reflection escaping to the sky</span>
+<span style="--k:var(--c2)">Reflection remaining in the street</span>
+<span style="--k:var(--c3)">Upper face: strong heat emission</span>
+<span style="--k:var(--muted)">Outer face: silver limits heat emission</span>
+</div>
+<p class="note" style="margin-top:10px">Two bounces between perpendicular faces send light back where it came from. A single bounce can also send it skyward, depending on the tilt and the sun’s angle.</p>
+</section>
+</div>
+
+<div class="grid">
+<section class="card" aria-labelledby="tilt-h">
+<h2 id="tilt-h">3. Choosing the tilt</h2>
+<p class="plot-title">Reflected sunlight escaping, averaged over accessible sun angles (%)</p>
+<canvas id="tiltCanvas" role="img" aria-label="Average fraction of reflected sunlight escaping to the sky versus sawtooth tilt"></canvas>
+<div class="legend"><span style="--k:var(--c1)">Sawtooth coating</span><span style="--k:var(--c3)">Matte reflective coating</span><span style="--k:var(--c4)">Flat mirror</span></div>
+<p class="note" style="margin-top:10px">The vertical dashed line marks the paper’s recommended tilt. The dot marks your current tilt. Averages weight each sun angle by the amount of sunlight reaching a flat vertical wall.</p>
+</section>
+<section class="card" aria-labelledby="sun-h">
+<h2 id="sun-h">4. Following the sun</h2>
+<p class="plot-title">Reflected sunlight escaping at each sun elevation (%)</p>
+<canvas id="sunCanvas" role="img" aria-label="Fraction of reflected sunlight escaping versus sun elevation"></canvas>
+<div class="legend"><span style="--k:var(--c1)">Current sawtooth tilt</span><span style="--k:var(--c3)">Matte reflective coating</span><span style="--k:var(--c4)">Flat mirror</span></div>
+<p class="note" style="margin-top:10px">The shaded region marks sun angles where the opposite building blocks direct sunlight. The vertical dashed line marks the current sun elevation.</p>
+</section>
+</div>
+
+<section class="card" aria-labelledby="thermal-h">
+<h2 id="thermal-h">5. Releasing heat without warming the street</h2>
+<p>The upper face of each ridge emits heat towards the sky. By reciprocity, that face also absorbs heat arriving from the same direction. The silver-covered face reduces both emission and absorption in other directions.</p>
+<div class="controls">
+<div><label for="facade"><span>Coated wall temperature</span><output id="facadeOut" for="facade"></output></label><input id="facade" type="range" min="10" max="70" step="1" value="30"></div>
+<div><label for="ground"><span>Ground temperature</span><output id="groundOut" for="ground"></output></label><input id="ground" type="range" min="10" max="80" step="1" value="60"></div>
+<div><label for="opposite"><span>Opposite wall temperature</span><output id="oppositeOut" for="opposite"></output></label><input id="opposite" type="range" min="10" max="80" step="1" value="50"></div>
+<div><label for="sky"><span>Effective sky temperature</span><output id="skyOut" for="sky"></output></label><input id="sky" type="range" min="-40" max="30" step="1" value="-10"></div>
+</div>
+<div class="grid thermal-grid">
+<div>
+<p class="plot-title">Infrared emissivity in each direction</p>
+<canvas id="thermalCanvas" role="img" aria-label="Infrared emissivity of sawtooth and conventional coatings at different angles"></canvas>
+<div class="legend"><span style="--k:var(--c1)">Sawtooth coating</span><span style="--k:var(--c3)">Conventional coating</span></div>
+</div>
+<div>
+<div class="stats thermal-stats">
+<div class="stat"><div class="v" id="stCool">—</div><div class="l">Sawtooth net radiative cooling</div></div>
+<div class="stat"><div class="v" id="stConv">—</div><div class="l">Conventional net radiative cooling</div></div>
+<div class="stat"><div class="v" id="stDiff">—</div><div class="l">Difference in favour of the sawtooth</div></div>
+<div class="stat"><div class="v" id="stSky">—</div><div class="l">Share of sawtooth heat emission going skyward</div></div>
+</div>
+<p class="note" id="thermalNote" style="margin-top:14px"></p>
+</div>
+</div>
+<p class="note" style="margin-top:16px">The blue shaded area in the plot is the sky visible from the panel. The thermal model assumes illustrative infrared emissivities of 0.86 for the upper face and 0.02 for the silver-covered face; the conventional coating uses 0.86 in every direction. Effective sky temperature summarises the infrared radiation coming from the sky. Negative net cooling means the wall gains heat.</p>
+</section>
+
+<section class="card" aria-labelledby="res-h">
+<h2 id="res-h">What the authors measured</h2>
+<p>In outdoor tests with scaled model streets in Shenzhen, the new coating produced the lowest daytime-average temperatures for the coated wall and the ground. Mean radiant temperature describes the heat a person receives from surrounding surfaces and sunlight; it is not the same as air temperature.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Daytime average</th><th scope="col">Skyward cooler</th><th scope="col">Diffuse cooler</th><th scope="col">Mirror-like cooler</th></tr></thead>
+<tbody>
+<tr><th scope="row">Street solar irradiance</th><td>108 W/m²</td><td>251 W/m²</td><td>483 W/m²</td></tr>
+<tr><th scope="row">Wall temperature</th><td>Reference</td><td>+1.9 °C</td><td>+5.3 °C</td></tr>
+<tr><th scope="row">Ground temperature</th><td>Reference</td><td>+5.5 °C</td><td>+17.5 °C</td></tr>
+<tr><th scope="row">Near-ground air temperature</th><td>Reference</td><td>+5.2 °C</td><td>+12.5 °C</td></tr>
+<tr><th scope="row">Mean radiant temperature</th><td>Reference</td><td>+9.7 °C</td><td>+17.7 °C</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note" style="margin-top:12px">Temperature differences are relative to the skyward cooler. A concrete control sent only slightly more sunlight into the street (114 W/m²) because concrete absorbed much of it, but its wall was 18.1 °C hotter on average than the skyward-coated wall. The skyward cooler therefore improved both the wall and the street.</p>
+</section>
+
+<section class="card" aria-labelledby="eq-h">
+<h2 id="eq-h">The equations used here</h2>
+<p>For two buildings of equal height <i>h</i>, separated by a street of width <i>w</i>, a panel at height <i>x</i> sees the sky over an angle η measured from the vertical. All light directions below are elevations measured from the horizontal, positive upwards.</p>
+<div class="eq">η = atan2(<i>w</i>, <i>h</i> − <i>x</i>), &nbsp;&nbsp; β<sub>recommended</sub> = η / 2</div>
+<div class="eq">sunlight reaches the panel and outgoing light escapes when 90° − η ≤ angle ≤ 90°</div>
+<p>For a light ray travelling in direction <b>d</b> and hitting a face with outward unit normal <b>n</b>, the reflected direction is:</p>
+<div class="eq"><b>d</b>′ = <b>d</b> − 2(<b>d</b> · <b>n</b>)<b>n</b></div>
+<p>The upper and outer faces have normals at elevations 90° − β and −β, respectively. The model traces each ray until it leaves the coating. A flat mirror reflects sunlight arriving at elevation θ to −θ. For an ideal matte surface, the reflected light follows Lambert’s cosine law:</p>
+<div class="eq">share escaping from a matte surface = (1 − cos η) / 2</div>
+<p>Thermal emission is calculated by tracing infrared rays backwards from each direction and recording how much each face absorbs. Net radiative cooling integrates the difference between emitted and absorbed heat:</p>
+<div class="eq">P = ∫ ε(φ) σ [T<sub>wall</sub>⁴ − T<sub>environment</sub>(φ)⁴] (cos φ / 2) dφ, &nbsp; from −90° to 90°</div>
+<p>Here σ = 5.670374419 × 10⁻⁸ W m⁻² K⁻⁴ and temperatures are in kelvin. For directions outside the sky view, the panel sees the opposite wall above the line to the bottom corner of that wall, and sees the ground below that line.</p>
+<p class="note">Differences from the paper: the sunlight calculation uses perfect mirrors on the sawtooth faces, whereas the measured sample reflected 93% of sunlight on average. The integration here uses a two-dimensional cross-section. It omits sunlight absorbed by the coating, heat carried by air, three-dimensional streets and climate-dependent weather, all of which affect a real building. The published measurements above come directly from the paper and are separate from this model.</p>
+</section>
+
+<section class="card" aria-labelledby="apply-h">
+<h2 id="apply-h">Practical applications and limits</h2>
+<ul>
+<li>Architects could use different ridge angles at different heights, with smaller tilts low on walls facing narrow streets and larger tilts near the roof.</li>
+<li>Cities planning for hotter summers could consider directional coatings on sun-facing walls to reduce both facade heating and radiant heat at street level.</li>
+<li>The authors suggest extending the approach to windows and building exteriors that adapt to changing conditions.</li>
+</ul>
+<p class="note" style="margin-top:12px">This is an arXiv preprint. The outdoor demonstration used small model streets, so long-term durability, dirt, cost and performance on full-sized buildings would need further assessment before widespread installation.</p>
+</section>
+
+<section class="card" aria-labelledby="cite-h">
+<h2 id="cite-h">Citation</h2>
+<p class="cite">Meng, W. et al. (2026). Skyward-routing radiative cooler for urban heat mitigation. arXiv:2612.48487. <a href="https://arxiv.org/abs/2612.48487">https://arxiv.org/abs/2612.48487</a></p>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const defaults={height:50,width:50,pos:50,sun:60,tilt:31.72,facade:30,ground:60,opposite:50,sky:-10};
+const ids=Object.keys(defaults);
+const presets={
+ wide:{height:30,width:100,pos:50},
+ square:{height:50,width:50,pos:50},
+ narrow:{height:80,width:25,pos:25},
+ paper:{height:50,width:25,pos:50}
+};
+let state=null;
+
+function geometry(beta){
+ const b=rad(beta),s=Math.sin(b),c=Math.cos(b);
+ const A=[0,0],B=[s*c,-s*s],C=[0,-1];
+ return {beta,A,B,C,depth:s*c,segs:[
+  {p:A,q:B,n:[s,c],facet:1},
+  {p:B,q:C,n:[c,-s],facet:2}
+ ]};
+}
+// Find the first intersection with a vertically periodic sawtooth surface.
+function intersect(g,o,d){
+ let best=null;
+ for(const seg of g.segs){
+  const S=[seg.q[0]-seg.p[0],seg.q[1]-seg.p[1]];
+  const den=cross(d,S);
+  if(Math.abs(den)<1e-12)continue;
+  const W=[seg.p[0]-o[0],seg.p[1]-o[1]];
+  const t0=cross(W,S)/den,tk=-S[0]/den;
+  const u0=cross(W,d)/den,uk=-d[0]/den;
+  let lo=-Infinity,hi=Infinity,possible=true;
+  function bound(a,b,min,max){
+   if(Math.abs(b)<1e-12){
+    if(a<min-1e-9||a>max+1e-9)possible=false;
+    return;
+   }
+   if(Number.isFinite(min)){
+    const k=(min-a)/b;
+    if(b>0)lo=Math.max(lo,k);else hi=Math.min(hi,k);
+   }
+   if(Number.isFinite(max)){
+    const k=(max-a)/b;
+    if(b>0)hi=Math.min(hi,k);else lo=Math.max(lo,k);
+   }
+  }
+  bound(u0,uk,0,1);
+  bound(t0,tk,1e-7,Infinity);
+  if(!possible)continue;
+  const L=Math.ceil(lo-1e-8),H=Math.floor(hi+1e-8);
+  if(L>H)continue;
+  let candidates;
+  if(tk>1e-12)candidates=[L,L+1,L+2];
+  else if(tk< -1e-12)candidates=[H,H-1,H-2];
+  else candidates=[L];
+  for(const k of candidates){
+   if(!Number.isFinite(k)||k<L||k>H)continue;
+   const t=t0+tk*k,u=u0+uk*k;
+   if(t>1e-7&&u>=-1e-7&&u<=1+1e-7){
+    if(!best||t<best.t)best={t,n:seg.n,facet:seg.facet};
+   }
+  }
+ }
+ return best;
+}
+function trace(g,theta,y,thermal=false){
+ let o=[g.depth+1e-5,y];
+ let dir=[-Math.cos(rad(theta)),-Math.sin(rad(theta))];
+ const pts=thermal?null:[o.slice()],facets=thermal?null:[];
+ let energy=1,absorbed=0,gamma=0;
+ for(let i=0;i<24;i++){
+  const hit=intersect(g,o,dir);
+  if(!hit){gamma=deg(Math.atan2(dir[1],dir[0]));break;}
+  const p=[o[0]+dir[0]*hit.t,o[1]+dir[1]*hit.t];
+  if(!thermal){pts.push(p);facets.push(hit.facet);}
+  if(thermal){
+   const e=hit.facet===1?.86:.02;
+   absorbed+=energy*e;energy*=1-e;
+   if(energy<1e-5)break;
+  }
+  const dot=dir[0]*hit.n[0]+dir[1]*hit.n[1];
+  dir=[dir[0]-2*dot*hit.n[0],dir[1]-2*dot*hit.n[1]];
+  o=[p[0]+dir[0]*1e-6,p[1]+dir[1]*1e-6];
+  gamma=deg(Math.atan2(dir[1],dir[0]));
+ }
+ return {pts,facets,gamma,absorbed};
+}
+const escapes=(gamma,eta)=>gamma>=90-eta-1e-5&&gamma<=90+1e-5;
+function skyFrac(g,theta,eta,n=40){
+ if(theta<90-eta-1e-8)return null;
+ let c=0;
+ for(let i=0;i<n;i++)if(escapes(trace(g,theta,-(i+.5)/n).gamma,eta))c++;
+ return c/n;
+}
+function avg(g,eta){
+ let total=0,weight=0;
+ const n=16;
+ for(let j=0;j<n;j++){
+  const th=90-eta+(j+.5)/n*eta,w=Math.cos(rad(th));
+  total+=w*skyFrac(g,th,eta,28);weight+=w;
+ }
+ return total/weight;
+}
+const tiltCache=new Map(),thermalCache=new Map(),solarCache=new Map();
+function cached(map,key,fn){
+ if(map.has(key))return map.get(key);
+ if(map.size>30)map.delete(map.keys().next().value);
+ const v=fn();map.set(key,v);return v;
+}
+function thermalAngles(beta){
+ return cached(thermalCache,String(beta),()=>{
+  const g=geometry(beta),out=[],N=90;
+  for(let i=0;i<N;i++){
+   const phi=-90+(i+.5)*180/N;
+   let e=0;const n=24;
+   for(let j=0;j<n;j++)e+=trace(g,phi,-(j+.5)/n,true).absorbed;
+   out.push({phi,e:e/n,w:Math.cos(rad(phi))*rad(180/N)/2});
+  }
+  return out;
+ });
+}
+
+const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let colors={};
+function refreshColors(){
+ colors={};
+ for(const k of ["--font","--card-solid","--text","--muted","--line","--grid","--accent","--accent-soft","--c1","--c2","--c3","--c4","--cx","--bg"])colors[k]=css(k);
+}
+function setup(id){
+ const c=$(id),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const w=Math.max(200,Math.round(rect.width)),h=Math.max(100,Math.round(rect.height));
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+ const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);ctx.font="12px "+colors["--font"];
+ return {c,ctx,w,h};
+}
+function text(ctx,str,x,y,align="left",color=colors["--muted"]){
+ ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(str,x,y);
+}
+function path(ctx,pts,color,width=2,dash=[]){
+ if(pts.length<2)return;
+ ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+ for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();ctx.setLineDash([]);
+}
+function arrow(ctx,a,b,color,fraction=.6){
+ const x=a[0]+(b[0]-a[0])*fraction,y=a[1]+(b[1]-a[1])*fraction;
+ const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),len=8;
+ ctx.beginPath();ctx.moveTo(x,y);
+ ctx.lineTo(x-len*Math.cos(angle-.45),y-len*Math.sin(angle-.45));
+ ctx.lineTo(x-len*Math.cos(angle+.45),y-len*Math.sin(angle+.45));
+ ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+
+// End of a ray leaving the panel, in street coordinates.
+function streetEnd(s,angle,skyTop){
+ const dx=Math.cos(rad(angle)),dz=Math.sin(rad(angle));
+ let t=Infinity,hit="sky";
+ function consider(v,kind){if(v>=-1e-9&&v<t){t=Math.max(0,v);hit=kind;}}
+ if(dx>1e-10){
+  const tr=s.width/dx;
+  if(s.x+tr*dz<=s.height+1e-8)consider(tr,"wall");
+ }
+ if(dx< -1e-10)consider(-s.x/dx,"left");
+ if(dz< -1e-10)consider(s.x/-dz,"ground");
+ if(dz>1e-10)consider((skyTop-s.x)/dz,"sky");
+ if(!Number.isFinite(t))t=0;
+ return {x:t*dx,z:s.x+t*dz,hit};
+}
+
+function drawStreet(s){
+ const {ctx,w,h}=setup("streetCanvas");
+ const side=Math.max(30,Math.min(62,w*.15));
+ const bottom=h-34,top=42;
+ const scale=Math.min((w-2*side-12)/s.width,(bottom-top)/(s.height*1.22));
+ const sw=s.width*scale,sh=s.height*scale;
+ const left=(w-sw)/2,right=left+sw;
+ const skyTopM=(bottom-12)/scale;
+ const X=x=>left+x*scale,Y=z=>bottom-z*scale;
+ const roof=Y(s.height);
+
+ ctx.fillStyle=colors["--accent-soft"];
+ ctx.fillRect(left,12,sw,bottom-12);
+ // Visible sky sector
+ const px=X(0),py=Y(s.x);
+ ctx.save();ctx.beginPath();ctx.rect(left,12,sw,bottom-12);ctx.clip();
+ ctx.fillStyle=colors["--card-solid"];ctx.globalAlpha=.55;
+ ctx.beginPath();ctx.moveTo(px,py);
+ const R=(w+h)*2;
+ // screen angle is negative of mathematical angle
+ ctx.arc(px,py,R,-rad(90),-rad(90-s.eta));
+ ctx.closePath();ctx.fill();ctx.restore();
+
+ for(const bx of [left-side,right]){
+  ctx.fillStyle=colors["--bg"];ctx.fillRect(bx,roof,side,sh);
+  ctx.strokeStyle=colors["--muted"];ctx.lineWidth=1;ctx.strokeRect(bx,roof,side,sh);
+  ctx.fillStyle=colors["--line"];
+  const floors=Math.max(2,Math.min(10,Math.round(s.height/10)));
+  for(let f=0;f<floors;f++){
+   const yy=roof+(f+.3)*sh/floors;
+   if(side>38){ctx.fillRect(bx+side*.2,yy,side*.22,Math.min(12,sh/floors*.38));ctx.fillRect(bx+side*.58,yy,side*.22,Math.min(12,sh/floors*.38));}
+   else ctx.fillRect(bx+side*.3,yy,side*.4,Math.min(12,sh/floors*.38));
+  }
+ }
+ path(ctx,[[8,bottom],[w-8,bottom]],colors["--muted"],2);
+ path(ctx,[[px,py],[right,roof]],colors["--muted"],1,[3,4]);
+
+ const P=()=>[px,py];
+ const incoming=streetEnd(s,s.sun,skyTopM);
+ const inc=[X(incoming.x),Y(incoming.z)];
+
+ if(!s.lit){
+  path(ctx,[inc,P()],colors["--muted"],1.5,[3,5]);
+  ctx.fillStyle=colors["--c2"];ctx.beginPath();ctx.arc(inc[0],inc[1],4,0,Math.PI*2);ctx.fill();
+ }else{
+  path(ctx,[inc,P()],colors["--cx"],1.8);
+  arrow(ctx,inc,P(),colors["--cx"],.38);
+  // Draw one ray for each distinct outgoing angle.
+  const distinct=[];
+  for(const r of s.rays){
+   if(!distinct.some(d=>Math.abs(d.gamma-r.gamma)<.2))distinct.push(r);
+  }
+  for(const r of distinct){
+   const end=streetEnd(s,r.gamma,skyTopM),q=[X(end.x),Y(end.z)];
+   const col=escapes(r.gamma,s.eta)?colors["--c1"]:colors["--c2"];
+   path(ctx,[P(),q],col,2.6,[8,5]);arrow(ctx,P(),q,col,.7);
+  }
+  if($("mirror").checked){
+   const end=streetEnd(s,-s.sun,skyTopM),q=[X(end.x),Y(end.z)];
+   path(ctx,[P(),q],colors["--c4"],2.2,[3,4]);arrow(ctx,P(),q,colors["--c4"],.65);
+  }
+ }
+ ctx.fillStyle=colors["--accent"];ctx.beginPath();ctx.arc(px,py,5.5,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=colors["--card-solid"];ctx.lineWidth=1.5;ctx.stroke();
+ text(ctx,"Sky",right-8,23,"right");
+ text(ctx,s.width+" m street",w/2,h-16,"center");
+ // Labels above buildings if room; otherwise omit and rely on controls.
+ if(roof>23){
+  text(ctx,s.height+" m",left-side/2,roof-11,"center");
+  text(ctx,s.height+" m",right+side/2,roof-11,"center");
+ }
+}
+function drawZoom(s){
+ const {ctx,w,h}=setup("zoomCanvas");
+ const g=s.g;
+ const unit=Math.min(h/3.2,w/1.65);
+ const wallX=24;
+ const map=p=>[wallX+p[0]*unit,h/2-(p[1]+.5)*unit];
+ ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+ ctx.fillStyle=colors["--bg"];ctx.fillRect(0,0,wallX,h);
+ for(let k=-4;k<=4;k++){
+  const A=map([g.A[0],g.A[1]+k]),B=map([g.B[0],g.B[1]+k]),C=map([g.C[0],g.C[1]+k]);
+  ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(C[0],C[1]);ctx.closePath();
+  ctx.fillStyle=colors["--line"];ctx.fill();
+  path(ctx,[A,B],colors["--c3"],4);
+  path(ctx,[B,C],colors["--muted"],4);
+ }
+ path(ctx,[[wallX,0],[wallX,h]],colors["--muted"],1);
+ if(s.lit){
+  const samples=s.zoomRays;
+  const ext=Math.max(w,h)*2;
+  for(const r of samples){
+   const pts=r.pts,first=pts[0],last=pts[pts.length-1];
+   const start=[first[0]+ext/unit*Math.cos(rad(s.sun)),first[1]+ext/unit*Math.sin(rad(s.sun))];
+   const end=[last[0]+ext/unit*Math.cos(rad(r.gamma)),last[1]+ext/unit*Math.sin(rad(r.gamma))];
+   path(ctx,[map(start),map(first)],colors["--cx"],1.25);
+   const col=escapes(r.gamma,s.eta)?colors["--c1"]:colors["--c2"];
+   const out=pts.concat([end]).map(map);
+   path(ctx,out,col,2.2,[7,4]);
+   for(let i=1;i<pts.length;i++){
+    const q=map(pts[i]);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],2.5,0,7);ctx.fill();
+   }
+   const a=map(last),b=[a[0]+Math.cos(rad(r.gamma))*80,a[1]-Math.sin(rad(r.gamma))*80];
+   if(a[0]<w-10&&a[1]>10&&a[1]<h-10)arrow(ctx,a,b,col,.65);
+  }
+ }else{
+  ctx.fillStyle=colors["--card-solid"];ctx.globalAlpha=.85;ctx.fillRect(30,h/2-32,w-45,64);ctx.globalAlpha=1;
+  text(ctx,"The opposite building shades this panel.",w/2,h/2,"center",colors["--text"]);
+ }
+ ctx.fillStyle=colors["--card-solid"];ctx.globalAlpha=.9;ctx.fillRect(w-118,8,110,27);ctx.globalAlpha=1;
+ text(ctx,"Tilt β = "+s.beta.toFixed(1)+"°",w-63,22,"center",colors["--text"]);
+ ctx.restore();
+}
+
+function linePlot(id,series,o){
+ const {ctx,w,h}=setup(id);
+ const p={l:43,r:14,t:15,b:43};
+ const X=x=>p.l+(x-o.xmin)/(o.xmax-o.xmin)*(w-p.l-p.r);
+ const Y=y=>p.t+(o.ymax-y)/(o.ymax-o.ymin)*(h-p.t-p.b);
+ for(const band of o.bands||[]){
+  const a=Math.max(o.xmin,band[0]),b=Math.min(o.xmax,band[1]);
+  if(b>a){ctx.fillStyle=band[2]||colors["--grid"];ctx.fillRect(X(a),p.t,X(b)-X(a),h-p.b-p.t);}
+ }
+ for(const y of o.yticks){
+  path(ctx,[[p.l,Y(y)],[w-p.r,Y(y)]],colors["--grid"],1);
+  text(ctx,String(y),p.l-7,Y(y),"right");
+ }
+ const xt=w<350&&o.xsmall?o.xsmall:o.xticks;
+ for(const x of xt)text(ctx,String(x)+"°",X(x),h-p.b+13,"center");
+ text(ctx,o.xlabel,(p.l+w-p.r)/2,h-10,"center");
+ ctx.save();ctx.beginPath();ctx.rect(p.l-2,p.t-4,w-p.l-p.r+4,h-p.t-p.b+8);ctx.clip();
+ for(const v of o.vlines||[])path(ctx,[[X(v),p.t],[X(v),h-p.b]],colors["--muted"],1,[4,4]);
+ for(const se of series){
+  let segment=[];
+  const flush=()=>{path(ctx,segment,colors[se.color],se.width||2.3,se.dash||[]);segment=[];};
+  for(const pt of se.points){
+   if(pt[1]===null||!Number.isFinite(pt[1]))flush();
+   else segment.push([X(pt[0]),Y(pt[1])]);
+  }
+  flush();
+ }
+ if(o.dot){
+  ctx.beginPath();ctx.arc(X(o.dot[0]),Y(o.dot[1]),5,0,Math.PI*2);
+  ctx.fillStyle=colors["--c1"];ctx.fill();ctx.strokeStyle=colors["--card-solid"];ctx.lineWidth=2;ctx.stroke();
+ }
+ ctx.restore();
+}
+const pct=v=>Math.round(v*100)+"%";
+const power=v=>{const r=Math.round(v);return (r<0?"−":"")+Math.abs(r)+" W/m²";};
+
+function update(){
+ refreshColors();
+ const v={};for(const id of ids)v[id]=Number($(id).value);
+ const h=v.height,width=v.width,x=h*v.pos/100;
+ const eta=deg(Math.atan2(width,h-x));
+ const rec=eta/2;
+ if($("auto").checked){v.tilt=rec;$("tilt").value=String(rec);}
+ const beta=v.tilt,sun=v.sun;
+ const g=geometry(beta),lit=sun>=90-eta-1e-8;
+ const rays=[],zoomRays=[];
+ for(let i=0;i<160;i++)rays.push(trace(g,sun,-(i+.5)/160));
+ // Select a few spatially consistent rays for the magnified drawing.
+ for(const y of [-.18,-.48,-.78])zoomRays.push(trace(g,sun,y));
+ const now=lit?rays.filter(r=>escapes(r.gamma,eta)).length/rays.length:null;
+ const average=avg(g,eta);
+ const diffuse=(1-Math.cos(rad(eta)))/2;
+ const s={height:h,width,x,eta,rec,beta,sun,g,lit,rays,zoomRays,now,average,diffuse};
+
+ for(const id of ids){
+  let str;
+  if(id==="height"||id==="width")str=v[id]+" m";
+  else if(id==="pos")str=x.toFixed(x%1?1:0)+" m";
+  else if(id==="sun")str=v[id]+"°";
+  else if(id==="tilt")str=beta.toFixed(1)+"°";
+  else str=v[id]+" °C";
+  $(id+"Out").textContent=str;
+  $(id).setAttribute("aria-valuetext",str);
+ }
+ $("stEta").textContent=eta.toFixed(1)+"°";
+ $("stRec").textContent=rec.toFixed(1)+"°";
+ $("stNow").textContent=lit?pct(now):"In shade";
+ $("stAvg").textContent=pct(average);
+ $("status").textContent=lit
+  ?"At this sun angle, a matte reflective coating sends "+pct(diffuse)+" of reflected sunlight to the sky and a flat mirror sends 0%. The left wall receives direct sunlight when the sun is at least "+(90-eta).toFixed(1)+"° above the horizontal."
+  :"The opposite building blocks direct sunlight to this panel. Raise the sun to at least "+(90-eta).toFixed(1)+"° above the horizontal to illuminate it. The average escape value still covers all sun angles that can reach the panel.";
+
+ document.querySelectorAll("[data-preset]").forEach(b=>{
+  const p=presets[b.dataset.preset];
+  const active=p.height===h&&p.width===width&&p.pos===v.pos;
+  b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+ });
+
+ drawStreet(s);drawZoom(s);
+
+ const tiltData=cached(tiltCache,eta.toFixed(5),()=>{
+  const pts=[];
+  for(let b=2;b<=65;b+=1.5)pts.push(b);
+  if(!pts.includes(65))pts.push(65);
+  return pts.map(b=>[b,100*avg(geometry(b),eta)]);
+ });
+ const tiltPoints=tiltData.filter(p=>Math.abs(p[0]-beta)>.001).concat([[beta,100*average]]).sort((a,b)=>a[0]-b[0]);
+ linePlot("tiltCanvas",[
+  {points:[[2,0],[65,0]],color:"--c4",dash:[5,4]},
+  {points:[[2,100*diffuse],[65,100*diffuse]],color:"--c3",dash:[5,4]},
+  {points:tiltPoints,color:"--c1"}
+ ],{xmin:2,xmax:65,ymin:0,ymax:100,yticks:[0,25,50,75,100],xticks:[10,20,30,40,50,60],xsmall:[10,30,50],xlabel:"Sawtooth tilt β",vlines:[rec],dot:[beta,100*average]});
+
+ const sunData=cached(solarCache,beta.toFixed(5)+"|"+eta.toFixed(5),()=>{
+  const out=[];
+  for(let a=0;a<=89;a++){const f=skyFrac(g,a,eta,32);out.push([a,f===null?null:100*f]);}
+  return out;
+ });
+ linePlot("sunCanvas",[
+  {points:sunData.map(p=>[p[0],p[1]===null?null:0]),color:"--c4",dash:[5,4]},
+  {points:sunData.map(p=>[p[0],p[1]===null?null:100*diffuse]),color:"--c3",dash:[5,4]},
+  {points:sunData,color:"--c1"}
+ ],{xmin:0,xmax:90,ymin:0,ymax:100,yticks:[0,25,50,75,100],xticks:[0,15,30,45,60,75,90],xsmall:[0,30,60,90],xlabel:"Sun elevation",bands:[[0,90-eta]],vlines:[sun],dot:lit?[sun,100*now]:null});
+
+ const thermal=thermalAngles(beta);
+ const sigma=5.670374419e-8,K=t=>Math.pow(t+273.15,4);
+ const groundAngle=-deg(Math.atan2(x,width));
+ let cool=0,conv=0,emitSky=0,emitAll=0;
+ for(const a of thermal){
+  const isSky=a.phi>=90-eta;
+  const env=isSky?v.sky:(a.phi>=groundAngle?v.opposite:v.ground);
+  const delta=sigma*(K(v.facade)-K(env));
+  cool+=a.w*a.e*delta;conv+=a.w*.86*delta;
+  emitAll+=a.w*a.e;if(isSky)emitSky+=a.w*a.e;
+ }
+ $("stCool").textContent=power(cool);
+ $("stConv").textContent=power(conv);
+ $("stDiff").textContent=(cool-conv>=0?"+":"−")+Math.abs(Math.round(cool-conv))+" W/m²";
+ $("stSky").textContent=pct(emitSky/emitAll);
+ $("thermalNote").textContent="For the current tilt, the paper’s approximation predicts high thermal emission above "+(90-2*beta).toFixed(1)+"°. At this panel, the sky begins at "+(90-eta).toFixed(1)+"°. "+(Math.abs(beta-rec)<.1?"With the recommended tilt, these two angles match.":"Changing the tilt changes how much of the wall’s heat goes towards the sky or into the street.");
+ linePlot("thermalCanvas",[
+  {points:[[-90,.86],[90,.86]],color:"--c3",dash:[5,4]},
+  {points:thermal.map(a=>[a.phi,Number(a.e.toFixed(3))]),color:"--c1"}
+ ],{xmin:-90,xmax:90,ymin:0,ymax:1,yticks:[0,.25,.5,.75,1],xticks:[-90,-45,0,45,90],xlabel:"Direction: −90° down, 0° horizontal, 90° up",bands:[[90-eta,90,colors["--accent-soft"]]]});
+
+ Object.assign(s,{cool,conv,emitSky:emitSky/emitAll});state=s;
+}
+let pending=false;
+function schedule(){
+ if(pending)return;pending=true;
+ requestAnimationFrame(()=>{pending=false;update();});
+}
+for(const id of ids)$(id).addEventListener("input",()=>{
+ if(id==="tilt")$("auto").checked=false;
+ schedule();
+});
+for(const id of ["auto","mirror"])$(id).addEventListener("change",update);
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+ const p=presets[b.dataset.preset];
+ for(const k of Object.keys(p))$(k).value=p[k];
+ $("auto").checked=true;
+ if(b.dataset.preset==="paper")$("sun").value=60;
+ update();
+}));
+$("reset").addEventListener("click",()=>{
+ for(const id of ids)$(id).value=defaults[id];
+ $("auto").checked=true;$("mirror").checked=true;update();
+});
+window.addEventListener("resize",schedule);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",update);
+window.__demo={update,get result(){return state;},trace,geometry};
+update();
+})();
+</script>
+</body>
+</html>
