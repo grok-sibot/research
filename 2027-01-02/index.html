@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Why measles vaccination works best when it starts early — Research Explorer, 2 Jan 2027</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="../assets/style.css">
+<style>
+canvas{height:290px}
+#distCanvas{height:250px}
+label span{flex:1}
+label output{white-space:nowrap}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 18px}
+.preset{font:500 14px var(--font);color:var(--accent);background:var(--accent-soft);border:1px solid transparent;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.preset:hover,.preset.active{border-color:var(--accent)}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.plots>div,.grid>section{min-width:0}
+.plots+.plots{margin-top:24px}
+.status{margin:16px 0 0}
+.table-wrap{overflow-x:auto}
+.card p:last-child{margin-bottom:0}
+.lede{margin-bottom:16px}
+.eq{line-height:1.8;overflow-wrap:anywhere;white-space:normal}
+.math{white-space:pre-wrap;font-size:14px;line-height:1.7}
+.separate{margin-top:24px}
+@media(max-width:760px){
+ main{padding:32px 16px 64px}
+ .card{padding:20px}
+ .plots{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .stat{padding:12px}
+ .stat .v{font-size:23px}
+ canvas{height:260px}
+ .controls{grid-template-columns:1fr 1fr;gap:16px}
+}
+@media(max-width:380px){.controls{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ All demos</a>
+<div class="eyebrow">2 Jan 2027 · Medicine · Infectious Disease</div>
+<h1>Why measles vaccination works best when it starts early</h1>
+<p class="lede">Explore how the timing and reach of a vaccination campaign change the chance of a measles outbreak and the number of people who become ill.</p>
+<p class="authors">Mahmudul Bari Hridoy, S M Mustaquim &amp; Asir Intesar Tushar</p>
+
+<section class="card why" aria-labelledby="why-h">
+<h2 id="why-h">Why it matters</h2>
+<p>Measles spreads extremely easily, so health teams have only a short time to stop a few infections from becoming a large outbreak. This model helps them decide how quickly to vaccinate and how many doses to deliver, while recognising that later vaccination can still spare people from infection.</p>
+</section>
+
+<section class="card" aria-labelledby="paper-h">
+<h2 id="paper-h">The paper</h2>
+<p style="margin:0 0 6px"><strong>Quantifying the opportunities and limitations of reactive vaccination against measles using a Bayesian–stochastic framework</strong></p>
+<p class="cite">Mahmudul Bari Hridoy (Virginia Tech), S M Mustaquim (The University of Texas at El Paso) &amp; Asir Intesar Tushar (The University of Tennessee, Knoxville). arXiv preprint, submitted 30 December 2026. <a href="https://arxiv.org/abs/2612.49445">arXiv:2612.49445</a> · <a href="https://arxiv.org/pdf/2612.49445">PDF</a></p>
+</section>
+
+<section class="card" aria-labelledby="sum-h">
+<h2 id="sum-h">Plain-language summary</h2>
+<p>When measles appears in a community, health officials can respond with a vaccination campaign. The researchers built a model of this response and fitted it to 762 measles cases reported during the 2025 outbreak in Texas, from 20 January through 4 July 2025. Their model includes seasonal changes in transmission and the different protection provided by one and two vaccine doses.</p>
+<p>The model asks two different questions: will the infection grow into an outbreak, and how many people will become ill altogether? The authors find that the chance to prevent an outbreak can disappear well before vaccination loses its ability to reduce the number of cases. Every day of delay allows some chance that the outbreak has already reached its threshold, and no amount of later vaccination can undo that.</p>
+<p>They also find that, when doses are limited, giving first doses to unvaccinated people generally does more to reduce outbreak risk than giving second doses to people who are already partly protected. The vaccination scenarios are hypothetical comparisons; they are not a reconstruction of what health officials actually did in Texas.</p>
+</section>
+
+<section class="card" aria-labelledby="use-h">
+<h2 id="use-h">How to use it</h2>
+<p>Choose a preset or move the sliders below. Start by increasing <strong>Delay before vaccination</strong>, then try to recover the same outbreak risk by increasing <strong>First-dose reach</strong>. The shaded blue area on the time plots marks the vaccination campaign. Use the day slider to see the range of possible situations on a particular day.</p>
+<p>For public health planning, the same calculations can help teams compare campaign start dates, estimate how many doses are needed and decide which groups to vaccinate first. Set a desired reduction in outbreak risk to see the latest theoretical time by which a campaign must begin. This page is an educational model, not guidance for individual vaccination decisions.</p>
+</section>
+
+<section class="card" aria-labelledby="ctrl-h">
+<h2 id="ctrl-h">Interactive vaccination demo</h2>
+<div class="presets" role="group" aria-label="Scenario presets">
+<button class="preset" type="button" data-preset="early">Early detection</button>
+<button class="preset" type="button" data-preset="delayed">Delayed response</button>
+<button class="preset" type="button" data-preset="paper">Paper’s reference sizes</button>
+<button class="preset" type="button" data-preset="none">No campaign</button>
+<button class="preset" type="button" id="reset">Reset controls</button>
+</div>
+<div class="controls">
+<div><label for="tau"><span>Delay before vaccination</span><output id="tauOut" for="tau"></output></label><input id="tau" type="range" min="0" max="60" step="1" value="7"></div>
+<div><label for="fS"><span>First-dose reach</span><output id="fSOut" for="fS"></output></label><input id="fS" type="range" min="0" max="95" step="5" value="50"></div>
+<div><label for="fV"><span>Second-dose reach</span><output id="fVOut" for="fV"></output></label><input id="fV" type="range" min="0" max="95" step="5" value="0"></div>
+<div><label for="dv"><span>Campaign duration</span><output id="dvOut" for="dv"></output></label><input id="dv" type="range" min="7" max="28" step="1" value="14"></div>
+<div><label for="B"><span>People infected at the start</span><output id="BOut" for="B"></output></label><input id="B" type="range" min="1" max="26" step="1" value="5"></div>
+<div><label for="threshold"><span>Outbreak threshold</span><output id="thresholdOut" for="threshold"></output></label><input id="threshold" type="range" min="0" max="6" step="1" value="1"></div>
+<div><label for="trans"><span>Transmission multiplier</span><output id="transOut" for="trans"></output></label><input id="trans" type="range" min="0.6" max="1.4" step="0.1" value="1"></div>
+<div><label for="target"><span>Target risk reduction</span><output id="targetOut" for="target"></output></label><input id="target" type="range" min="10" max="90" step="5" value="50"></div>
+</div>
+<p class="note" id="scenarioNote"></p>
+
+<div class="stats separate">
+<div class="stat"><div class="v" id="risk">—</div><div class="l" id="riskLabel">Chance of reaching the outbreak threshold</div></div>
+<div class="stat"><div class="v" id="averted">—</div><div class="l" id="avertedLabel">Cases averted</div></div>
+<div class="stat"><div class="v" id="doses">—</div><div class="l">Vaccine doses given in the case-count model</div></div>
+<div class="stat"><div class="v" id="deadline">—</div><div class="l">Theoretical latest start for the desired risk reduction</div></div>
+</div>
+<p class="note status" id="status" role="status" aria-live="polite"></p>
+
+<div class="plots">
+<div>
+<h3 class="plot-title">Chance that an outbreak has occurred</h3>
+<canvas id="riskCanvas" role="img" aria-label="Cumulative outbreak probability over time, with and without vaccination"></canvas>
+<div class="legend legend-main"></div>
+</div>
+<div>
+<h3 class="plot-title">Total people who have shown symptoms</h3>
+<canvas id="caseCanvas" role="img" aria-label="Cumulative symptom onsets over time, with and without vaccination"></canvas>
+<div class="legend legend-main"></div>
+</div>
+</div>
+<p class="note separate">An outbreak is counted when the chosen number of people are infected at the same time, including those who are infected but not yet infectious. Once that threshold is reached, it remains counted. The case-count plot instead adds up everyone who develops symptoms over 166 days.</p>
+
+<div class="plots">
+<div>
+<h3 class="plot-title">How many people each infection could spread to</h3>
+<canvas id="repCanvas" role="img" aria-label="Instantaneous effective reproduction number over time"></canvas>
+<div class="legend legend-main"></div>
+</div>
+<div>
+<h3 class="plot-title">Possible situations on <span id="dayTitle">day 14</span></h3>
+<canvas id="distCanvas" role="img" aria-label="Distribution of the number of people infected on the selected day"></canvas>
+<div class="legend"><span style="--k:var(--muted)">No campaign</span><span style="--k:var(--c1)">Your campaign</span></div>
+</div>
+</div>
+<div class="separate">
+<label for="day"><span>Day to inspect</span><output id="dayOut" for="day"></output></label>
+<input id="day" type="range" min="0" max="166" step="1" value="14">
+</div>
+</section>
+
+<section class="card" aria-labelledby="delay-h">
+<h2 id="delay-h">What changes if the campaign starts later?</h2>
+<p>This comparison keeps your other settings fixed and varies only the start date. Both values are percentage reductions compared with no campaign.</p>
+<canvas id="delayCanvas" role="img" aria-label="Reduction in outbreak probability and reduction in cases for different vaccination delays"></canvas>
+<div class="legend"><span style="--k:var(--c1)">Reduction in outbreak probability</span><span style="--k:var(--c2)">Reduction in cases</span></div>
+<p class="note status" id="delayStatus"></p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Campaign starts</th><th scope="col">Outbreak chance</th><th scope="col">Risk reduction</th><th scope="col">Cases</th><th scope="col">Case reduction</th></tr></thead>
+<tbody id="delayBody"></tbody>
+</table>
+</div>
+</section>
+
+<section class="card" aria-labelledby="model-h">
+<h2 id="model-h">The model behind the demo</h2>
+<p>The page integrates the paper’s six population groups: unvaccinated and susceptible people (<em>S</em>), people with one dose (<em>V</em><sub>1</sub>), people with two doses (<em>V</em><sub>2</sub>), exposed people who are not yet infectious (<em>E</em>), infectious people (<em>I</em>) and recovered people (<em>R</em>).</p>
+<div class="math">dS/dt  = Λ − β(t)SI/N − (ν₁(t) + μ)S
+dV₁/dt = ν₁(t)S − ν₂(t)V₁,e − (1 − ε₁)β(t)V₁I/N − μV₁
+dV₂/dt = ν₂(t)V₁,e − (1 − ε₂)β(t)V₂I/N − μV₂
+dE/dt  = β(t)(I/N)[S + (1 − ε₁)V₁ + (1 − ε₂)V₂] − (σ + μ)E
+dI/dt  = σE − (γ + μ + δ)I
+dR/dt  = γI − μR</div>
+<p>One dose reduces susceptibility by 93% and two doses by 97%. People become infectious after 10.5 days on average and recover after a further 8 days on average. During a campaign lasting <em>d</em><sub>v</sub> days, the vaccination rate is <span class="m">ν = −ln(1 − f) / d<sub>v</sub></span>, where <em>f</em> is the chosen reach. Only people who had already received one dose before the campaign began can receive a second dose during it.</p>
+<p>For outbreak probability, the page solves the paper’s forward probability equations. Each exposed person can become infectious or die; each infectious person can infect others, recover or die. The calculation stops tracking a possibility as an active infection once extinction or the outbreak threshold is reached.</p>
+<div class="math">λ(t) = β(t) [S + (1 − ε₁)V₁ + (1 − ε₂)V₂] / N₀
+R<sub>v</sub>(t) = λ(t) σ / [(σ + μ)(γ + μ + δ)]</div>
+<p>In this probability calculation, the unvaccinated and vaccinated groups change only through vaccination, as in the paper’s approximation. The effective reproduction number above uses the same calculation.</p>
+<p>The theoretical latest start is the first day on which the probability of an outbreak without any campaign already exceeds the desired target. The target usually becomes impossible to reach somewhat earlier, because vaccination takes time and does not protect everyone.</p>
+<p class="note">Starting from 20 January 2025, all runs last 166 days in a population of 6,132,444. Initial immunity follows the paper’s estimates for 37 affected counties. Transmission uses parameters reconstructed from the paper’s median estimates, rather than its full set of uncertain estimates, so the results will not exactly match the published figures. The default early-detection scenario uses fewer initial infections and a lower outbreak threshold than the paper’s reference settings (26 initial infections and a threshold of 100); select “Paper’s reference sizes” to use those values.</p>
+</section>
+</main>
+<script>
+'use strict';
+
+const N0=6132444, sigma=1/10.5, gamma=1/8, mu=3.55e-5, delta=3.29e-4;
+const eps1=.93, eps2=.97, DI=gamma+mu+delta, T=166;
+const frac=[.050051,.045423,.543607,.360918];
+const bPre=frac[0]+(1-eps1)*frac[1]+(1-eps2)*frac[2];
+const Bref=25.6*.458+25.6*(1-.458);
+const q0ref=(1-25.6/N0)*bPre;
+const beta0=.325/q0ref, amp=.875, tp=293.6;
+const betaBar=.325/(q0ref*(1+amp*Math.cos(2*Math.PI*tp/365)));
+const betaBg=betaBar*(1-amp);
+function beta(t, mult=1){
+ t=((t%365)+365)%365;
+ if(t<=166)return mult*betaBar*(1+amp*Math.cos(2*Math.PI*(t-tp)/365));
+ const end=betaBar*(1+amp*Math.cos(2*Math.PI*(166-tp)/365));
+ const psi=t<=346?0:.5*(1-Math.cos(Math.PI*(t-346)/19));
+ return mult*((1-psi)*(betaBg+(end-betaBg)*Math.exp(-Math.LN2/10*(t-166)))+psi*beta0);
+}
+function initial(B){
+ const e=Math.round(B*.458), i=B-e;
+ return {e,i,S:(N0-B)*frac[0],V1:(N0-B)*frac[1],V2:(N0-B)*frac[2],R:(N0-B)*frac[3]};
+}
+const none={tau:0,dv:14,fS:0,fV:0};
+function rates(u,t){
+ if(u && t>=u.tau && t<u.tau+u.dv)
+   return [-Math.log1p(-u.fS)/u.dv,-Math.log1p(-u.fV)/u.dv];
+ return [0,0];
+}
+function dfVacc(init,B,u){
+ return function(t){
+  let S=init.S,V1=init.V1,V2=init.V2;
+  if(u && t>u.tau){
+   const x=Math.min(1,(t-u.tau)/u.dv);
+   const first=init.S*(1-Math.pow(1-u.fS,x));
+   const second=init.V1*(1-Math.pow(1-u.fV,x));
+   S-=first;V1+=first-second;V2+=second;
+  }
+  return (S+(1-eps1)*V1+(1-eps2)*V2)/N0;
+ };
+}
+function segments(u,T0=T){
+ const s=new Set([0,T0]);
+ for(let t=1;t<T0;t++)s.add(t);
+ if(u){if(u.tau>0&&u.tau<T0)s.add(u.tau);if(u.tau+u.dv<T0)s.add(u.tau+u.dv);}
+ return [...s].sort((a,b)=>a-b);
+}
+function deterministic(B,u,mult=1){
+ const init=initial(B);
+ // S,V1,V2,E,I,R,eligible,cumulative cases,doses
+ let y=new Float64Array([init.S,init.V1,init.V2,init.e,init.i,init.R,0,0,0]);
+ const series=[[0,y[7]]]; const inf=[[0,y[3]+y[4]]];
+ const seg=segments(u);
+ let started=false;
+ for(let z=0;z<seg.length-1;z++){
+  const a=seg[z],b=seg[z+1], h=b-a, mid=(a+b)/2;
+  if(!started && u && a>=u.tau && (u.fS>0||u.fV>0)){y[6]=y[1];started=true;}
+  const [n1,n2]=rates(u,mid);
+  const active=u&&mid>=u.tau&&mid<u.tau+u.dv;
+  if(!active)y[6]=0;
+  const der=(t,v)=>{
+   const S=v[0],V1=v[1],V2=v[2],E=v[3],I=v[4],R=v[5],Ve=v[6];
+   const f=beta(t,mult)*I/(S+V1+V2+E+I+R);
+   const a1=f*S,a2=(1-eps1)*f*V1,a3=(1-eps2)*f*V2;
+   return [
+    mu*N0-a1-(n1+mu)*S,
+    n1*S-n2*Ve-a2-mu*V1,
+    n2*Ve-a3-mu*V2,
+    a1+a2+a3-(sigma+mu)*E,
+    sigma*E-DI*I,
+    gamma*I-mu*R,
+    -(n2+(1-eps1)*f+mu)*Ve,
+    sigma*E,
+    n1*S+n2*Ve
+   ];
+  };
+  const k1=der(a,y);
+  const k2=der(a+h/2,y.map((v,k)=>v+h/2*k1[k]));
+  const k3=der(a+h/2,y.map((v,k)=>v+h/2*k2[k]));
+  const k4=der(b,y.map((v,k)=>v+h*k3[k]));
+  for(let k=0;k<9;k++)y[k]+=h/6*(k1[k]+2*k2[k]+2*k3[k]+k4[k]);
+  series.push([b,y[7]]);inf.push([b,y[3]+y[4]]);
+ }
+ return {cases:y[7],doses:y[8],series,inf};
+}
+
+const structures=new Map();
+function structure(m){
+ if(structures.has(m))return structures.get(m);
+ const n=m*(m+1)/2;
+ const idx=(e,i)=>{const s=e+i;return s*(s+1)/2+e;};
+ const E=new Int16Array(n),I=new Int16Array(n);
+ for(let s=0;s<m;s++)for(let e=0;e<=s;e++){const k=s*(s+1)/2+e;E[k]=e;I[k]=s-e;}
+ const A=new Int32Array(n),D=new Int32Array(n),G=new Int32Array(n),R=new Int32Array(n);
+ for(let k=0;k<n;k++){
+  const e=E[k],i=I[k];
+  A[k]=e>0?idx(e-1,i+1):-1;
+  D[k]=e>0?idx(e-1,i):-1;
+  G[k]=e+i<m-1?idx(e+1,i):-1;
+  R[k]=i>0?idx(e,i-1):-1;
+ }
+ const st={m,n,E,I,A,D,G,R,idx};structures.set(m,st);return st;
+}
+function startStochastic(B,m){
+ const init=initial(B), st=structure(m);
+ const p=new Float64Array(st.n);p[st.idx(init.e,init.i)]=1;
+ return {B,m,init,p,out:0,t:0,series:[[0,0]]};
+}
+function cloneState(s){
+ return {...s,p:s.p.slice(),series:s.series.slice()};
+}
+
+function advanceStochastic(s,u,mult=1,end=T){
+ const {B,m,init,p}=s,st=structure(m),{n,E,I,A,D,G,R}=st;
+ const q=dfVacc(init,B,u);
+ let x=new Float64Array(n),y=new Float64Array(n);
+ const acc=new Float64Array(n),exit=new Float64Array(n);
+ while(s.t<end-1e-9){
+  const a=s.t,b=Math.min(end,Math.floor(a+1e-8)+1);
+  const mid=(a+b)/2,lam=beta(mid,mult)*q(mid);
+  let active=0;
+  outer:for(let lev=m-1;lev>=1;lev--){
+   const lo=lev*(lev+1)/2;
+   for(let k=lo;k<=lo+lev;k++)if(p[k]>1e-15){active=lev;break outer;}
+  }
+  if(active>0){
+   // Compute one interval. Retry with the full state-space bound if a
+   // significant probability mass reaches beyond the initial bound.
+   const individual=Math.max(sigma+mu,lam+DI);
+   let bound=Math.min(m-1,active+Math.max(8,Math.ceil(active*.25)));
+   const run=(bound)=>{
+    const L=bound*individual;
+    const substeps=Math.max(1,Math.ceil(L*(b-a)/40));
+    const h=(b-a)/substeps,inv=1/L;
+    let current=p.slice(),out=s.out,failed=false;
+    for(let k=1;k<n;k++)exit[k]=(sigma+mu)*E[k]+(lam+DI)*I[k];
+    for(let sub=0;sub<substeps;sub++){
+     x.set(current);
+     let xo=out,w=Math.exp(-L*h),cum=w;
+     acc.fill(0);
+     for(let k=0;k<n;k++)acc[k]=w*x[k];
+     let ao=w*xo;
+     let level=m-1;
+     outer2:for(;level>0;level--){
+       const lo=level*(level+1)/2;
+       for(let k=lo;k<=lo+level;k++)if(current[k]>0)break outer2;
+     }
+     for(let j=1;;j++){
+       const prevLim=Math.min(n,(level+1)*(level+2)/2);
+       level=Math.min(m-1,level+1);
+       const lim=Math.min(n,(level+1)*(level+2)/2);
+       y.fill(0,0,lim);
+       let yo=xo;
+       y[0]=x[0];
+       for(let k=1;k<prevLim;k++){
+        const v=x[k];
+        if(v<1e-18)continue;
+        const own=1-exit[k]*inv;
+        if(own<0 && v>1e-13)failed=true;
+        y[k]+=Math.max(0,own)*v;
+        const e=E[k],i=I[k],vi=v*inv;
+        if(e){y[A[k]]+=sigma*e*vi;y[D[k]]+=mu*e*vi;}
+        if(i){y[R[k]]+=DI*i*vi;if(G[k]>=0)y[G[k]]+=lam*i*vi;else yo+=lam*i*vi;}
+       }
+       w*=L*h/j;cum+=w;
+       for(let k=0;k<lim;k++)acc[k]+=w*y[k];
+       ao+=w*yo;
+       const swap=x;x=y;y=swap;xo=yo;
+       if(failed)return null;
+       if(j>L*h&&1-cum<1e-12)break;
+     }
+     const rem=Math.max(0,1-cum);
+     for(let k=0;k<n;k++)current[k]=acc[k]+rem*x[k];
+     out=ao+rem*xo;
+    }
+    return {current,out};
+   };
+   let result=run(bound);
+   if(!result)result=run(m-1);
+   p.set(result.current);s.out=result.out;
+  }
+  s.t=b;
+  s.series.push([b,s.out]);
+  if(s.history){
+   const dist=new Float32Array(m);
+   for(let lev=0;lev<m;lev++){
+    const lo=lev*(lev+1)/2;let z=0;
+    for(let k=lo;k<=lo+lev;k++)z+=p[k];
+    dist[lev]=z;
+   }
+   s.history[b]={dist,out:s.out};
+  }
+ }
+ return s;
+}
+
+const $=id=>document.getElementById(id);
+const thresholds=[20,30,40,50,60,80,100];
+const ids=["tau","fS","fV","dv","B","threshold","trans","target"];
+const defaults={tau:7,fS:50,fV:0,dv:14,B:5,threshold:1,trans:1,target:50};
+const presets={
+ early:{...defaults},
+ delayed:{...defaults,tau:28},
+ paper:{...defaults,B:26,threshold:6},
+ none:{...defaults,fS:0,fV:0}
+};
+let colors={},current=null,baseCache=null,job=0,pending=false,comparison=null;
+const fmt=v=>Math.round(v).toLocaleString("en-US");
+const pct=(v,d=1)=>Number.isFinite(v)?(100*v).toFixed(d)+"%":"—";
+const css=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function refreshColors(){
+ colors={};
+ for(const k of ["--font","--card-solid","--text","--muted","--line","--grid","--accent","--accent-soft","--c1","--c2","--c3","--c4","--cx","--bg"])colors[k]=css(k);
+}
+function readControls(){
+ let B=Number($("B").value),ti=Number($("threshold").value),adjusted=false;
+ while(thresholds[ti]<=B&&ti<thresholds.length-1){ti++;adjusted=true;}
+ $("threshold").value=String(ti);
+ const c={tau:Number($("tau").value),fS:Number($("fS").value)/100,fV:Number($("fV").value)/100,dv:Number($("dv").value),B,m:thresholds[ti],mult:Number($("trans").value),target:Number($("target").value)/100,adjusted};
+ $("tauOut").textContent=c.tau+(c.tau===1?" day":" days");
+ $("fSOut").textContent=Math.round(c.fS*100)+"%";
+ $("fVOut").textContent=Math.round(c.fV*100)+"%";
+ $("dvOut").textContent=c.dv+" days";
+ $("BOut").textContent=String(c.B);
+ $("thresholdOut").textContent=c.m+" people";
+ $("transOut").textContent=c.mult.toFixed(1)+"×";
+ $("targetOut").textContent=Math.round(c.target*100)+"%";
+ return c;
+}
+function aggregate(p,m){
+ const d=new Float32Array(m);
+ for(let lev=0;lev<m;lev++){const lo=lev*(lev+1)/2;let z=0;for(let k=lo;k<=lo+lev;k++)z+=p[k];d[lev]=z;}
+ return d;
+}
+function newState(B,m){
+ const s=startStochastic(B,m);s.history=[];
+ s.history[0]={dist:aggregate(s.p,m),out:0};
+ return s;
+}
+function baseline(c){
+ const key=[c.B,c.m,c.mult].join(",");
+ if(baseCache&&baseCache.key===key)return baseCache;
+ const s=newState(c.B,c.m),saved=[];
+ saved.push(cloneState(s));
+ for(let day=1;day<=T;day++){
+   advanceStochastic(s,none,c.mult,day);
+   if(day%7===0&&day<=56)saved.push(cloneState(s));
+ }
+ baseCache={key,s,saved,det:deterministic(c.B,none,c.mult)};
+ return baseCache;
+}
+function campaignRun(c,tau,history=false){
+ const base=baseline(c),u={tau,dv:c.dv,fS:c.fS,fV:c.fV};
+ if(c.fS===0&&c.fV===0)return {st:base.s,det:base.det,u};
+ const checkpoint=Math.floor(tau/7);
+ const s=cloneState(base.saved[checkpoint]);
+ s.history=history?base.s.history.slice(0,s.t+1):null;
+ advanceStochastic(s,none,c.mult,tau);
+ advanceStochastic(s,u,c.mult,T);
+ return {st:s,det:deterministic(c.B,u,c.mult),u};
+}
+function setup(id){
+ const c=$(id),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const w=Math.max(200,Math.round(rect.width)),h=Math.max(100,Math.round(rect.height));
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+ const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);ctx.font="12px "+colors["--font"];
+ return {ctx,w,h};
+}
+function text(ctx,str,x,y,align="left",color=colors["--muted"]){
+ ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(String(str),x,y);
+}
+function path(ctx,pts,color,width=2,dash=[]){
+ if(pts.length<2)return;
+ ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+ for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();ctx.setLineDash([]);
+}
+function niceMax(v){
+ if(v<=0)return 1;
+ const p=Math.pow(10,Math.floor(Math.log10(v))),n=v/p;
+ return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;
+}
+function tick(v){
+ if(Math.abs(v)>=10000)return (v/1000).toLocaleString("en-US",{maximumFractionDigits:1})+"k";
+ return Number(v.toFixed(2)).toLocaleString("en-US");
+}
+function linePlot(id,series,o){
+ const {ctx,w,h}=setup(id),p={l:49,r:16,t:18,b:43};
+ const xmin=o.xmin??0,ymin=o.ymin??0;
+ const X=x=>p.l+(x-xmin)/(o.xmax-xmin)*(w-p.l-p.r);
+ const Y=y=>p.t+(o.ymax-y)/(o.ymax-ymin)*(h-p.t-p.b);
+ if(o.band){
+  const [a,b]=o.band;
+  ctx.fillStyle=colors["--accent-soft"];ctx.fillRect(X(a),p.t,X(b)-X(a),h-p.b-p.t);
+ }
+ for(let j=0;j<=4;j++){
+  const y=ymin+(o.ymax-ymin)*j/4;
+  path(ctx,[[p.l,Y(y)],[w-p.r,Y(y)]],colors["--grid"],1);
+  text(ctx,o.percent?tick(y*100)+"%":tick(y),p.l-7,Y(y),"right");
+ }
+ for(const x of o.xticks)text(ctx,x,X(x),h-p.b+14,"center");
+ text(ctx,o.xlabel||"Days since 20 January 2025",(p.l+w-p.r)/2,h-9,"center");
+ ctx.save();ctx.beginPath();ctx.rect(p.l-2,p.t-6,w-p.l-p.r+4,h-p.t-p.b+12);ctx.clip();
+ for(const v of o.hlines||[])path(ctx,[[p.l,Y(v)],[w-p.r,Y(v)]],colors["--c4"],1.3,[5,4]);
+ for(const v of o.vlines||[])path(ctx,[[X(v),p.t],[X(v),h-p.b]],colors["--muted"],1,[4,4]);
+ for(const se of series){
+   const pts=se.points.filter(pt=>pt[1]!==null&&Number.isFinite(pt[1])).map(pt=>[X(pt[0]),Y(pt[1])]);
+   path(ctx,pts,colors[se.color],se.width||2.4,se.dash||[]);
+ }
+ for(const d of o.dots||[]){
+   if(!Number.isFinite(d[1])||d[1]===null)continue;
+   ctx.beginPath();ctx.arc(X(d[0]),Y(d[1]),4.5,0,2*Math.PI);
+   ctx.fillStyle=colors[d[2]||"--c1"];ctx.fill();ctx.strokeStyle=colors["--card-solid"];ctx.lineWidth=1.5;ctx.stroke();
+ }
+ ctx.restore();
+}
+function distributionPlot(c,base,run){
+ const day=Number($("day").value);
+ $("dayOut").textContent="Day "+day;$("dayTitle").textContent="day "+day;
+ const {ctx,w,h}=setup("distCanvas");
+ const a=base.s.history[day],b=run.st.history[day];
+ if(!a||!b)return;
+ const bins=8,step=Math.ceil((c.m-1)/bins),groups=[{label:"Ended",a:a.dist[0],b:b.dist[0]}];
+ for(let lo=1;lo<c.m;lo+=step){
+   const hi=Math.min(c.m-1,lo+step-1);let av=0,bv=0;
+   for(let k=lo;k<=hi;k++){av+=a.dist[k];bv+=b.dist[k];}
+   groups.push({label:lo===hi?String(lo):lo+"–"+hi,a:av,b:bv});
+ }
+ groups.push({label:"≥"+c.m,a:a.out,b:b.out});
+ const p={l:49,r:12,t:18,b:50};
+ const max=Math.min(1,niceMax(Math.max(...groups.flatMap(g=>[g.a,g.b]),.01)));
+ const Y=y=>p.t+(1-y/max)*(h-p.t-p.b);
+ for(let j=0;j<=4;j++){
+   const y=max*j/4;path(ctx,[[p.l,Y(y)],[w-p.r,Y(y)]],colors["--grid"],1);
+   text(ctx,tick(y*100)+"%",p.l-7,Y(y),"right");
+ }
+ const gw=(w-p.l-p.r)/groups.length,bw=Math.min(18,gw*.34);
+ groups.forEach((g,j)=>{
+   const mid=p.l+gw*(j+.5);
+   ctx.fillStyle=colors["--muted"];ctx.globalAlpha=.55;ctx.fillRect(mid-bw-1,Y(g.a),bw,Y(0)-Y(g.a));ctx.globalAlpha=1;
+   ctx.fillStyle=colors["--c1"];ctx.fillRect(mid+1,Y(g.b),bw,Y(0)-Y(g.b));
+   ctx.font="11px "+colors["--font"];
+   if(g.label.includes('–')){
+      const [lo,hi]=g.label.split('–');
+      text(ctx,lo+'–',mid,h-p.b+10,"center");
+      text(ctx,hi,mid,h-p.b+22,"center");
+   }else{
+      text(ctx,g.label,mid,h-p.b+16,"center");
+   }
+   ctx.font="12px "+colors["--font"];
+});
+ if(w>=360)text(ctx,"People currently infected",(p.l+w-p.r)/2,h-9,"center");
+}
+
+function interpolateCrossing(series,target){
+ if(series[0][1]>target)return 0;
+ for(let j=1;j<series.length;j++){
+   if(series[j][1]>target){
+    const [a,x]=series[j-1],[b,y]=series[j];
+    return a+(b-a)*(target-x)/(y-x);
+   }
+ }
+ return null;
+}
+function draw(){
+ if(!current)return;
+ refreshColors();
+ const {c,base,run,targetP}=current;
+ const active=c.fS>0||c.fV>0;
+ const band=active?[c.tau,c.tau+c.dv]:null;
+ const common={xmax:T,xticks:[0,30,60,90,120,150],band};
+ const pair=(a,b)=>[{points:a,color:"--muted",dash:[5,4],width:2},{points:b,color:"--c1"}];
+ linePlot("riskCanvas",pair(base.s.series,run.st.series),{...common,ymax:1,percent:true,hlines:[targetP]});
+ const maxCases=niceMax(Math.max(base.det.cases,run.det.cases,1));
+ linePlot("caseCanvas",pair(base.det.series,run.det.series),{...common,ymax:maxCases});
+ const init=initial(c.B),q0=dfVacc(init,c.B,none),q1=dfVacc(init,c.B,run.u);
+ const factor=sigma/((sigma+mu)*DI);
+ const r0=[],r1=[];
+ for(let t=0;t<=T;t++){r0.push([t,beta(t,c.mult)*q0(t)*factor]);r1.push([t,beta(t,c.mult)*q1(t)*factor]);}
+ linePlot("repCanvas",pair(r0,r1),{...common,ymax:niceMax(Math.max(1.2,...r0.map(x=>x[1]))),hlines:[1]});
+ distributionPlot(c,base,run);
+ for(const el of document.querySelectorAll(".legend-main")){
+   let content='<span style="--k:var(--muted)">No campaign (dashed)</span><span style="--k:var(--c1)">Your campaign</span>';
+   if(el.previousElementSibling.id==="riskCanvas")content+='<span style="--k:var(--c4)">Target probability</span>';
+   if(el.previousElementSibling.id==="repCanvas")content+='<span style="--k:var(--c4)">One new infection per case</span>';
+   el.innerHTML=content;
+ }
+ drawComparison();
+}
+function reduction(a,b){return b>0?1-a/b:0;}
+function drawComparison(){
+ if(!current||!comparison)return;
+ const rows=comparison.rows;
+ const values=rows.flatMap(r=>[r.dp,r.dc]).filter(v=>v!==null&&Number.isFinite(v));
+ const min=Math.min(0,...values);
+ const dots=[];
+ for(const r of rows){
+   if(r.dp!==null)dots.push([r.tau,r.dp,"--c1"]);
+   dots.push([r.tau,r.dc,"--c2"]);
+ }
+ linePlot("delayCanvas",[
+  {points:rows.map(r=>[r.tau,r.dp]),color:"--c1"},
+  {points:rows.map(r=>[r.tau,r.dc]),color:"--c2"}
+ ],{xmax:60,xticks:[0,10,20,30,40,50,60],ymin:min<-.001?Math.floor(min*4)/4:0,ymax:1,percent:true,xlabel:"Delay before vaccination (days)",hlines:[current.c.target],vlines:current.deadline!==null&&current.deadline<=60?[current.deadline]:[],dots});
+ const body=$("delayBody");body.replaceChildren();
+ for(const r of rows){
+   const tr=document.createElement("tr");
+   for(const value of ["Day "+r.tau,pct(r.prob),r.dp===null?"—":pct(r.dp),fmt(r.cases),pct(r.dc)]){
+     const td=document.createElement("td");td.textContent=value;tr.appendChild(td);
+   }
+   body.appendChild(tr);
+ }
+}
+function update(){
+ pending=false;
+ const c=readControls(),thisJob=++job;
+ const base=baseline(c),run=campaignRun(c,c.tau,true);
+ const targetP=(1-c.target)*base.s.out;
+ const deadline=interpolateCrossing(base.s.series,targetP);
+ current={c,base,run,targetP,deadline};
+ const init=initial(c.B);
+ $("scenarioNote").textContent="Starting with "+init.e+" exposed and "+init.i+" infectious. Reach is the nominal share of each eligible group vaccinated during the campaign."+(c.adjusted?" The outbreak threshold was raised because it must be larger than the initial number of infections.":"");
+ $("risk").textContent=pct(run.st.out);
+ $("riskLabel").textContent="Chance of reaching "+c.m+" simultaneous infections · "+pct(base.s.out)+" without a campaign";
+ $("averted").textContent=fmt(base.det.cases-run.det.cases);
+ $("avertedLabel").textContent="Cases averted · "+fmt(run.det.cases)+" cases versus "+fmt(base.det.cases)+" without a campaign";
+ $("doses").textContent=fmt(run.det.doses);
+ $("deadline").textContent=deadline===null?"Beyond day 166":deadline===0?"Day 0":"Day "+deadline.toFixed(1);
+ const dr=reduction(run.st.out,base.s.out);
+ $("status").textContent="Your campaign reduces outbreak probability by "+pct(dr)+" and cases by "+pct(reduction(run.det.cases,base.det.cases))+". "+
+ (run.st.out<=targetP+1e-10?"It meets your desired risk reduction. ":"It does not meet your desired risk reduction. ")+
+ (deadline!==null&&c.tau>deadline?"Before this campaign starts, the accumulated outbreak risk has already exceeded the target.":"");
+ const delays=[0,7,14,21,28,42,60];
+ comparison={rows:delays.map(tau=>{
+   const u={tau,dv:c.dv,fS:c.fS,fV:c.fV};
+   const det=(c.fS===0&&c.fV===0)?base.det:deterministic(c.B,u,c.mult);
+   return {tau,prob:NaN,dp:null,cases:det.cases,dc:reduction(det.cases,base.det.cases)};
+ })};
+ draw();
+ let j=0;
+ function next(){
+   if(thisJob!==job)return;
+   if(j>=delays.length){
+     $("delayStatus").textContent="The purple horizontal line is your desired risk reduction." +(deadline!==null&&deadline<=60?" The vertical dashed line marks the theoretical latest start.":"")+ " Lines connect the calculated start dates.";
+     drawComparison();return;
+   }
+   const row=comparison.rows[j++];
+   const r=row.tau===c.tau?run:campaignRun(c,row.tau,false);
+   row.prob=r.st.out;row.dp=reduction(r.st.out,base.s.out);
+   $("delayStatus").textContent="Calculating comparison… "+j+" of "+delays.length;
+   drawComparison();
+   setTimeout(next,0);
+ }
+ $("delayStatus").textContent="Calculating comparison…";
+ setTimeout(next,0);
+ document.querySelectorAll("[data-preset]").forEach(b=>{
+   const p=presets[b.dataset.preset];
+   const active=ids.every(id=>Number($(id).value)===p[id]);
+   b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+ });
+}
+function schedule(){
+ if(pending)return;
+ pending=true;++job;
+ requestAnimationFrame(update);
+}
+function apply(p){for(const id of ids)$(id).value=String(p[id]);schedule();}
+for(const id of ids)$(id).addEventListener("input",()=>{readControls();schedule();});
+$("day").addEventListener("input",()=>{if(current)distributionPlot(current.c,current.base,current.run);});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>apply(presets[b.dataset.preset])));
+$("reset").addEventListener("click",()=>{$("day").value="14";apply(defaults);});
+window.addEventListener("resize",draw);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+update();
+window.demoState=()=>current&&{controls:current.c,risk:current.run.st.out,baseRisk:current.base.s.out,cases:current.run.det.cases,baseCases:current.base.det.cases,mass:current.run.st.p.reduce((a,b)=>a+b,0)+current.run.st.out,deadline:current.deadline,comparison:comparison&&comparison.rows};
+</script>
+<noscript><p>Enable JavaScript to use the interactive demo.</p></noscript>
+</body>
+</html>
